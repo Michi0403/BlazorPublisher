@@ -14,6 +14,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repository = [IO.Path]::GetFullPath($PSScriptRoot)
+$mode = if ($WhatIfPreference) { 'Preview' } else { 'Cleanup' }
+Write-Host "$mode of generated build files in $repository"
 $separator = [IO.Path]::DirectorySeparatorChar
 $comparison = [StringComparison]::OrdinalIgnoreCase
 $rootPrefix = $repository.TrimEnd($separator) + $separator
@@ -113,6 +115,10 @@ if ((Test-Path -LiteralPath $docsPath -PathType Container) -and -not (Test-Repar
         ForEach-Object { 'docs/api/' + $_.Name })
 }
 
+$removed = 0
+$eligible = 0
+$skipped = 0
+$missing = 0
 foreach ($relative in ($targets | Sort-Object -Unique)) {
     $target = [IO.Path]::GetFullPath((Join-Path $repository $relative))
     if (-not $target.StartsWith($rootPrefix, $comparison)) {
@@ -120,6 +126,7 @@ foreach ($relative in ($targets | Sort-Object -Unique)) {
     }
     if ($trackedPaths.Contains($relative)) {
         Write-Warning "Skipping $relative because it contains tracked files."
+        $skipped++
         continue
     }
     if ($protectedRoots | Where-Object {
@@ -128,6 +135,7 @@ foreach ($relative in ($targets | Sort-Object -Unique)) {
         $target.StartsWith($_ + $separator, $comparison)
     } | Select-Object -First 1) {
         Write-Warning "Skipping $relative because it overlaps a custom release output."
+        $skipped++
         continue
     }
 
@@ -145,9 +153,11 @@ foreach ($relative in ($targets | Sort-Object -Unique)) {
     }
     if ($linkedPath) {
         Write-Warning "Skipping $relative because it crosses a filesystem link: $linkedPath"
+        $skipped++
         continue
     }
     if (-not (Test-Path -LiteralPath $target)) {
+        $missing++
         continue
     }
 
@@ -156,10 +166,21 @@ foreach ($relative in ($targets | Sort-Object -Unique)) {
         $protectedEntry = Get-ProtectedEntry $target
         if ($protectedEntry) {
             Write-Warning "Skipping $relative because it contains a filesystem link or publish directory: $protectedEntry"
+            $skipped++
             continue
         }
     }
+    $eligible++
     if ($PSCmdlet.ShouldProcess($target, 'Remove generated build output')) {
+        Write-Host "Removing $relative"
         Remove-Item -LiteralPath $target -Force -Recurse:$isDirectory
+        $removed++
     }
+}
+
+if ($WhatIfPreference) {
+    Write-Host "Preview complete. Would remove $eligible, skipped $skipped, already absent $missing."
+}
+else {
+    Write-Host "Cleanup complete. Removed $removed, left in place $($eligible - $removed), skipped $skipped, already absent $missing."
 }

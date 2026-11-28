@@ -27,7 +27,7 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 & (Join-Path $root 'build/Assert-PowerShellCompatibility.ps1')
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-SourcePackagePrerequisites.ps1'))) -RepositoryRoot $root
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-CrossPlatformBoundaries.ps1'))) -RepositoryRoot $root
-& (Join-Path $root 'build/Initialize-DotNetBuildTools.ps1') -ToolManifest @('.config/dotnet-tools.json', 'src/PublisherStudio.Web/dotnet-tools.json') -DotNetWorkloads $DotNetWorkloads
+& (Join-Path $root 'build/Initialize-DotNetBuildTools.ps1') -ToolManifest '.config/dotnet-tools.json' -DotNetWorkloads $DotNetWorkloads
 Write-Host "Refreshing reviewed PublisherStudio frontend SHA-256 inventory before the ordered CLI build..." -ForegroundColor DarkCyan
 & (Join-Path $root 'build/Update-JavaScriptDiagnosticsManifest.ps1')
 & (Join-Path $root 'build/Assert-JavaScriptDiagnostics.ps1')
@@ -36,11 +36,6 @@ Write-Host "Refreshing reviewed PublisherStudio frontend SHA-256 inventory befor
 & (Join-Path $root 'build/Assert-PanelStudioInteractionLifecycle.ps1')
 & (Join-Path $root 'build/Assert-PanelStudioPersistence.ps1')
 & (Join-Path $root 'build/Assert-XmlDocumentationCoverage.ps1')
-Write-Host "Clearing repository-local obj restore state before the ordered CLI build..." -ForegroundColor DarkCyan
-Get-ChildItem (Join-Path $root "src") -Directory -Recurse -Force |
-    Where-Object { $_.Name -eq "obj" } |
-    Sort-Object FullName -Descending |
-    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 $webProject = Join-Path $root "src/PublisherStudio.Web/PublisherStudio.Web.csproj"
 $setupProject = Join-Path $root "src/PublisherStudio.InstallerConsole/PublisherStudio.InstallerConsole.csproj"
 $packageDirectory = Join-Path $root "packages"
@@ -51,15 +46,14 @@ $packageDirectory = Join-Path $root "packages"
 
 function Invoke-DotNet {
     param([Parameter(Mandatory)][string[]]$Arguments, [Parameter(Mandatory)][string]$FailureMessage)
-    & dotnet @Arguments
-    if ($LASTEXITCODE -ne 0) { throw $FailureMessage }
-}
-
-if ($Clean) {
-    Get-ChildItem (Join-Path $root "src") -Directory -Recurse -Force |
-        Where-Object { $_.Name -in @("bin", "obj") } |
-        Sort-Object FullName -Descending |
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    Push-Location -LiteralPath $root
+    try {
+        & dotnet @Arguments
+        if ($LASTEXITCODE -ne 0) { throw $FailureMessage }
+    }
+    finally {
+        Pop-Location
+    }
 }
 
 if ($UseWireProtocolPackage) {
@@ -84,10 +78,18 @@ $wireProperties = @(
     "-p:SeedPublisherStudioGitHubPagesSnapshotOnBuild=true"
 )
 
+if ($Clean) {
+    Write-Host "Cleaning PublisherStudio web and installer build outputs ($Configuration)..." -ForegroundColor Cyan
+    Invoke-DotNet -Arguments (@("clean", $webProject, "-c", $Configuration, "-m:1") + $wireProperties) -FailureMessage "PublisherStudio.Web clean failed."
+    Invoke-DotNet -Arguments @("clean", $setupProject, "-c", $Configuration, "-m:1") -FailureMessage "PublisherStudio installer clean failed."
+}
+
+$restoreOptions = @("--disable-parallel")
+if ($Clean -or $RefreshWireProtocolPackage) { $restoreOptions += "--force-evaluate" }
 Write-Host "Restoring PublisherStudio.Web after the protocol package is available..." -ForegroundColor Cyan
-Invoke-DotNet -Arguments (@("restore", $webProject, "--disable-parallel", "--force-evaluate") + $wireProperties) -FailureMessage "PublisherStudio.Web restore failed."
+Invoke-DotNet -Arguments (@("restore", $webProject) + $restoreOptions + $wireProperties) -FailureMessage "PublisherStudio.Web restore failed."
 Write-Host "Restoring PublisherStudio installer..." -ForegroundColor Cyan
-Invoke-DotNet -Arguments @("restore", $setupProject, "--disable-parallel", "--force-evaluate") -FailureMessage "PublisherStudio installer restore failed."
+Invoke-DotNet -Arguments (@("restore", $setupProject) + $restoreOptions) -FailureMessage "PublisherStudio installer restore failed."
 
 Write-Host "Building PublisherStudio.Web as a single ordered project..." -ForegroundColor Cyan
 Invoke-DotNet -Arguments (@("build", $webProject, "-c", $Configuration, "--no-restore", "-maxcpucount:1") + $wireProperties) -FailureMessage "PublisherStudio.Web build failed."

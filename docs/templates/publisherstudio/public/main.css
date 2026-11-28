@@ -3135,7 +3135,7 @@ html.publisherstudio-kawaii-docs .publisherstudio-mermaid-diagram {
   overflow: auto;
   padding: .9rem;
 }
-html.publisherstudio-kawaii-docs .publisherstudio-mermaid-diagram svg { display: block; height: auto !important; margin: 0 auto; max-width: 100% !important; }
+html.publisherstudio-kawaii-docs .publisherstudio-mermaid-diagram > svg { display: block; height: auto; margin: 0 auto; max-width: none; }
 @media (prefers-reduced-motion: reduce) {
   html.publisherstudio-kawaii-docs body::before,
   html.publisherstudio-kawaii-docs body::after { animation: none !important; }

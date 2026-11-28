@@ -6,7 +6,7 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <RootNamespace>PublisherStudio</RootNamespace>
     <AssemblyName>PublisherStudio.Web</AssemblyName>
-    <Version>5.0.1</Version>
+    <Version>5.0.2</Version>
     <Product>PublisherStudio</Product>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
@@ -19,13 +19,14 @@
     <PublishReadyToRun>false</PublishReadyToRun>
     <PrepareSpreadsheetAssetsOnBuild Condition="'$(PrepareSpreadsheetAssetsOnBuild)' == ''">true</PrepareSpreadsheetAssetsOnBuild>
     <SpreadsheetClientAsset>$(MSBuildProjectDirectory)\wwwroot\vendor\devexpress-aspnetcore-spreadsheet\dist\dx-aspnetcore-spreadsheet.js</SpreadsheetClientAsset>
-    <DevExtremeRuntimeLicenseAsset>$(MSBuildProjectDirectory)\wwwroot\vendor\devextreme-license.js</DevExtremeRuntimeLicenseAsset>
-    <DevExtremeRuntimeLicenseMetadata>$(MSBuildProjectDirectory)\wwwroot\vendor\devextreme-license.meta.json</DevExtremeRuntimeLicenseMetadata>
-    <DevExtremeRuntimeKeyGeneratorVersionFile>$(MSBuildProjectDirectory)\wwwroot\vendor\devextreme-license.version</DevExtremeRuntimeKeyGeneratorVersionFile>
-    <DevExtremeClientAssetMetadata>$(MSBuildProjectDirectory)\wwwroot\vendor\devextreme-assets.meta.json</DevExtremeClientAssetMetadata>
-    <PreparedDevExpressBrowserAssets>wwwroot\vendor\devextreme-dist\**;wwwroot\vendor\devexpress-aspnetcore-spreadsheet\**;wwwroot\vendor\devextreme-license.js;wwwroot\vendor\devextreme-license.meta.json;wwwroot\vendor\devextreme-license.version;wwwroot\vendor\devextreme-assets.meta.json</PreparedDevExpressBrowserAssets>
-    <PublisherStudioPowerShellHost Condition="'$(OS)' == 'Windows_NT'">powershell</PublisherStudioPowerShellHost>
-    <PublisherStudioPowerShellHost Condition="'$(OS)' != 'Windows_NT'">pwsh</PublisherStudioPowerShellHost>
+    <DevExtremeRuntimeLicenseAsset>wwwroot/vendor/devextreme-license.js</DevExtremeRuntimeLicenseAsset>
+    <DevExtremeRuntimeLicenseMetadata>wwwroot/vendor/devextreme-license.meta.json</DevExtremeRuntimeLicenseMetadata>
+    <DevExtremeRuntimeKeyGeneratorVersionFile>wwwroot/vendor/devextreme-license.version</DevExtremeRuntimeKeyGeneratorVersionFile>
+    <DevExtremeClientAssetMetadata>wwwroot/vendor/devextreme-assets.meta.json</DevExtremeClientAssetMetadata>
+    <PreparedDevExpressBrowserPackages>wwwroot/vendor/devextreme-dist/**;wwwroot/vendor/devexpress-aspnetcore-spreadsheet/**;wwwroot/vendor/jquery/**</PreparedDevExpressBrowserPackages>
+    <PreparedDevExpressBrowserFiles>$(DevExtremeRuntimeLicenseAsset);$(DevExtremeRuntimeLicenseMetadata);$(DevExtremeRuntimeKeyGeneratorVersionFile);$(DevExtremeClientAssetMetadata)</PreparedDevExpressBrowserFiles>
+    <!-- Provisioning can remove files that existed when the project was evaluated. Only discover the generated payload during the build. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(PreparedDevExpressBrowserPackages);$(PreparedDevExpressBrowserFiles);wwwroot/vendor/devextreme-license.generated.js;wwwroot/vendor/*.stale-*/**</DefaultItemExcludes>
     <PublisherStudioPrepareDevExpressAssetsScript>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../Prepare-DevExpressAssets.ps1'))</PublisherStudioPrepareDevExpressAssetsScript>
   </PropertyGroup>
   <ItemGroup>
@@ -75,12 +76,15 @@
     explicitly delegated build that is guaranteed to reuse already-prepared browser assets.
     The historical Prepare-SpreadsheetAssets.cmd name remains as a compatibility alias.
   -->
-  <Target Name="PrepareSpreadsheetClientAssets" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true' and '$(PrepareSpreadsheetAssetsOnBuild)' == 'true'">
-    <Exec Command="$(PublisherStudioPowerShellHost) -NoProfile -ExecutionPolicy Bypass -File &quot;$(PublisherStudioPrepareDevExpressAssetsScript)&quot; -EnsureCurrent -ExpectedVersion &quot;$(DevExpressVersion)&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
-    <!-- Package upgrades can replace files that the SDK enumerated before provisioning. -->
+  <Target Name="PrepareSpreadsheetClientAssets" Condition="'$(DesignTimeBuild)' != 'true' and '$(PrepareSpreadsheetAssetsOnBuild)' == 'true'">
+    <Exec Command="&quot;$(RepositoryPowerShell)&quot; $(RepositoryPowerShellArguments) -File &quot;$(PublisherStudioPrepareDevExpressAssetsScript)&quot; -EnsureCurrent -ExpectedVersion &quot;$(DevExpressVersion)&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="CollectSpreadsheetClientAssets" BeforeTargets="ResolveProjectStaticWebAssets" DependsOnTargets="PrepareSpreadsheetClientAssets" Condition="'$(DesignTimeBuild)' != 'true' and '$(NoBuild)' != 'true'">
     <ItemGroup>
-      <Content Remove="$(PreparedDevExpressBrowserAssets)" />
-      <Content Include="$(PreparedDevExpressBrowserAssets)" ExcludeFromSingleFile="true" CopyToPublishDirectory="PreserveNewest" />
+      <_PreparedDevExpressBrowserFile Include="$(PreparedDevExpressBrowserFiles)" />
+      <Content Include="$(PreparedDevExpressBrowserPackages)" ExcludeFromSingleFile="true" CopyToPublishDirectory="PreserveNewest" />
+      <Content Include="@(_PreparedDevExpressBrowserFile)" Condition="Exists('%(_PreparedDevExpressBrowserFile.Identity)')" ExcludeFromSingleFile="true" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 

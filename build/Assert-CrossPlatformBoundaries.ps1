@@ -29,7 +29,10 @@ foreach ($marker in @('IPublisherPlatformRuntimeService, WindowsPublisherPlatfor
 foreach ($marker in @('IsSameOrDescendantPath','File.SetUnixFileMode','FfmpegUnixInstallPaths')) { Require-Token 'src/PublisherStudio.Web/Services/PublisherPlatformRuntimeServices.cs' $marker }
 foreach ($relative in @('Services/Documentation/PublisherDocumentationCatalogService.cs','Services/Streaming/Lan/LanStreamingServer.cs','Services/Streaming/UseCases/Lan/StreamingLanUseCases.cs')) { Require-Token ('src/PublisherStudio.Web/' + $relative) 'IsSameOrDescendantPath' }
 foreach ($relative in @('Build-Release.ps1','Build-LocalDevelopment.ps1')) { Require-Token $relative 'Assert-CrossPlatformBoundaries.ps1'; Require-Token $relative 'Assert-SourcePackagePrerequisites.ps1' }
-Require-Token 'src/PublisherStudio.Web/PublisherStudio.Web.csproj' 'PublisherStudioPowerShellHost'
+Require-Token 'src/PublisherStudio.Web/PublisherStudio.Web.csproj' '$(RepositoryPowerShell)'
+Require-Token 'src/PublisherStudio.Web/PublisherStudio.Web.csproj' '$(RepositoryPowerShellArguments)'
+Require-Token 'Directory.Build.targets' '>powershell</RepositoryPowerShell>'
+Require-Token 'Directory.Build.targets' '>pwsh</RepositoryPowerShell>'
 Require-Token 'build/Build-Documentation.ps1' 'html-accessibility-fallback'
 Require-Token 'build/Assert-PagesArtifact.ps1' 'htmlPreflightValidated'
 if ($issues.Count) { $issues | ForEach-Object { Write-Error $_ }; throw "PublisherStudio cross-platform boundary audit found $($issues.Count) issues." }

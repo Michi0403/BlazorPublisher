@@ -91,7 +91,7 @@ if (-not (Test-Path -LiteralPath $wslCommonScript -PathType Leaf)) { throw "WSL 
 & (Join-Path $root 'build/Assert-PowerShellCompatibility.ps1')
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-SourcePackagePrerequisites.ps1'))) -RepositoryRoot $root -SkipNodeRuntime:($WslChildBuild -and $UsePreparedClientAssets -and -not [string]::IsNullOrWhiteSpace($PreparedDocumentationRoot))
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-CrossPlatformBoundaries.ps1'))) -RepositoryRoot $root
-& (Join-Path $root 'build/Initialize-DotNetBuildTools.ps1') -ToolManifest @('.config/dotnet-tools.json', 'src/PublisherStudio.Web/dotnet-tools.json') -DotNetWorkloads $DotNetWorkloads
+& (Join-Path $root 'build/Initialize-DotNetBuildTools.ps1') -ToolManifest '.config/dotnet-tools.json' -DotNetWorkloads $DotNetWorkloads
 Write-Host "Refreshing reviewed PublisherStudio frontend SHA-256 inventory before the ordered CLI build..." -ForegroundColor DarkCyan
 & (Join-Path $root 'build/Update-JavaScriptDiagnosticsManifest.ps1')
 & (Join-Path $root 'build/Assert-ReciprocalOneWireTrustUI.ps1')
@@ -738,7 +738,7 @@ function Prepare-PublisherStudioClientAssets {
     }
     else {
         Write-Host "Preparing local DevExpress client assets and runtime license..." -ForegroundColor Cyan
-        & (Join-Path $root "Prepare-DevExpressAssets.ps1")
+        & (Join-Path $root "Prepare-DevExpressAssets.ps1") -EnsureCurrent
     }
 
     $requiredAssets = @(

@@ -23,6 +23,9 @@ function Initialize-BuildConsoleEncoding {
 }
 Initialize-BuildConsoleEncoding
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $root 'build/RepositoryBuildLock.Common.ps1')
+$repositoryBuildLock = Enter-PublisherStudioRepositoryBuildLock -RepositoryRoot $root -Operation 'the development build'
+try {
 # Use the same parser and repository-cache contract as Build-Release.ps1 before restore.
 & (Join-Path $root 'build/Assert-PowerShellCompatibility.ps1')
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-SourcePackagePrerequisites.ps1'))) -RepositoryRoot $root
@@ -97,3 +100,7 @@ Write-Host "Building PublisherStudio installer after the web project..." -Foregr
 Invoke-DotNet -Arguments @("build", $setupProject, "-c", $Configuration, "--no-restore", "-maxcpucount:1") -FailureMessage "PublisherStudio installer build failed."
 
 Write-Host "PublisherStudio development build succeeded in authoritative NuGet package mode." -ForegroundColor Green
+}
+finally {
+    $repositoryBuildLock.Dispose()
+}

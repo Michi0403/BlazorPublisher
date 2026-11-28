@@ -73,6 +73,13 @@ $scriptFiles = Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
 
 foreach ($file in $scriptFiles) {
     $content = Read-RepositoryScriptText -File $file
+    if ($file.FullName -eq (Join-Path $PSScriptRoot 'Build-Documentation.ps1')) {
+        # Windows PowerShell 5.1 uses the ANSI code page for a BOM-less script.
+        $bytes = [IO.File]::ReadAllBytes($file.FullName)
+        if ($bytes.Length -lt 3 -or $bytes[0] -ne 0xEF -or $bytes[1] -ne 0xBB -or $bytes[2] -ne 0xBF) {
+            $failures.Add('build/Build-Documentation.ps1(1,1) must start with a UTF-8 BOM so Windows PowerShell renders the same Unicode documentation as PowerShell 7.')
+        }
+    }
 
     $tokens = $null
     $parseErrors = $null

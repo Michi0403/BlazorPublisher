@@ -67,6 +67,9 @@ function Resolve-ProjectVersion {
 }
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $root 'build/RepositoryBuildLock.Common.ps1')
+$repositoryBuildLock = Enter-PublisherStudioRepositoryBuildLock -RepositoryRoot $root -Operation 'the release build'
+try {
 $webProject = Join-Path $root "src/PublisherStudio.Web/PublisherStudio.Web.csproj"
 $setupProject = Join-Path $root "src/PublisherStudio.InstallerConsole/PublisherStudio.InstallerConsole.csproj"
 $appVersion = Resolve-ProjectVersion -ProjectPath $webProject
@@ -89,6 +92,7 @@ $wslCommonScript = Join-Path $root 'build/WslRelease.Common.ps1'
 if (-not (Test-Path -LiteralPath $wslCommonScript -PathType Leaf)) { throw "WSL release helper is missing: $wslCommonScript" }
 . $wslCommonScript
 & (Join-Path $root 'build/Assert-PowerShellCompatibility.ps1')
+& (Join-Path $root 'build/Assert-ReleaseSourceFingerprint.ps1')
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-SourcePackagePrerequisites.ps1'))) -RepositoryRoot $root -SkipNodeRuntime:($WslChildBuild -and $UsePreparedClientAssets -and -not [string]::IsNullOrWhiteSpace($PreparedDocumentationRoot))
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-CrossPlatformBoundaries.ps1'))) -RepositoryRoot $root
 & (Join-Path $root 'build/Initialize-DotNetBuildTools.ps1') -ToolManifest '.config/dotnet-tools.json' -DotNetWorkloads $DotNetWorkloads
@@ -540,29 +544,7 @@ function New-PublisherStudioReleaseArchive {
 
 
 
-function Get-ReleaseSourceFingerprint {
-    $rootFull = [IO.Path]::GetFullPath($root).TrimEnd([char[]]@('\', '/'))
-    $rootPrefix = $rootFull + [IO.Path]::DirectorySeparatorChar
-    $excludedSegments = @('.git', '.vs', 'artifacts', 'bin', 'obj', '__pycache__', '.pytest_cache', 'packages')
-    $fingerprintLines = New-Object 'System.Collections.Generic.List[string]'
-    $files = @(Get-ChildItem -LiteralPath $rootFull -File -Recurse -Force -ErrorAction SilentlyContinue | Sort-Object FullName)
-    foreach ($file in $files) {
-        if (-not $file.FullName.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) { continue }
-        $relative = $file.FullName.Substring($rootPrefix.Length).Replace('\', '/')
-        $segments = @($relative -split '/')
-        if (@($segments | Where-Object { $_ -in $excludedSegments }).Count -gt 0) { continue }
-        if ($relative.StartsWith('src/PublisherStudio.Web/wwwroot/help-docs/', [StringComparison]::OrdinalIgnoreCase)) { continue }
-        if ($relative.StartsWith('.github/pages/', [StringComparison]::OrdinalIgnoreCase)) { continue }
-        if ($file.Extension -in @('.pyc', '.pyo')) { continue }
-        $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-        [void]$fingerprintLines.Add("$relative`t$hash")
-    }
-    if ($fingerprintLines.Count -eq 0) { throw 'Release source fingerprint cannot be computed from an empty source set.' }
-    $payload = [Text.Encoding]::UTF8.GetBytes(($fingerprintLines -join "`n"))
-    $sha = [Security.Cryptography.SHA256]::Create()
-    try { return ([BitConverter]::ToString($sha.ComputeHash($payload))).Replace('-', '').ToLowerInvariant() }
-    finally { $sha.Dispose() }
-}
+. (Join-Path $root 'build/ReleaseSourceFingerprint.Common.ps1')
 
 function Initialize-ReleaseArtifactSourceIdentity {
     param([Parameter(Mandatory)][string]$Version)
@@ -583,7 +565,7 @@ function Initialize-ReleaseArtifactSourceIdentity {
     [IO.File]::WriteAllText($markerPath, "$($script:releaseSourceFingerprint)`n", (New-Object Text.UTF8Encoding($false)))
 }
 
-$script:releaseSourceFingerprint = Get-ReleaseSourceFingerprint
+$script:releaseSourceFingerprint = Get-ReleaseSourceFingerprint -RepositoryRoot $root
 Initialize-ReleaseArtifactSourceIdentity -Version $appVersion
 
 
@@ -1202,3 +1184,7 @@ finally {
 $releaseBundle = if ($SkipReleaseBundle) { $artifacts } else { Join-Path $artifacts $appVersion }
 Write-Host "Release output: $releaseBundle" -ForegroundColor Green
 Write-Host "Protocol package cache: $(Join-Path $artifacts $wireProtocolPackageName)" -ForegroundColor Green
+}
+finally {
+    $repositoryBuildLock.Dispose()
+}

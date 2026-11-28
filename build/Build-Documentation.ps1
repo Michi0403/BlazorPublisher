@@ -2185,6 +2185,7 @@ function Invoke-PublisherStudioBrowserPdf {
     # Isolated Chromium user-data profiles follow the repository documentation cache, not OS temp.
     $profileParentRoot = Join-Path $documentationToolCacheRoot 'browser-profiles'
     New-Item -ItemType Directory -Path $profileParentRoot -Force | Out-Null
+    $windowsHost = [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Windows)
     $lastExitCode = -1
     $renderProfiles = @(
         [pscustomobject]@{ Name = "tagged"; AccessibilityMode = "tagged-pdf-required"; ExtraFlags = @("--export-tagged-pdf", "--generate-pdf-document-outline") },
@@ -2200,13 +2201,26 @@ function Invoke-PublisherStudioBrowserPdf {
             # Keep Chromium's volatile profile outside the print-book directory. Chromium child
             # processes can retire profile files asynchronously, which makes recursive Remove-Item
             # race with disappearing files on Windows PowerShell.
-            $profileRoot = Join-Path $profileParentRoot ("p" + [Guid]::NewGuid().ToString('N'))
+            $profileDirectory = "p" + [Guid]::NewGuid().ToString('N')
+            $profileRoot = Join-Path $profileParentRoot $profileDirectory
+            $renderPdfPath = $PdfPath
+            if ($windowsHost -and (
+                [IO.Path]::GetFullPath($PdfPath).Length -gt 240 -or (Join-Path $profileRoot 'c').Length -gt 170
+            )) {
+                # Only Chromium needs short native paths. The validated PDF still goes
+                # into the requested durable cache, including on another drive.
+                $userTempRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp'
+                $profileRoot = Join-Path $userTempRoot $profileDirectory
+                $renderPdfPath = Join-Path $profileRoot 'print.pdf'
+                Write-Host "Using short Windows Chromium paths for this documentation PDF render." -ForegroundColor DarkCyan
+            }
+
             $profileCacheRoot = Join-Path $profileRoot 'c'
             $profileCrashRoot = Join-Path $profileRoot 'd'
-            New-Item -ItemType Directory -Path $profileCacheRoot -Force | Out-Null
-            New-Item -ItemType Directory -Path $profileCrashRoot -Force | Out-Null
             try {
-                Assert-PublisherStudioBrowserPdfPaths -PdfPath $PdfPath -ProfileCacheRoot $profileCacheRoot
+                New-Item -ItemType Directory -Path $profileCacheRoot -Force | Out-Null
+                New-Item -ItemType Directory -Path $profileCrashRoot -Force | Out-Null
+                Assert-PublisherStudioBrowserPdfPaths -PdfPath $renderPdfPath -ProfileCacheRoot $profileCacheRoot
                 $arguments = @(
                     $headlessMode,
                     "--disable-gpu",
@@ -2235,7 +2249,7 @@ function Invoke-PublisherStudioBrowserPdf {
                     "--no-pdf-header-footer"
                 ) + @($renderProfile.ExtraFlags) + @(
                     "--user-data-dir=$profileRoot",
-                    "--print-to-pdf=$PdfPath",
+                    "--print-to-pdf=$renderPdfPath",
                     $inputUri
                 )
                 $processInfo = [Diagnostics.ProcessStartInfo]::new()
@@ -2259,7 +2273,7 @@ function Invoke-PublisherStudioBrowserPdf {
                 $liveLastObservedLength = -1L
                 $liveStableLengthChecks = 0
                 while (-not $process.HasExited -and [DateTime]::UtcNow -lt $processDeadline) {
-                    $livePdfFile = Get-Item -LiteralPath $PdfPath -ErrorAction SilentlyContinue
+                    $livePdfFile = Get-Item -LiteralPath $renderPdfPath -ErrorAction SilentlyContinue
                     if ($null -ne $livePdfFile -and $livePdfFile.Length -ge $MinimumBytes) {
                         if ([long]$livePdfFile.Length -eq $liveLastObservedLength) {
                             $liveStableLengthChecks++
@@ -2268,7 +2282,7 @@ function Invoke-PublisherStudioBrowserPdf {
                             $liveLastObservedLength = [long]$livePdfFile.Length
                             $liveStableLengthChecks = 0
                         }
-                        if ($liveStableLengthChecks -ge 4 -and (Test-PublisherStudioCompletePdf -Path $PdfPath -MinimumBytes $MinimumBytes)) {
+                        if ($liveStableLengthChecks -ge 4 -and (Test-PublisherStudioCompletePdf -Path $renderPdfPath -MinimumBytes $MinimumBytes)) {
                             $pdfCompletedBeforeProcessExit = $true
                             break
                         }
@@ -2319,7 +2333,7 @@ function Invoke-PublisherStudioBrowserPdf {
                 $stableLengthChecks = 0
                 $postRenderPollCount = [Math]::Max(8, [int][Math]::Ceiling($browserPdfPostRenderStabilityMilliseconds / 500.0))
                 for ($attempt = 0; $attempt -lt $postRenderPollCount; $attempt++) {
-                    $pdfFile = Get-Item -LiteralPath $PdfPath -ErrorAction SilentlyContinue
+                    $pdfFile = Get-Item -LiteralPath $renderPdfPath -ErrorAction SilentlyContinue
                     if ($null -ne $pdfFile -and $pdfFile.Length -gt 0) {
                         if ($pdfFile.Length -eq $lastObservedLength) {
                             $stableLengthChecks++
@@ -2332,9 +2346,12 @@ function Invoke-PublisherStudioBrowserPdf {
                     }
                     Start-Sleep -Milliseconds 500
                 }
-                if (Test-PublisherStudioCompletePdf -Path $PdfPath -MinimumBytes $MinimumBytes) {
+                if (Test-PublisherStudioCompletePdf -Path $renderPdfPath -MinimumBytes $MinimumBytes) {
                     if ($lastExitCode -ne 0) {
                         $diagnostics.Add("The browser returned exit code $lastExitCode after writing a valid PDF candidate; PublisherStudio accepted the validated file.")
+                    }
+                    if ($renderPdfPath -ne $PdfPath) {
+                        Move-Item -LiteralPath $renderPdfPath -Destination $PdfPath -Force -ErrorAction Stop
                     }
                     return [pscustomobject]@{
                         Succeeded = $true
@@ -2346,7 +2363,7 @@ function Invoke-PublisherStudioBrowserPdf {
                     }
                 }
 
-                $candidate = Get-Item -LiteralPath $PdfPath -ErrorAction SilentlyContinue
+                $candidate = Get-Item -LiteralPath $renderPdfPath -ErrorAction SilentlyContinue
                 if ($null -ne $candidate) {
                     $diagnostics.Add("Browser renderer '$($renderProfile.Name)' wrote an invalid or incomplete PDF candidate ($($candidate.Length) bytes); retrying with the next renderer profile.")
                 }

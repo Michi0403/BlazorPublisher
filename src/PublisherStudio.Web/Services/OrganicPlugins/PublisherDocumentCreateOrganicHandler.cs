@@ -50,6 +50,9 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
             var offered = transfers.Offer(envelope.SourcePeerId, bytes, result.Kind,
                 "application/octet-stream", string.Empty);
             offered["Success"] = result.Success;
+            offered["SessionId"] = result.SessionId;
+            offered["PublicationId"] = result.PublicationId;
+            offered["PageId"] = result.PageId;
             offered["ObjectId"] = result.ObjectId;
             offered["Title"] = result.Title;
             offered["Page"] = result.Page;

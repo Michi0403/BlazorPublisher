@@ -243,6 +243,7 @@ public sealed class PublisherAiDocumentInsertionService(
             return new PublisherDocumentCreateResult
             {
                 Success = true, ObjectId = created.Id, Kind = kind, Title = title, Page = targetIndex + 1, Presentation = presentation,
+                PublicationId = publicationId, PageId = targetPageId,
                 DocumentBytes = documentBytes,
                 Message = presentation == "visible"
                     ? "Created and selected in the open publication. The native editor dialog is not opened automatically."

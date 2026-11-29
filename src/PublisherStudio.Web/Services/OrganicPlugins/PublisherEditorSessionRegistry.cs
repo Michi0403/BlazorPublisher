@@ -13,10 +13,12 @@ namespace PublisherStudio.Services.OrganicPlugins;
 public sealed class PublisherEditorSessionRegistry(IOptions<OrganicPluginOptions> options, ILogger<PublisherEditorSessionRegistry> logger) : IPublisherEditorSessionRegistry
 {
     /// <summary>One registered circuit.</summary>
+    /// <param name="Id">The registered editor session identifier.</param>
     /// <param name="DescribeAsync">Builds the session snapshot on the owning circuit.</param>
     /// <param name="CreateAsync">Creates a document on the owning circuit.</param>
     /// <param name="ExportAsync">Exports the publication on the owning circuit.</param>
     private sealed record SessionEntry(
+        Guid Id,
         Func<Guid, Task<PublisherEditorSessionSnapshot>> DescribeAsync,
         Func<PublisherDocumentCreateRequest, Task<PublisherDocumentCreateResult>> CreateAsync,
         Func<PublisherPublicationExportRequest, Task<PublisherPublicationExportResult>> ExportAsync);
@@ -33,7 +35,7 @@ public sealed class PublisherEditorSessionRegistry(IOptions<OrganicPluginOptions
         try
         {
             var id = Guid.NewGuid();
-            sessions[id] = new SessionEntry(describeAsync, createAsync, exportAsync);
+            sessions[id] = new SessionEntry(id, describeAsync, createAsync, exportAsync);
             logger.LogInformation("Registered PublisherStudio editor session {SessionId}; {Count} open.", id, sessions.Count);
             return id;
         }
@@ -110,7 +112,10 @@ public sealed class PublisherEditorSessionRegistry(IOptions<OrganicPluginOptions
             var finished = await Task.WhenAny(work, Task.Delay(TimeSpan.FromSeconds(creationTimeoutSeconds), cancellationToken)).ConfigureAwait(false);
             if (finished != work)
                 return Failure($"The PublisherStudio editor did not answer within {creationTimeoutSeconds} seconds; nothing was confirmed.");
-            return await work.ConfigureAwait(false);
+            var result = await work.ConfigureAwait(false);
+            if (result.Success)
+                result.SessionId = target.Id;
+            return result;
         }
         catch (Exception exception)
         {

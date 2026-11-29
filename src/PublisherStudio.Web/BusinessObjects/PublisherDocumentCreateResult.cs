@@ -9,6 +9,18 @@ public sealed class PublisherDocumentCreateResult
     /// <value>True when the object exists in the publication.</value>
     public bool Success { get; set; }
 
+    /// <summary>Gets or sets the editor session that performed the operation.</summary>
+    /// <value>The resolved session identifier, or an empty identifier on failure.</value>
+    public Guid SessionId { get; set; }
+
+    /// <summary>Gets or sets the publication holding the created object.</summary>
+    /// <value>The publication identifier, or an empty identifier on failure.</value>
+    public Guid PublicationId { get; set; }
+
+    /// <summary>Gets or sets the stable identifier of the page holding the created object.</summary>
+    /// <value>The page identifier, or an empty identifier on failure.</value>
+    public Guid PageId { get; set; }
+
     /// <summary>Gets or sets the identifier of the created object, or an empty identifier on failure.</summary>
     /// <value>The created element identifier.</value>
     public Guid ObjectId { get; set; }

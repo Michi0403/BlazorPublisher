@@ -129,7 +129,14 @@ Write-Host "Clearing repository-local bin/obj build state for the authoritative 
 $clearedBuildStateCount = Clear-RepositoryReleaseBuildState
 Write-Host "Cleared $clearedBuildStateCount repository-local bin/obj director$(if ($clearedBuildStateCount -eq 1) { 'y' } else { 'ies' }). Durable documentation caches outside bin/obj were preserved." -ForegroundColor DarkCyan
 $configuredReleaseOutputRoot = if (-not [string]::IsNullOrWhiteSpace($ReleaseOutputRoot)) { $ReleaseOutputRoot } else { [string]$env:FUTURE2_RELEASE_OUTPUT_ROOT }
-$artifacts = if (-not [string]::IsNullOrWhiteSpace($configuredReleaseOutputRoot)) { [IO.Path]::GetFullPath($configuredReleaseOutputRoot) } else { Join-Path $root "artifacts/release" }
+$artifacts = if (-not [string]::IsNullOrWhiteSpace($configuredReleaseOutputRoot)) { [IO.Path]::GetFullPath($configuredReleaseOutputRoot) } else {
+    $defaultReleaseDirectory = if ($AllowUnsignedMacPackages -and [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::OSX)) {
+        'artifacts/release-local'
+    } else {
+        'artifacts/release'
+    }
+    Join-Path $root $defaultReleaseDirectory
+}
 $packageDirectory = Join-Path $root "packages"
 $webDirectory = Split-Path -Parent $webProject
 $documentationScript = Join-Path $root "build/Build-Documentation.ps1"
@@ -171,57 +178,6 @@ function Get-HostDefaultRuntimes {
     }
 }
 
-function Resolve-PublishProfilePath {
-    param(
-        [Parameter(Mandatory)][string]$ProjectPath,
-        [Parameter(Mandatory)][string]$ProfileName
-    )
-
-    $projectDirectory = Split-Path -Parent $ProjectPath
-    $profilePath = Join-Path $projectDirectory "Properties/PublishProfiles/$ProfileName.pubxml"
-    if (-not (Test-Path -LiteralPath $profilePath -PathType Leaf)) {
-        throw "Publish profile not found: $profilePath"
-    }
-    return $profilePath
-}
-
-function Resolve-ProfilePublishFolder {
-    param(
-        [Parameter(Mandatory)][string]$ProjectPath,
-        [Parameter(Mandatory)][string]$ProfileName
-    )
-
-    $profilePath = Resolve-PublishProfilePath -ProjectPath $ProjectPath -ProfileName $ProfileName
-    [xml]$profile = Get-Content -LiteralPath $profilePath -Raw
-    $propertyGroups = @($profile.Project.PropertyGroup)
-    $publishDirectory = @(
-        $propertyGroups |
-            ForEach-Object { $_.PublishDir } |
-            Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
-    ) | Select-Object -First 1
-
-    if ([string]::IsNullOrWhiteSpace([string]$publishDirectory)) {
-        $publishDirectory = @(
-            $propertyGroups |
-                ForEach-Object { $_.PublishUrl } |
-                Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
-        ) | Select-Object -First 1
-    }
-
-    if ([string]::IsNullOrWhiteSpace([string]$publishDirectory)) {
-        throw "Publish profile does not define PublishDir or PublishUrl: $profilePath"
-    }
-
-    $projectDirectory = Split-Path -Parent $ProjectPath
-    $resolved = if ([IO.Path]::IsPathRooted([string]$publishDirectory)) {
-        [string]$publishDirectory
-    }
-    else {
-        Join-Path $projectDirectory ([string]$publishDirectory)
-    }
-    return [IO.Path]::GetFullPath($resolved)
-}
-
 function Resolve-ReleaseProfile {
     param([Parameter(Mandatory)][string]$Rid)
 
@@ -235,6 +191,24 @@ function Resolve-ReleaseProfile {
         "osx-arm64"   { return @{ AppAsset = "macosarm64.zip"; SetupAsset = "setupmacosarm64.zip"; AppProfile = "macosarm64"; SetupProfile = "macosarm64"; AppFolder = "macosarm64"; SetupFolder = "setupmacosarm64" } }
         default { throw "Unsupported release runtime: $Rid" }
     }
+}
+
+function Get-RequiredRuntimeArtifactNames([string]$Rid, [string]$Version) {
+    if ($Rid.StartsWith('win-')) {
+        $profile = Resolve-ReleaseProfile -Rid $Rid
+        $profile.AppAsset
+        $profile.SetupAsset
+        if ($Rid -eq 'win-x64') { 'PublisherStudio.Setup.exe' }
+        return
+    }
+
+    $baseName = "PublisherStudio-$Version-$Rid-full"
+    "$baseName.tar.gz"
+    if ($Rid.StartsWith('osx-')) {
+        "$baseName.dmg"
+        "$baseName.pkg"
+    }
+    elseif ($Rid.StartsWith('linux-')) { "$baseName.deb" }
 }
 
 function Assert-PublishedConfigurationFiles {
@@ -575,8 +549,11 @@ function Test-VersionDirectoryName {
 }
 
 function Test-ExistingReleaseBundleComplete {
-    param([Parameter(Mandatory)][string]$Version)
+    param([Parameter(Mandatory)][string]$Version, [string[]]$RequiredArtifacts)
     $versionDirectory = Join-Path $artifacts $Version
+    $sourceFingerprintPath = Join-Path $versionDirectory 'SOURCE-SHA256.txt'
+    if (-not (Test-Path -LiteralPath $sourceFingerprintPath -PathType Leaf)) { return $false }
+    if ([IO.File]::ReadAllText($sourceFingerprintPath).Trim() -cne $script:releaseSourceFingerprint) { return $false }
     $checksumPath = Join-Path $versionDirectory 'SHA256SUMS.txt'
     if (-not (Test-Path -LiteralPath $checksumPath -PathType Leaf)) { return $false }
     $lines = @(Get-Content -LiteralPath $checksumPath -Encoding UTF8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
@@ -592,6 +569,9 @@ function Test-ExistingReleaseBundleComplete {
         $actualHash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
         if (-not [string]::Equals($expectedHash, $actualHash, [StringComparison]::Ordinal)) { return $false }
         [void]$manifestNames.Add($name)
+    }
+    foreach ($required in @($wireProtocolPackageName, "PublisherStudio-$Version.pdf", 'THIRD-PARTY-NOTICES.md', 'SOURCE-SHA256.txt') + $RequiredArtifacts) {
+        if (-not $manifestNames.Contains($required)) { return $false }
     }
     $payloadFiles = @(Get-ChildItem -LiteralPath $versionDirectory -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' })
     return $manifestNames.Count -eq $payloadFiles.Count
@@ -640,14 +620,15 @@ function Complete-ReleaseBundle {
         [Parameter(Mandatory)][string]$LicensePath,
         [Parameter(Mandatory)][string]$WireProtocolPackagePath,
         [Parameter(Mandatory)][string]$SetupIconPath,
-        [Parameter(Mandatory)][bool]$RequireWindowsX64Setup
+        [Parameter(Mandatory)][bool]$RequireWindowsX64Setup,
+        [Parameter(Mandatory)][string[]]$RequiredArtifacts
     )
 
     $versionDirectory = Join-Path $artifacts $Version
     if ($ForceRebuildArtifacts -and (Test-Path -LiteralPath $versionDirectory -PathType Container)) {
         Remove-Item -LiteralPath $versionDirectory -Recurse -Force
     }
-    if ((Test-ExistingReleaseBundleComplete -Version $Version) -and -not $ForceRebuildArtifacts) {
+    if ((Test-ExistingReleaseBundleComplete -Version $Version -RequiredArtifacts $RequiredArtifacts) -and -not $ForceRebuildArtifacts) {
         Write-Host "Upload-ready release bundle already exists and all SHA-256 entries validate: $versionDirectory" -ForegroundColor Green
         return
     }
@@ -655,6 +636,14 @@ function Complete-ReleaseBundle {
 
     $uniqueZipPaths = @($ReleaseZipPaths | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
     if ($uniqueZipPaths.Count -eq 0) { throw "No release artifacts were produced for release $Version." }
+    $producedNames = @($uniqueZipPaths | ForEach-Object { [IO.Path]::GetFileName($_) })
+    if ($RequireWindowsX64Setup -and (Test-Path -LiteralPath $WindowsX64SetupExecutablePath -PathType Leaf)) {
+        $producedNames += [IO.Path]::GetFileName($WindowsX64SetupExecutablePath)
+    }
+    $missingArtifacts = @($RequiredArtifacts | Where-Object { $_ -cnotin $producedNames })
+    if ($missingArtifacts.Count -gt 0) {
+        throw "PublisherStudio $Version release is missing required artifacts: $($missingArtifacts -join ', ')"
+    }
 
     # Move large generated artifacts directly into the final version directory. If a previous run
     # died halfway through this step, byte-identical files already present there are reused instead
@@ -675,6 +664,7 @@ function Complete-ReleaseBundle {
         Move-OrReuseReleaseFile -SourcePath $WindowsX64SetupExecutablePath -DestinationDirectory $versionDirectory | Out-Null
     }
 
+    [IO.File]::WriteAllText((Join-Path $versionDirectory 'SOURCE-SHA256.txt'), "$($script:releaseSourceFingerprint)`n", (New-Object Text.UTF8Encoding($false)))
     $checksumPath = Join-Path $versionDirectory 'SHA256SUMS.txt'
     $checksumLines = foreach ($file in Get-ChildItem -LiteralPath $versionDirectory -File | Sort-Object Name) {
         if ($file.Name -eq 'SHA256SUMS.txt') { continue }
@@ -682,13 +672,8 @@ function Complete-ReleaseBundle {
         "$hash  $($file.Name)"
     }
     [IO.File]::WriteAllLines($checksumPath, [string[]]$checksumLines, (New-Object Text.UTF8Encoding($false)))
-    if (-not (Test-ExistingReleaseBundleComplete -Version $Version)) { throw "Release bundle checksum verification failed after assembly: $versionDirectory" }
+    if (-not (Test-ExistingReleaseBundleComplete -Version $Version -RequiredArtifacts $RequiredArtifacts)) { throw "Release bundle checksum verification failed after assembly: $versionDirectory" }
     Write-Host "Upload-ready release bundle: $versionDirectory" -ForegroundColor Green
-}
-
-if (-not $ForceRebuildArtifacts -and -not $SkipReleaseBundle -and $Runtime -eq 'all' -and (Test-ExistingReleaseBundleComplete -Version $appVersion)) {
-    Write-Host "Release $appVersion is already complete and SHA-256 verified at $(Join-Path $artifacts $appVersion). Nothing will be rebuilt or resubmitted. Use -ForceRebuildArtifacts to intentionally rebuild it." -ForegroundColor Green
-    return
 }
 
 function Ensure-WireProtocolPackage {
@@ -851,7 +836,7 @@ function Publish-UnixRuntime {
     $publishFolder = Join-Path $artifacts ("staging/$Rid/$($mode.ToLowerInvariant())")
     if ($Rid.StartsWith('osx-') -and -not $ForceRebuildArtifacts) {
         $existingNativeArtifacts = @(
-            & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName 'PublisherStudio.Web' -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -ProbeExistingArtifactsOnly -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png')
+            & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName 'PublisherStudio.Web' -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -ProbeExistingArtifactsOnly -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -SkipMacNotarization:$AllowUnsignedMacPackages
         )
         if ($existingNativeArtifacts.Count -eq 3) {
             foreach ($artifact in $existingNativeArtifacts) { $script:releaseZipPaths.Add([string]$artifact) }
@@ -887,7 +872,7 @@ function Publish-UnixRuntime {
         $protocolDirectory = Join-Path $publishFolder 'protocol'; New-Item -ItemType Directory -Path $protocolDirectory -Force | Out-Null
         Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocolDirectory $wireProtocolPackageName) -Force
         $publisherIcon = Join-Path $root 'assets/PublisherStudio.ico'; if (Test-Path -LiteralPath $publisherIcon -PathType Leaf) { Copy-Item -LiteralPath $publisherIcon -Destination (Join-Path $publishFolder 'PublisherStudio.ico') -Force }
-        $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png')
+        $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -SkipMacNotarization:$AllowUnsignedMacPackages
         foreach ($artifact in @($nativeArtifacts)) { if (-not [string]::IsNullOrWhiteSpace([string]$artifact)) { $script:releaseZipPaths.Add([string]$artifact) } }
         # Native artifacts are now complete; do not keep another multi-gigabyte documentation-bearing RID tree alive.
         Remove-Item -LiteralPath $publishFolder -Recurse -Force -ErrorAction SilentlyContinue
@@ -902,8 +887,10 @@ function Publish-Runtime {
     if (-not $Rid.StartsWith('win-')) { Publish-UnixRuntime -Rid $Rid; return }
 
     $profile = Resolve-ReleaseProfile -Rid $Rid
-    $appFolder = Resolve-ProfilePublishFolder -ProjectPath $webProject -ProfileName $profile.AppProfile
-    $setupFolder = Resolve-ProfilePublishFolder -ProjectPath $setupProject -ProfileName $profile.SetupProfile
+    $appFolder = Join-Path $artifacts "staging/$appVersion/$Rid/app"
+    $setupFolder = Join-Path $artifacts "staging/$appVersion/$Rid/setup"
+    $appPublishDir = $appFolder + [IO.Path]::DirectorySeparatorChar
+    $setupPublishDir = $setupFolder + [IO.Path]::DirectorySeparatorChar
     $appZip = Join-Path $artifacts $profile.AppAsset
     $setupZip = Join-Path $artifacts $profile.SetupAsset
 
@@ -919,6 +906,8 @@ function Publish-Runtime {
         "-c", $Configuration,
         "-p:Version=$appVersion",
         "-p:PublishProfile=$($profile.AppProfile)",
+        "-p:PublishDir=$appPublishDir",
+        "-p:PublishUrl=$appPublishDir",
         "-p:BuildPublisherStudioDocumentation=false",
         "-p:SeedPublisherStudioGitHubPagesSnapshotOnBuild=false",
         "-p:RequirePublisherStudioDocumentationPdf=false",
@@ -936,6 +925,8 @@ function Publish-Runtime {
         "-c", $Configuration,
         "-p:Version=$setupVersion",
         "-p:PublishProfile=$($profile.SetupProfile)",
+        "-p:PublishDir=$setupPublishDir",
+        "-p:PublishUrl=$setupPublishDir",
         "--no-restore",
         "-maxcpucount:1",
         "-p:DebugType=None",
@@ -1053,6 +1044,13 @@ if ($releaseHost -eq 'Windows' -and -not $WslChildBuild -and $WslLinux -ne 'Off'
 
 $displayRuntimes = @($runtimes) + @($wslLinuxRuntimes | ForEach-Object { "$_ (WSL)" })
 Write-Host "Release host $releaseHost selected runtime(s): $($displayRuntimes -join ', ')" -ForegroundColor Cyan
+$requiredReleaseArtifacts = @(foreach ($rid in @($runtimes) + @($wslLinuxRuntimes)) {
+    Get-RequiredRuntimeArtifactNames -Rid $rid -Version $appVersion
+})
+if (-not $ForceRebuildArtifacts -and -not $SkipReleaseBundle -and (Test-ExistingReleaseBundleComplete -Version $appVersion -RequiredArtifacts $requiredReleaseArtifacts)) {
+    Write-Host "Release $appVersion already contains all requested packages, and its SHA-256 checksums match: $(Join-Path $artifacts $appVersion)" -ForegroundColor Green
+    return
+}
 if ($Runtime -eq 'all') {
     Write-Host "Runtime 'all' is host-aware. Use -Runtime all-rids only for an explicit cross-host publish attempt." -ForegroundColor DarkCyan
     if ($releaseHost -eq 'Windows' -and $wslLinuxRuntimes.Count -gt 0) {
@@ -1148,8 +1146,7 @@ try {
     }
 
     $documentationPdf = Join-Path $documentationCacheRoot "PublisherStudio-$appVersion.pdf"
-    $winX64Profile = Resolve-ReleaseProfile -Rid "win-x64"
-    $winX64SetupFolder = Resolve-ProfilePublishFolder -ProjectPath $setupProject -ProfileName $winX64Profile.SetupProfile
+    $winX64SetupFolder = Join-Path $artifacts "staging/$appVersion/win-x64/setup"
     $winX64SetupExecutable = Join-Path $winX64SetupFolder "PublisherStudio.Setup.exe"
     $requireWinX64Setup = @($runtimes) -contains "win-x64"
     $licensePath = Join-Path $root "LICENSE.MD"
@@ -1165,7 +1162,8 @@ try {
             -LicensePath $licensePath `
             -WireProtocolPackagePath $wireProtocolPackage `
             -SetupIconPath (Join-Path $root "assets/PublisherStudio.ico") `
-            -RequireWindowsX64Setup $requireWinX64Setup
+            -RequireWindowsX64Setup $requireWinX64Setup `
+            -RequiredArtifacts $requiredReleaseArtifacts
     }
     else {
         Write-Host 'Skipping the upload-ready version bundle because this is a delegated Linux release child.' -ForegroundColor DarkCyan

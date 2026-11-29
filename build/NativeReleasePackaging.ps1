@@ -13,6 +13,7 @@ param(
     [switch]$RequireOptionalPackages,
     [switch]$ForceRebuildArtifacts,
     [switch]$ProbeExistingArtifactsOnly,
+    [switch]$SkipMacNotarization,
     [string]$MacIconSource = '',
     [string]$DmgBackgroundPath = ''
 )
@@ -859,13 +860,14 @@ function Ensure-MacNotarySubmissionAccepted([string]$ArtifactPath) {
     return $submissionId
 }
 
-function Complete-MacArtifactLocalValidation([string]$ArtifactPath,[ValidateSet('dmg','pkg')][string]$Kind,[switch]$Quiet) {
-    $xcrun = Get-ExternalCommandPath 'xcrun'
-    if (-not $xcrun) { return $false }
-    if ($Quiet) { & $xcrun stapler validate $ArtifactPath *> $null }
-    else { & $xcrun stapler validate $ArtifactPath 2>&1 | ForEach-Object { Write-Host $_ } }
-    if ($LASTEXITCODE -ne 0) { return $false }
-
+function Complete-MacArtifactLocalValidation([string]$ArtifactPath,[ValidateSet('dmg','pkg')][string]$Kind,[switch]$Quiet,[switch]$SignatureOnly) {
+    if (-not $SignatureOnly) {
+        $xcrun = Get-ExternalCommandPath 'xcrun'
+        if (-not $xcrun) { return $false }
+        if ($Quiet) { & $xcrun stapler validate $ArtifactPath *> $null }
+        else { & $xcrun stapler validate $ArtifactPath 2>&1 | ForEach-Object { Write-Host $_ } }
+        if ($LASTEXITCODE -ne 0) { return $false }
+    }
     if ($Kind -eq 'pkg') {
         $pkgutil = Get-ExternalCommandPath 'pkgutil'
         if (-not $pkgutil) { return $false }
@@ -886,6 +888,9 @@ function Complete-MacArtifactLocalValidation([string]$ArtifactPath,[ValidateSet(
 }
 function Test-MacDistributionArtifactReady([string]$ArtifactPath,[ValidateSet('dmg','pkg')][string]$Kind) {
     if ($ForceRebuildArtifacts -or -not $isMacHost -or -not (Test-Path -LiteralPath $ArtifactPath -PathType Leaf)) { return $false }
+    if ($SkipMacNotarization) {
+        return (Complete-MacArtifactLocalValidation -ArtifactPath $ArtifactPath -Kind $Kind -Quiet -SignatureOnly)
+    }
     $xcrun = Get-ExternalCommandPath 'xcrun'
     if (-not $xcrun) { return $false }
 
@@ -918,7 +923,7 @@ function Test-MacDistributionArtifactReady([string]$ArtifactPath,[ValidateSet('d
 
 
 function Complete-MacDistributionArtifact([string]$ArtifactPath,[ValidateSet('dmg','pkg')][string]$Kind) {
-    if (-not $isMacHost -or -not (Test-Path -LiteralPath $ArtifactPath -PathType Leaf)) { return }
+    if ($SkipMacNotarization -or -not $isMacHost -or -not (Test-Path -LiteralPath $ArtifactPath -PathType Leaf)) { return }
     Resolve-MacDistributionSigning
 
     $hasRequiredSigningIdentity = if ($Kind -eq 'pkg') { [bool]$script:MacInstallerSigningIdentity } else { [bool]$script:MacApplicationSigningIdentity }
@@ -1910,7 +1915,8 @@ if ($ProbeExistingArtifactsOnly) {
     $dmgReady = Test-MacDistributionArtifactReady $existingDmg 'dmg'
     $pkgReady = Test-MacDistributionArtifactReady $existingPkg 'pkg'
     if ($tarReady -and $dmgReady -and $pkgReady) {
-        Write-Host "The complete $Rid Full macOS release already exists and passed local notarization/staple validation; skipping publish/sign/package work for this RID." -ForegroundColor Green
+        $validation = if ($SkipMacNotarization) { 'local signature validation' } else { 'notarization and staple validation' }
+        Write-Host "The existing $Rid Full macOS packages passed $validation; reusing their bytes." -ForegroundColor Green
         $existingTar
         $existingDmg
         $existingPkg

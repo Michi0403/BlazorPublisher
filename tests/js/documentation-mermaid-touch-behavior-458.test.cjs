@@ -3,23 +3,11 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { test } = require('node:test');
 const prefix = 'publisherstudio';
 const file = path.join(__dirname, '../..', 'docs/templates/publisherstudio/public/main.js');
 {
  const source = fs.readFileSync(file,'utf8');
- const code = source.slice(source.indexOf('function clippedMermaidNodeLabels(block) {'), source.indexOf('async function recoverMermaidDiagrams() {'));
- assert.ok(code.startsWith('function clippedMermaidNodeLabels'));
- const label = {style:{}, getBoundingClientRect() {const factor=Number.parseFloat(this.style.fontSize||'16')/16; return {left:3,right:3+112*factor,top:12,bottom:12+18*factor,width:112*factor,height:18*factor};}};
- const shape = {getBoundingClientRect(){return {left:0,right:100,top:0,bottom:45,width:100,height:45}}};
- const node = {querySelector(s){if(s.includes('rect'))return shape;if(s==='text' || s.includes('.label'))return label;return null;}};
- const svg = {querySelectorAll(s){return s==='.node'?[node]:[]}};
- const diagram = {querySelector(s){return s==='svg'?svg:null;}};
- const context={window:{getComputedStyle(){return {fontSize:'16px'}}},console};
- vm.createContext(context);vm.runInContext(code,context);
- assert.equal(context.hasClippedMermaidLabels(diagram),true, prefix+' initial overflow');
- assert.equal(context.fitAlreadyRenderedMermaidLabels(diagram),true, prefix+' fit');
- assert.equal(context.hasClippedMermaidLabels(diagram),false,prefix+' after fit');
-
  const start = source.indexOf('function installKawaiiTouchScratchToggle() {');
  const end = source.indexOf('function installKawaiiTearInteraction() {');
  assert.ok(start>=0 && end>start);
@@ -37,5 +25,50 @@ const file = path.join(__dirname, '../..', 'docs/templates/publisherstudio/publi
  assert.ok(button, 'toggle exists');assert.equal(button['aria-pressed'],'false');
  listeners.click();assert.equal(button['aria-pressed'],'true');assert.ok(classes.has(prefix+'-touch-scratch-active'));
  listeners.click();assert.equal(button['aria-pressed'],'false');assert.ok(!classes.has(prefix+'-touch-scratch-active'));
- console.log(prefix+': geometry detection, label rescue, mobile mode toggling passed');
+ console.log(prefix+': mobile mode toggling passed');
 }
+
+test('Mermaid keeps the authored source until the SVG is ready and continues after a failed diagram', async t => {
+  const renderer = fs.readFileSync(path.join(path.dirname(file), 'mermaid-layout.js'), 'utf8');
+  const diagrams = ['graph TD; A-->B', 'broken source', 'graph TD; C-->D'].map(textContent => ({
+    textContent, innerHTML: textContent, dataset: {}
+  }));
+  const calls = [];
+  const errors = t.mock.method(console, 'error', () => {});
+  const mockMermaid = {
+    initialize(options) {
+      assert.equal(options.flowchart.htmlLabels, true);
+      assert.equal(options.startOnLoad, false);
+    },
+    async render(id, source) {
+      const index = calls.length;
+      calls.push(source);
+      assert.equal(diagrams[index].innerHTML, source);
+      if (index === 1) throw new Error('fixture render error');
+      return { svg: '<svg id="' + id + '"></svg>' };
+    }
+  };
+  const moduleUrl = 'data:text/javascript,' + encodeURIComponent('export default globalThis.publisherStudioMermaidTest');
+  const originalDocument = globalThis.document;
+  globalThis.publisherStudioMermaidTest = mockMermaid;
+  globalThis.document = {
+    querySelector: () => ({ dataset: { docsMermaid: moduleUrl }, src: 'file:///mermaid-layout.js' }),
+    querySelectorAll: () => diagrams,
+    documentElement: { dataset: {} },
+    fonts: { ready: Promise.resolve() }
+  };
+
+  try {
+    await import('data:text/javascript,' + encodeURIComponent(renderer));
+    assert.deepEqual(calls, diagrams.map(diagram => diagram.textContent));
+    assert.match(diagrams[0].innerHTML, /docs-diagram-0/);
+    assert.equal(diagrams[0].dataset.docsMermaidRendered, 'true');
+    assert.equal(diagrams[1].innerHTML, 'broken source');
+    assert.equal(diagrams[1].dataset.docsMermaidRendered, undefined);
+    assert.equal(diagrams[2].dataset.docsMermaidRendered, 'true');
+    assert.equal(errors.mock.callCount(), 1);
+  } finally {
+    globalThis.document = originalDocument;
+    delete globalThis.publisherStudioMermaidTest;
+  }
+});

@@ -5,13 +5,13 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const js = fs.readFileSync(path.join(root,'docs/templates/publisherstudio/public/main.js'),'utf8');
 const css = fs.readFileSync(path.join(root,'docs/templates/publisherstudio/public/main.css'),'utf8');
+const renderer = fs.readFileSync(path.join(root,'docs/templates/publisherstudio/public/mermaid-layout.js'),'utf8');
 for (const marker of [
-  'function clippedMermaidNodeLabels(block)', 'getBoundingClientRect()',
-  "const renderedBlocks = [...document.querySelectorAll('.mermaid')]",
-  "window.matchMedia('(min-width: 768px)').matches",
-  'htmlLabels: true, useMaxWidth: false',
-  'fitAlreadyRenderedMermaidLabels(block)',
-  "block.setAttribute('data-processed', 'true');",
+  '[data-docs-mermaid-source]', 'await document.fonts.ready',
+  'htmlLabels: true, useMaxWidth: false', 'await mermaid.render(',
+  'bindFunctions?.(diagram)', 'diagram.dataset.docsMermaidRendered'
+]) assert.ok(renderer.includes(marker), marker);
+for (const marker of [
   'installKawaiiTouchScratchToggle()',
   "event.pointerType === 'touch'",
   'moveKawaiiTouchPaw(event.clientX, event.clientY)',

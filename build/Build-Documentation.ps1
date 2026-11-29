@@ -267,6 +267,16 @@ if ([Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropS
     $documentationSystemMemoryBytes -gt 12GB -and $documentationSystemMemoryBytes -le 16GB) {
     $browserPdfChunkPages = 32
 }
+# Apple silicon workstations can use larger parts while low-memory Macs keep their original tier.
+if ([Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::OSX) -and
+    [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [Runtime.InteropServices.Architecture]::Arm64) {
+    if ($documentationSystemMemoryBytes -ge 64GB) {
+        $browserPdfChunkPages = [Math]::Max($browserPdfChunkPages, 100)
+    }
+    elseif ($documentationSystemMemoryBytes -ge 32GB) {
+        $browserPdfChunkPages = [Math]::Max($browserPdfChunkPages, 75)
+    }
+}
 if ([string]::Equals([string]$env:FUTURE2_DOCUMENTATION_LOW_MEMORY, '1', [StringComparison]::OrdinalIgnoreCase) -or
     [string]::Equals([string]$env:FUTURE2_DOCUMENTATION_LOW_MEMORY, 'true', [StringComparison]::OrdinalIgnoreCase)) {
     $documentationLowMemoryMode = $true
@@ -1084,13 +1094,6 @@ function Test-PublisherStudioCompletePdf {
     }
 }
 
-function ConvertTo-PublisherStudioFileUri {
-    param([Parameter(Mandatory)][string]$Path)
-
-    $fullPath = [IO.Path]::GetFullPath($Path)
-    return ([Uri]::new($fullPath)).AbsoluteUri
-}
-
 function Find-PublisherStudioDocumentationBrowser {
     param([string]$ExcludePath = '')
 
@@ -1671,7 +1674,7 @@ function Convert-PublisherStudioPrintDocumentLinks {
         }
 
         if (Test-Path -LiteralPath $resolvedPath -PathType Leaf) {
-            return $attribute + '="' + (ConvertTo-PublisherStudioFileUri -Path $resolvedPath) + $fragment + '"'
+            return $attribute + '="' + (ConvertTo-PortableFileUri -Path $resolvedPath) + $fragment + '"'
         }
         return $match.Value
     }
@@ -1753,7 +1756,7 @@ function New-PublisherStudioHtmlPrintBook {
     [void]$builder.AppendLine('<meta name="viewport" content="width=device-width, initial-scale=1" />')
     [void]$builder.AppendLine("<title>PublisherStudio $Version complete documentation</title>")
     foreach ($cssFile in @(Get-ChildItem -LiteralPath $SiteRoot -Filter "*.css" -File -Recurse -ErrorAction SilentlyContinue | Sort-Object FullName)) {
-        [void]$builder.AppendLine('<link rel="stylesheet" href="' + (ConvertTo-PublisherStudioFileUri -Path $cssFile.FullName) + '" />')
+        [void]$builder.AppendLine('<link rel="stylesheet" href="' + (ConvertTo-PortableFileUri -Path $cssFile.FullName) + '" />')
     }
     $printStyles = @'
 <style>
@@ -2180,7 +2183,7 @@ function Invoke-PublisherStudioBrowserPdf {
     )
 
     Remove-Item -LiteralPath $PdfPath -Force -ErrorAction SilentlyContinue
-    $inputUri = ConvertTo-PublisherStudioFileUri -Path $HtmlPath
+    $inputUri = ConvertTo-PortableFileUri -Path $HtmlPath
     $diagnostics = [System.Collections.Generic.List[string]]::new()
     # Isolated Chromium user-data profiles follow the repository documentation cache, not OS temp.
     $profileParentRoot = Join-Path $documentationToolCacheRoot 'browser-profiles'

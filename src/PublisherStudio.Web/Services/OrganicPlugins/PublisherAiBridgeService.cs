@@ -165,7 +165,7 @@ public sealed class PublisherAiBridgeService(
             {
                 TeamKey = teamKey,
                 ModelNames = request.ModelNames.Where(name => !string.IsNullOrWhiteSpace(name) && name.Length <= 256)
-                    .Distinct(StringComparer.OrdinalIgnoreCase).Take(16).ToList(),
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
                 RequestedOrganicCapabilities = request.RequiredCapabilities
                     .Where(value => !string.IsNullOrWhiteSpace(value))
                     .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),

@@ -10,9 +10,9 @@ namespace PublisherStudio.Services;
 /// </summary>
 public sealed class PublicationEditorTextService
 {
-    /// <summary>Parses saved LocalGPT model identifiers into a bounded, ordered, deduplicated selection.</summary>
+    /// <summary>Parses saved LocalGPT model identifiers into an ordered, deduplicated selection.</summary>
     /// <param name="configuredModels">Browser-stored newline- or semicolon-separated model identifiers.</param>
-    /// <returns>At most sixteen distinct model identifiers, each no longer than 256 characters.</returns>
+    /// <returns>Distinct model identifiers, each no longer than 256 characters.</returns>
     public List<string> ParsePreferredAiModels(string? configuredModels)
     {
         try
@@ -21,7 +21,6 @@ public sealed class PublicationEditorTextService
                 .Split(['\r', '\n', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Where(name => name.Length <= 256)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(16)
                 .ToList();
         }
         catch (Exception exception)

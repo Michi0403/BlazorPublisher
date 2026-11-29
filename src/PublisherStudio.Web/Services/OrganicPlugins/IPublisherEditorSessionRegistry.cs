@@ -32,7 +32,9 @@ public interface IPublisherEditorSessionRegistry
     /// <param name="request">The approved creation request.</param>
     /// <param name="cancellationToken">Cancels the wait for the owning circuit.</param>
     /// <returns>The creation result, or a failure result that says what the user must open or specify.</returns>
-    Task<PublisherDocumentCreateResult> CreateAsync(string? sessionId, PublisherDocumentCreateRequest request, CancellationToken cancellationToken = default);
+    /// <param name="created">Receives the native result after mutation, even if the caller's wait has ended.</param>
+    Task<PublisherDocumentCreateResult> CreateAsync(string? sessionId, PublisherDocumentCreateRequest request,
+        CancellationToken cancellationToken = default, Action<PublisherDocumentCreateResult>? created = null);
 
     /// <summary>Exports the publication of one session. Never guesses: with several sessions a sessionId is required.</summary>
     /// <param name="sessionId">Optional session identifier text.</param>

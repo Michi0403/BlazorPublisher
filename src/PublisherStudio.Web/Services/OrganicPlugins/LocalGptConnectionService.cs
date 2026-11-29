@@ -22,6 +22,7 @@ namespace PublisherStudio.Services.OrganicPlugins;
 /// <param name="work">Organic work coordinator dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="results">Organic result store dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="storyProposals">Owns the native StoryEditor receipts available to their authenticated requesters.</param>
+/// <param name="documentCreations">Owns document creation receipts available to their authenticated requesters.</param>
 /// <param name="replayGuard">Organic replay guard dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="transportSecurityPolicy">Organic transport security policy dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="runtimeState">Organic connection runtime state dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
@@ -39,6 +40,7 @@ public sealed class LocalGptConnectionService(
     IOrganicWorkCoordinator work,
     IOrganicResultStore results,
     OrganicStoryProposalStore storyProposals,
+    OrganicDocumentCreationStore documentCreations,
     IOrganicReplayGuard replayGuard,
     IOrganicTransportSecurityPolicy transportSecurityPolicy,
     IOrganicConnectionRuntimeState runtimeState,
@@ -692,15 +694,22 @@ public sealed class LocalGptConnectionService(
                 {
                     if (connectionId != connectedId || !State.IsConnected || !State.IsLinked
                         || !string.Equals(envelope.TargetPeerId, localPeerId, StringComparison.OrdinalIgnoreCase)
-                        || !string.Equals(envelope.CapabilityKey, "publisher.text.insert.propose", StringComparison.Ordinal)
                         || !TryRead<Guid>(envelope, "OriginalRequestMessageId", out var originalMessageId)
-                        || originalMessageId == Guid.Empty
-                        || !TryRead<string>(envelope, "Target", out var target)
-                        || string.IsNullOrWhiteSpace(target))
+                        || originalMessageId == Guid.Empty)
                         break;
 
-                    var receipt = storyProposals.Get(connectedPeerId, originalMessageId, envelope.CorrelationId, target);
-                    if (receipt is null)
+                    var properties = new Dictionary<string, JsonElement>();
+                    if (envelope.CapabilityKey == "publisher.text.insert.propose" &&
+                        TryRead<string>(envelope, "Target", out var target) && !string.IsNullOrWhiteSpace(target) &&
+                        storyProposals.Get(connectedPeerId, originalMessageId, envelope.CorrelationId, target) is { } story)
+                        properties["StoryProposal"] = JsonSerializer.SerializeToElement(story, codec.JsonOptions);
+
+                    if (envelope.CapabilityKey == OrganicDocumentCreationStore.Capability &&
+                        TryRead<Guid>(envelope, "RequestedSessionId", out var sessionId) &&
+                        documentCreations.Get(connectedPeerId, originalMessageId, envelope.CorrelationId, sessionId) is { } document)
+                        properties[OrganicDocumentCreationStore.ReceiptProperty] = JsonSerializer.SerializeToElement(document, codec.JsonOptions);
+
+                    if (properties.Count == 0)
                         break;
 
                     await SendEnvelopeCoreAsync(new OrganicWireEnvelope
@@ -711,10 +720,7 @@ public sealed class LocalGptConnectionService(
                         SourcePeerId = localPeerId,
                         TargetPeerId = connectedPeerId,
                         CapabilityKey = envelope.CapabilityKey,
-                        Properties = new Dictionary<string, JsonElement>
-                        {
-                            ["StoryProposal"] = JsonSerializer.SerializeToElement(receipt, codec.JsonOptions)
-                        }
+                        Properties = properties
                     }, connectedWriter, connectedPeerId, isLoopback, cancellationToken).ConfigureAwait(false);
                     break;
                 }

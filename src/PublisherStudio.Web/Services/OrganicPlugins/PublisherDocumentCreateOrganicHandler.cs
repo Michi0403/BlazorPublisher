@@ -8,12 +8,14 @@ namespace PublisherStudio.Services.OrganicPlugins;
 /// <param name="registry">Registry of open interactive editor sessions that owns the circuit-scoped editor state.</param>
 /// <param name="options">Organic plugin settings; the document creation limits are read from <c>OrganicPlugins:DocumentCreation</c>.</param>
 /// <param name="transfers">Stores large results for approved 1-Wire downloads.</param>
+/// <param name="creations">Persists the approved request and its exact native receipt.</param>
 /// <param name="logger">Service-owned structured diagnostics for the capability operation.</param>
-public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessionRegistry registry, IOptions<OrganicPluginOptions> options, OrganicFileTransferStore transfers, ILogger<PublisherDocumentCreateOrganicHandler> logger) : IOrganicExecutableCapabilityHandler
+public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessionRegistry registry, IOptions<OrganicPluginOptions> options,
+    OrganicFileTransferStore transfers, OrganicDocumentCreationStore creations, ILogger<PublisherDocumentCreateOrganicHandler> logger) : IOrganicExecutableCapabilityHandler
 {
     /// <summary>Gets the catalog identifier served by this execution handler.</summary>
     /// <value>Exact capability key.</value>
-    public string CapabilityKey => "publisher.document.create";
+    public string CapabilityKey => OrganicDocumentCreationStore.Capability;
 
     /// <summary>Validates the typed parameters and hands the creation to the owning editor circuit.</summary>
     /// <param name="envelope">Already approved work envelope containing typed Parameters.</param>
@@ -41,14 +43,29 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
                 throw new ArgumentException($"The content has {request.Content.Length} characters; the configured limit OrganicPlugins:DocumentCreation:MaximumContentCharacters is {maximumContentCharacters}.");
             var maximumTitleCharacters = Math.Max(1, limits.MaximumTitleCharacters);
             if (request.Title.Length > maximumTitleCharacters) request.Title = request.Title[..maximumTitleCharacters];
-            var result = await registry.CreateAsync(ReadString(parameters, "sessionId"), request, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            var sessionId = ReadString(parameters, "sessionId");
+            var requestedSessionId = Guid.Empty;
+            if (!string.IsNullOrWhiteSpace(sessionId) && (!Guid.TryParse(sessionId, out requestedSessionId) || requestedSessionId == Guid.Empty))
+                throw new ArgumentException("The sessionId does not match an open PublisherStudio editor session. Call publisher.sessions.list for current ids.");
+
+            if (creations.Claim(envelope, requestedSessionId, request) is { } previous)
+                return new
+                {
+                    Success = true, previous.Kind, previous.SessionId, previous.PublicationId, previous.PageId, previous.ObjectId,
+                    previous.Page, previous.Presentation, DocumentCreation = previous,
+                    Message = "The original document creation is confirmed. The original file download is available only from its initial result."
+                };
+
+            OrganicDocumentCreationStore.Receipt? receipt = null;
+            var result = await registry.CreateAsync(sessionId, request, cancellationToken,
+                created => receipt = creations.Complete(envelope, requestedSessionId, created)).ConfigureAwait(false);
             if (!result.Success)
                 throw new InvalidOperationException(result.Message);
             logger.LogInformation("Approved organic document creation produced a {Kind} object on page {Page}.", result.Kind, result.Page);
-            if (result.DocumentBytes is not { Length: > 0 } bytes)
-                return result;
-            var offered = transfers.Offer(envelope.SourcePeerId, bytes, result.Kind,
-                "application/octet-stream", string.Empty);
+            var offered = result.DocumentBytes is { Length: > 0 } bytes
+                ? transfers.Offer(envelope.SourcePeerId, bytes, result.Kind, "application/octet-stream", string.Empty)
+                : new Dictionary<string, object?> { ["Kind"] = result.Kind };
             offered["Success"] = result.Success;
             offered["SessionId"] = result.SessionId;
             offered["PublicationId"] = result.PublicationId;
@@ -58,6 +75,7 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
             offered["Page"] = result.Page;
             offered["Presentation"] = result.Presentation;
             offered["Message"] = result.Message;
+            offered[OrganicDocumentCreationStore.ReceiptProperty] = receipt;
             return offered;
         }
         catch (Exception exception)

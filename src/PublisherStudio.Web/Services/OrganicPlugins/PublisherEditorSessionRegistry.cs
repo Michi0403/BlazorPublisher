@@ -9,8 +9,10 @@ namespace PublisherStudio.Services.OrganicPlugins;
 /// synchronization context, so no circuit-scoped state is read or changed from another thread.
 /// </summary>
 /// <param name="options">Organic plugin settings; the editor timeouts are read from <c>OrganicPlugins:DocumentCreation</c> and <c>OrganicPlugins:MediaTools</c>.</param>
+/// <param name="taskRunner">Observes native creation work after a caller ends its wait.</param>
 /// <param name="logger">Structured diagnostics for registration, listing and creation.</param>
-public sealed class PublisherEditorSessionRegistry(IOptions<OrganicPluginOptions> options, ILogger<PublisherEditorSessionRegistry> logger) : IPublisherEditorSessionRegistry
+public sealed class PublisherEditorSessionRegistry(IOptions<OrganicPluginOptions> options, ISupervisedTaskRunner taskRunner,
+    ILogger<PublisherEditorSessionRegistry> logger) : IPublisherEditorSessionRegistry
 {
     /// <summary>One registered circuit.</summary>
     /// <param name="Id">The registered editor session identifier.</param>
@@ -100,22 +102,36 @@ public sealed class PublisherEditorSessionRegistry(IOptions<OrganicPluginOptions
     }
 
     /// <inheritdoc/>
-    public async Task<PublisherDocumentCreateResult> CreateAsync(string? sessionId, PublisherDocumentCreateRequest request, CancellationToken cancellationToken = default)
+    public async Task<PublisherDocumentCreateResult> CreateAsync(string? sessionId, PublisherDocumentCreateRequest request,
+        CancellationToken cancellationToken = default, Action<PublisherDocumentCreateResult>? created = null)
     {
         try
         {
             if (SelectSession(sessionId, out var failure) is not { } target)
                 return Failure(failure);
 
-            var work = target.CreateAsync(request);
+            cancellationToken.ThrowIfCancellationRequested();
+            var work = CreateAndRecordAsync();
             var creationTimeoutSeconds = Math.Max(1, options.Value.DocumentCreation.EditorCreationTimeoutSeconds);
             var finished = await Task.WhenAny(work, Task.Delay(TimeSpan.FromSeconds(creationTimeoutSeconds), cancellationToken)).ConfigureAwait(false);
             if (finished != work)
+            {
+                taskRunner.Run(nameof(PublisherEditorSessionRegistry), "Observe late document creation", _ => ObserveLateCreationAsync(work));
+                cancellationToken.ThrowIfCancellationRequested();
                 return Failure($"The PublisherStudio editor did not answer within {creationTimeoutSeconds} seconds; nothing was confirmed.");
-            var result = await work.ConfigureAwait(false);
-            if (result.Success)
-                result.SessionId = target.Id;
-            return result;
+            }
+            return await work.ConfigureAwait(false);
+
+            async Task<PublisherDocumentCreateResult> CreateAndRecordAsync()
+            {
+                var result = await target.CreateAsync(request).ConfigureAwait(false);
+                if (result.Success)
+                {
+                    result.SessionId = target.Id;
+                    created?.Invoke(result);
+                }
+                return result;
+            }
         }
         catch (Exception exception)
         {
@@ -124,6 +140,15 @@ public sealed class PublisherEditorSessionRegistry(IOptions<OrganicPluginOptions
             else
                 logger.LogError(exception, "Creating a document through the editor session failed.");
             throw;
+        }
+    }
+
+    private async Task ObserveLateCreationAsync(Task<PublisherDocumentCreateResult> work)
+    {
+        try { await work.ConfigureAwait(false); }
+        catch (Exception exception)
+        {
+            logger.LogWarning("The editor's document creation after the caller stopped waiting ended with {ErrorType}.", exception.GetType().Name);
         }
     }
 

@@ -7123,12 +7123,18 @@ async function exportPresentationVideo(containerSelector, fileName, title) { try
 
     const countdown = document.createElement('div');
     countdown.className = 'publisher-video-export-countdown';
-    countdown.textContent = 'Select This Tab and enable tab audio when needed.';
+    countdown.textContent = 'Choose this tab for recording and enable tab audio when needed.';
+    const captureButton = document.createElement('button');
+    captureButton.type = 'button';
+    captureButton.className = 'publisher-video-export-start';
+    captureButton.textContent = 'Choose capture tab';
     const cancelButton = document.createElement('button');
     cancelButton.type = 'button';
     cancelButton.className = 'publisher-video-export-cancel';
     cancelButton.textContent = 'Cancel export and return';
     let cancelled = false;
+    let capture = null;
+    let recorder = null;
     let resolveCaptureCancellation;
     const captureCancellation = new Promise(resolve => { resolveCaptureCancellation = resolve; });
     const cancelExport = () => { try {
@@ -7150,7 +7156,7 @@ async function exportPresentationVideo(containerSelector, fileName, title) { try
     window.addEventListener('keydown', cancelOnEscape, true);
     activeVideoExportCancel?.();
     activeVideoExportCancel = cancelExport;
-    overlay.append(frame, countdown, cancelButton);
+    overlay.append(frame, countdown, captureButton, cancelButton);
     document.body.appendChild(overlay);
 
     const frameDefinition = publicationFrameDefinition(pages, true);
@@ -7183,21 +7189,26 @@ async function exportPresentationVideo(containerSelector, fileName, title) { try
     fitFrameToViewport();
     window.addEventListener('resize', fitFrameToViewport);
 
-    let capture = null;
     let compositor = null;
-    let recorder = null;
     let stopped = null;
     const chunks = [];
     let totalDuration = 0;
     try {
-        step = 'requesting tab capture';
-        await waitForExport(120);
-        const pendingCapture = requestPresentationCapture(() => cancelled).then(stream => {
-            if (!cancelled) return stream;
-            // The native capture picker can still resolve after the page cancels its export.
-            stream.getTracks().forEach(track => track.stop());
-            return null;
+        step = 'waiting for capture selection';
+        const pendingCapture = new Promise(resolve => {
+            captureButton.addEventListener('click', () => {
+                captureButton.remove();
+                step = 'requesting tab capture';
+                // A fresh click supplies user activation for getDisplayMedia after the server round trip.
+                resolve(requestPresentationCapture(() => cancelled).then(stream => {
+                    if (!cancelled) return stream;
+                    // The native picker can still resolve after the page cancels its export.
+                    stream.getTracks().forEach(track => track.stop());
+                    return null;
+                }));
+            }, { once: true });
         });
+        captureButton.focus();
         capture = await Promise.race([pendingCapture, captureCancellation]);
         if (cancelled || !capture) throw new Error('Video export was cancelled.');
         capture.getVideoTracks()[0]?.addEventListener('ended', cancelExport, { once: true });

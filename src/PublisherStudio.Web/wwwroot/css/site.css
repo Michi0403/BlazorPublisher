@@ -1793,7 +1793,9 @@ body.publisher-printing [role="menu"], body.publisher-printing [class*="ribbon"]
 .publisher-recovery-banner { display:flex; align-items:center; gap:8px; padding:7px 12px; background:#fff7d6; border-bottom:1px solid #dfc55a; color:#493d0b; font:12px/1.25 "Segoe UI",sans-serif; }
 .publisher-recovery-banner span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .publisher-recovery-banner button { border:1px solid #b69825; background:#fffdf5; border-radius:3px; padding:4px 9px; cursor:pointer; }
-.publisher-video-export-cancel { position:absolute; right:18px; top:18px; z-index:3; border:1px solid #ffffff80; border-radius:5px; padding:8px 12px; background:#8f1d1de8; color:white; font:600 12px "Segoe UI",sans-serif; cursor:pointer; box-shadow:0 4px 18px #0007; }
+.publisher-video-export-start, .publisher-video-export-cancel { position:absolute; top:18px; z-index:3; border:1px solid #ffffff80; border-radius:5px; padding:8px 12px; color:white; font:600 12px "Segoe UI",sans-serif; cursor:pointer; box-shadow:0 4px 18px #0007; }
+.publisher-video-export-start { left:18px; background:#174c87; }
+.publisher-video-export-cancel { right:18px; background:#8f1d1de8; }
 .publisher-shell.has-recovery { grid-template-rows:38px auto auto 34px minmax(0,1fr) 29px; }
 @media print { .publisher-recovery-banner { display:none !important; } }
 

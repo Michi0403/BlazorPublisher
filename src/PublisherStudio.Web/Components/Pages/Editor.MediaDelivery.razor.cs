@@ -51,10 +51,18 @@ public partial class Editor
                     var inspectionUrl = MediaAssets.RegisterBytes(temporaryAssetId, asset.Bytes, asset.ContentType);
                     try
                     {
-                        var info = await module.InvokeAsync<MediaSourceInfo>("inspectMediaDataUrl", cancellation.Token, inspectionUrl, "video").ConfigureAwait(true);
+                        var info = await module.InvokeAsync<MediaSourceInfo>("inspectMediaDataUrl", cancellation.Token, inspectionUrl, kind).ConfigureAwait(true);
                         if (!IsMediaInsertionTarget(generation)) return;
-                        var media = State.AddVideo(dataUrl, asset.ContentType, asset.FileName, info.DurationSeconds, info.PosterDataUrl);
-                        State.UpdateMedia(media.Id, item => item.WaveformSamples = info.WaveformSamples ?? [], capture: false);
+                        PublicationMediaElement media;
+                        if (kind == "audio")
+                        {
+                            media = State.AddAudio(dataUrl, asset.ContentType, asset.FileName, info.DurationSeconds, info.WaveformSamples);
+                        }
+                        else
+                        {
+                            media = State.AddVideo(dataUrl, asset.ContentType, asset.FileName, info.DurationSeconds, info.PosterDataUrl);
+                            State.UpdateMedia(media.Id, item => item.WaveformSamples = info.WaveformSamples ?? [], capture: false);
+                        }
                         MediaAssets.Copy(temporaryAssetId, media.Id);
                         State.SelectElement(media.Id);
                         _timelineVisible = true;

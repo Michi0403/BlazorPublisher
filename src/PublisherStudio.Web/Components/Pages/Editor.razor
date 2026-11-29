@@ -1383,7 +1383,7 @@
                 return Task.CompletedTask;
             _mediaAiKind = kind;
             var mediaTeam = ResolvePublisherMediaTeamKey(kind);
-            _mediaAiTeamKey = kind is "picture" or "video" && mediaTeam != "general"
+            _mediaAiTeamKey = kind is "picture" or "video" or "audio" && mediaTeam != "general"
                 ? mediaTeam
                 : ResolveAiTeamKey(mediaTeam);
             _mediaAiTitle = kind switch
@@ -1534,10 +1534,11 @@
                 {
                     "picture" => "Use the available image generation capability with a ready, installed model and its normal approval workflow. Return the generated PNG receipt or explain which prerequisite is missing.",
                     "video" => "Use the available video generation capability with a ready, installed model and its normal approval workflow. Return the generated MP4 receipt or explain which prerequisite is missing.",
+                    "audio" => "Use the available text-to-speech generation capability with a ready, installed model and its normal approval workflow. Return the generated WAV receipt or explain which prerequisite is missing.",
                     "blob3d" => "The user requests an actual 3D object, not a generic model recommendation. Check advertised PublisherStudio 3D/OpenSCAD capabilities and request publisher.openscad.generate through the human-approval workflow where available. Never claim a file or geometry was generated without a verified receipt. If unavailable, explain what is missing; a default animated blob is NOT a model of the requested subject. Return any draft OpenSCAD as a reviewable proposal, never silently execute it.",
                     _ => "Use the corresponding available model or native PublisherStudio operation. Return a verifiable artifact receipt or explain which prerequisite is missing."
                 };
-                var canRetrieveMedia = kind is "picture" or "video";
+                var canRetrieveMedia = kind is "picture" or "video" or "audio";
                 var response = await AiBridge.ChatAsync(new PublisherStudio.Services.OrganicPlugins.PublisherAiChatRequest
                 {
                     TeamKey = _mediaAiTeamKey,

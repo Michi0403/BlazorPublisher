@@ -15,7 +15,13 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
     {
         try
         {
-        var expectedType = kind switch { "picture" => "image/png", "video" => "video/mp4", _ => throw new ArgumentException("Unsupported generated media kind.", nameof(kind)) };
+        var expectedType = kind switch
+        {
+            "picture" => "image/png",
+            "video" => "video/mp4",
+            "audio" => "audio/wav",
+            _ => throw new ArgumentException("Unsupported generated media kind.", nameof(kind))
+        };
         var configuredFrameSize = Math.Min(options.Value.MaximumMessageBytes, OrganicWireProtocol.MaximumMessageBytes);
         var chunkSize = (configuredFrameSize - 2048) / 4;
         if (chunkSize <= 0) throw new InvalidOperationException("The configured 1-Wire message size is too small for media delivery.");
@@ -78,9 +84,13 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
         } while (stream.Length < length);
 
         var bytes = stream.ToArray();
-        var valid = kind == "picture"
-            ? bytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })
-            : bytes.Length >= 12 && bytes.AsSpan(4, 4).SequenceEqual("ftyp"u8);
+        var valid = kind switch
+        {
+            "picture" => bytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            "video" => bytes.Length >= 12 && bytes.AsSpan(4, 4).SequenceEqual("ftyp"u8),
+            "audio" => bytes.Length >= 12 && bytes.AsSpan().StartsWith("RIFF"u8) && bytes.AsSpan(8, 4).SequenceEqual("WAVE"u8),
+            _ => false
+        };
         if (!valid) throw new InvalidDataException("The generated media does not match its file format.");
         return new(fileName, expectedType, bytes);
         }

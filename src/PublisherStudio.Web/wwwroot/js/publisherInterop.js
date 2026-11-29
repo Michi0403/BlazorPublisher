@@ -6880,7 +6880,7 @@ function prepareVideoExportPage(page) { try {
     })); } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:callback:animationItems(page).map@6116', __javascriptError); throw __javascriptError; } });
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:prepareVideoExportPage@6111', __javascriptError); throw __javascriptError; }}
 
-async function requestPresentationCapture() { try {
+async function requestPresentationCapture(isCancelled) { try {
     if (!navigator.mediaDevices?.getDisplayMedia)
         throw new Error('This browser does not support tab/screen capture video export.');
     try {
@@ -6893,7 +6893,7 @@ async function requestPresentationCapture() { try {
             systemAudio: 'include'
         });
     } catch (error) {
-        if (error?.name === 'TypeError')
+        if (error?.name === 'TypeError' && !isCancelled())
             return await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
         throw error;
     }
@@ -7129,8 +7129,11 @@ async function exportPresentationVideo(containerSelector, fileName, title) { try
     cancelButton.className = 'publisher-video-export-cancel';
     cancelButton.textContent = 'Cancel export and return';
     let cancelled = false;
+    let resolveCaptureCancellation;
+    const captureCancellation = new Promise(resolve => { resolveCaptureCancellation = resolve; });
     const cancelExport = () => { try {
         cancelled = true;
+        resolveCaptureCancellation(null);
         if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (__caughtJavaScriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:suppressed-catch@6375', __caughtJavaScriptError);  } }
         if (capture) capture.getTracks().forEach(track => { try { try { track.stop(); } catch (__caughtJavaScriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:suppressed-catch@6376', __caughtJavaScriptError);  }  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:callback:capture.getTracks().forEach@6376', __javascriptError); throw __javascriptError; }});
      } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:cancelExport@6373', __javascriptError); throw __javascriptError; }};
@@ -7189,11 +7192,18 @@ async function exportPresentationVideo(containerSelector, fileName, title) { try
     try {
         step = 'requesting tab capture';
         await waitForExport(120);
-        capture = await requestPresentationCapture();
-        if (cancelled) throw new Error('Video export was cancelled.');
+        const pendingCapture = requestPresentationCapture(() => cancelled).then(stream => {
+            if (!cancelled) return stream;
+            // The native capture picker can still resolve after the page cancels its export.
+            stream.getTracks().forEach(track => track.stop());
+            return null;
+        });
+        capture = await Promise.race([pendingCapture, captureCancellation]);
+        if (cancelled || !capture) throw new Error('Video export was cancelled.');
         capture.getVideoTracks()[0]?.addEventListener('ended', cancelExport, { once: true });
         step = 'creating the page-sized compositor';
         compositor = await createPageFrameRecordingStream(capture, frame, frameWidth, frameHeight);
+        if (cancelled) throw new Error('Video export was cancelled.');
 
         const mimeType = chooseVideoRecordingMimeType();
         const pixels = frameWidth * frameHeight;
@@ -7257,6 +7267,7 @@ async function exportPresentationVideo(containerSelector, fileName, title) { try
             stopped,
             new Promise((_, reject) => { try { return (setTimeout(() => { try { return (reject(new Error('MediaRecorder did not finish the WebM file.'))); } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:callback:setTimeout@6499', __javascriptError); throw __javascriptError; } }, 15000)); } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:ArrowFunction@6499', __javascriptError); throw __javascriptError; } })
         ]);
+        if (cancelled) throw new Error('Video export was cancelled.');
         const blobType = String(recorder.mimeType || 'video/webm').split(';', 1)[0] || 'video/webm';
         const blob = new Blob(chunks, { type: blobType });
         if (!blob.size) throw new Error('The browser completed the capture but produced an empty video.');

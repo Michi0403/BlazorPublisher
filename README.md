@@ -23,19 +23,22 @@ The solution is `src/PublisherStudio.sln`. Generated/licensed DevExpress browser
 ```powershell
 # Windows
 .\Build-LocalDevelopment.cmd
+.\Build-Release.cmd
 
 # macOS / Linux
 pwsh ./Build-LocalDevelopment.ps1
 
-# Owner/release lane
+# Owner/release lane on macOS or Linux
 pwsh ./Build-Release.ps1
 ```
+
+On Windows, run the checked-in `Build-LocalDevelopment.cmd`, `Build-Release.cmd`, and `Clean-Build.cmd` launchers from a terminal. They set the execution policy for their child PowerShell process so Windows download markers on a reviewed source ZIP do not interrupt its build helpers. For direct PowerShell invocation, inspect effective policies with `Get-ExecutionPolicy -List`.
 
 The development and release scripts restore the pinned .NET tools from both the root and application manifests before compilation. To refresh the workloads for the active SDK as part of a build, pass `-DotNetWorkloads Update`. If your SDK installation requires administrator access on macOS or Linux, use `-DotNetWorkloads UpdateWithSudo`. Only the workload update runs through `sudo`.
 
 Run one build or cleanup at a time per checkout. The PowerShell entry points share a checkout lock. Finish any active Visual Studio build before starting a PowerShell build or cleanup in that checkout.
 
-Run `pwsh ./Clean-Build.ps1 -WhatIf` to preview removal of generated docs, checkout-local caches, and project `bin`/`obj` folders. Run it without `-WhatIf` to clean. The script preserves packaged releases, package feeds, and published documentation snapshots. Pass `-ReleaseOutputRoot` with any custom release output path inside a cleanup folder.
+Run `.\Clean-Build.cmd -WhatIf` on Windows or `pwsh ./Clean-Build.ps1 -WhatIf` on macOS and Linux to preview removal of generated docs, checkout-local caches, and project `bin`/`obj` folders. Run it without `-WhatIf` to clean. The script preserves packaged releases, package feeds, and published documentation snapshots. Pass `-ReleaseOutputRoot` with any custom release output path inside a cleanup folder.
 
 The PowerShell entry points run the repository's architecture and Pages maintenance checks and invoke the managed release-packaging helper. Normal builds validate and provision the pinned DevExpress/DevExtreme browser assets and runtime key before compilation. A licensed development/build environment is required for the maintained DevExpress-based UI. Current .NET package restore uses NuGet.org plus the repository-local LocalGPT wire-protocol cache where applicable; the private DevExpress developer license is a separate build-time identity and is not included in source ZIPs or end-user installations.
 

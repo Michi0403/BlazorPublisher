@@ -485,6 +485,11 @@ public interface IOrganicResultStore
     /// </summary>
     /// <param name="proposal">Proposal value supplied to the organic result operation and used when producing its result.</param>
     void AddTextProposal(OrganicTextInsertionProposal proposal);
+    /// <summary>Records a received proposal using its original linked request identity.</summary>
+    /// <param name="request">Authenticated request entering the organic work executor.</param>
+    /// <param name="proposal">Validated text and exact target.</param>
+    /// <returns>The persisted StoryEditor receipt, or null for a legacy proposal.</returns>
+    OrganicStoryProposalReceipt? RecordTextProposal(OrganicWireEnvelope request, OrganicTextInsertionProposal proposal);
     /// <summary>
     /// Retrieves text proposals in the organic result persistence workflow while keeping storage-specific behavior contained within <see cref="IOrganicResultStore"/>.
     /// </summary>

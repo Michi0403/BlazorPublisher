@@ -176,6 +176,7 @@ public static class PublisherStudioServiceCollectionExtensions
         services.AddSingleton<LocalGPT.WireProtocol.IOneWireCapabilityProvider>(provider =>
             provider.GetRequiredService<IOrganicCapabilityCatalog>());
         AddSingleton<IOrganicPermissionStore, OrganicPermissionStore>(services);
+        AddSingleton<OrganicStoryProposalStore, OrganicStoryProposalStore>(services);
         AddSingleton<IOrganicResultStore, OrganicResultStore>(services);
         AddSingleton<IAiAssistDeliveryTracker, AiAssistDeliveryTracker>(services);
         AddSingleton<IOrganicReplayPolicyDataService, OrganicReplayPolicyDataService>(services);

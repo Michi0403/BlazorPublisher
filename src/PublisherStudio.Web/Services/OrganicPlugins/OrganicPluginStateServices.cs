@@ -915,7 +915,8 @@ public sealed class OrganicReplayGuard(
 /// Owns persistence and retrieval of organic result state, keeping storage-specific behavior behind a focused application abstraction.
 /// </summary>
 /// <param name="codec">Organic plugin protocol codec dependency used by the organic result workflow to provide the corresponding application capability.</param>
-public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec) : IOrganicResultStore
+/// <param name="storyProposals">Durable store for native StoryEditor proposals.</param>
+public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec, OrganicStoryProposalStore storyProposals) : IOrganicResultStore
 {
     /// <summary>
     /// Stores the internal results state used by <see cref="OrganicResultStore"/> while executing its surrounding workflow.
@@ -994,7 +995,7 @@ public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec) : IOrg
     public IReadOnlyList<OrganicTextInsertionProposal> GetTextProposals() {
     try
     {
-        return textProposals.Values.OrderByDescending(item => item.CreatedUtc).ToList();
+        return textProposals.Values.Concat(storyProposals.GetPending()).OrderByDescending(item => item.CreatedUtc).ToList();
     }
     catch (Exception __serviceMethodException)
     {
@@ -1002,6 +1003,24 @@ public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec) : IOrg
         throw;
     }
 }
+    /// <inheritdoc />
+    public OrganicStoryProposalReceipt? RecordTextProposal(OrganicWireEnvelope request, OrganicTextInsertionProposal proposal)
+    {
+        try
+        {
+            var receipt = storyProposals.Record(request, proposal);
+            if (receipt is null)
+                AddTextProposal(proposal);
+            else
+                Changed?.Invoke();
+            return receipt;
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError("Could not store text proposal {0}: {1}.", request.MessageId, exception.GetType().Name);
+            throw;
+        }
+    }
     /// <summary>
     /// Removes text proposal in the organic result persistence workflow while keeping storage-specific behavior contained within <see cref="OrganicResultStore"/>.
     /// </summary>

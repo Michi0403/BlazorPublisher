@@ -597,7 +597,7 @@ public sealed class OrganicWorkExecutor(
                     "publisher.browser.view.inspect" => QueueBrowserView(parameters),
                     "publisher.openscad.generate" => GenerateOpenScad(parameters),
                     "publisher.spreadsheet.inspect" => InspectSpreadsheet(parameters),
-                    "publisher.text.insert.propose" => ProposeText(parameters),
+                    "publisher.text.insert.propose" => ProposeText(envelope, parameters),
                     "publisher.text.edit.request" => ReturnReviewedText(envelope, parameters),
                     "publisher.website.content.request" => ReturnApprovedWebContent(envelope, parameters),
                     "publisher.business-context" => businessContext.CreateSnapshot(),
@@ -1008,9 +1008,10 @@ public sealed class OrganicWorkExecutor(
     /// <summary>
     /// Performs propose text for <see cref="OrganicWorkExecutor"/>, keeping the operation consistent with the state and invariants of the surrounding organic work executor workflow.
     /// </summary>
+    /// <param name="envelope">Original authenticated request identity.</param>
     /// <param name="parameters">Parameters value supplied to the organic work executor operation and used when producing its result.</param>
     /// <returns>The object produced by the operation.</returns>
-    private object ProposeText(JsonElement parameters)
+    private object ProposeText(OrganicWireEnvelope envelope, JsonElement parameters)
     {
     try
     {
@@ -1021,7 +1022,10 @@ public sealed class OrganicWorkExecutor(
                 Reason = GetString(parameters, "reason", "AI Council proposal")
             };
             if (string.IsNullOrWhiteSpace(proposal.Text)) throw new ArgumentException("text is required.");
-            resultStore.AddTextProposal(proposal);
+            var receipt = resultStore.RecordTextProposal(envelope, proposal);
+            if (receipt is not null)
+                return new { Id = receipt.RequestMessageId, proposal.Target, StoryProposal = receipt,
+                    RequiresUserAcceptance = receipt.Status == OrganicStoryProposalStatus.Pending };
             return new { proposal.Id, proposal.Target, proposal.Text, proposal.Reason, RequiresUserAcceptance = true };
     
     }

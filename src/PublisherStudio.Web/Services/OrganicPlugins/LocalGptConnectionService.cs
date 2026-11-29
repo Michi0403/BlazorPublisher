@@ -21,6 +21,7 @@ namespace PublisherStudio.Services.OrganicPlugins;
 /// <param name="permissions">Organic permission store dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="work">Organic work coordinator dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="results">Organic result store dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
+/// <param name="storyProposals">Owns the native StoryEditor receipts available to their authenticated requesters.</param>
 /// <param name="replayGuard">Organic replay guard dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="transportSecurityPolicy">Organic transport security policy dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="runtimeState">Organic connection runtime state dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
@@ -37,6 +38,7 @@ public sealed class LocalGptConnectionService(
     IOrganicPermissionStore permissions,
     IOrganicWorkCoordinator work,
     IOrganicResultStore results,
+    OrganicStoryProposalStore storyProposals,
     IOrganicReplayGuard replayGuard,
     IOrganicTransportSecurityPolicy transportSecurityPolicy,
     IOrganicConnectionRuntimeState runtimeState,
@@ -686,6 +688,36 @@ public sealed class LocalGptConnectionService(
                     Changed?.Invoke();
                     results.RecordEnvelope(envelope);
                     break;
+                case OrganicWireMessageType.WorkStatusRequest:
+                {
+                    if (connectionId != connectedId || !State.IsConnected || !State.IsLinked
+                        || !string.Equals(envelope.TargetPeerId, localPeerId, StringComparison.OrdinalIgnoreCase)
+                        || !string.Equals(envelope.CapabilityKey, "publisher.text.insert.propose", StringComparison.Ordinal)
+                        || !TryRead<Guid>(envelope, "OriginalRequestMessageId", out var originalMessageId)
+                        || originalMessageId == Guid.Empty
+                        || !TryRead<string>(envelope, "Target", out var target)
+                        || string.IsNullOrWhiteSpace(target))
+                        break;
+
+                    var receipt = storyProposals.Get(connectedPeerId, originalMessageId, envelope.CorrelationId, target);
+                    if (receipt is null)
+                        break;
+
+                    await SendEnvelopeCoreAsync(new OrganicWireEnvelope
+                    {
+                        MessageType = OrganicWireMessageType.WorkResult,
+                        CorrelationId = envelope.CorrelationId,
+                        ReplyToMessageId = originalMessageId,
+                        SourcePeerId = localPeerId,
+                        TargetPeerId = connectedPeerId,
+                        CapabilityKey = envelope.CapabilityKey,
+                        Properties = new Dictionary<string, JsonElement>
+                        {
+                            ["StoryProposal"] = JsonSerializer.SerializeToElement(receipt, codec.JsonOptions)
+                        }
+                    }, connectedWriter, connectedPeerId, isLoopback, cancellationToken).ConfigureAwait(false);
+                    break;
+                }
                 case OrganicWireMessageType.Invoke:
                     StartInvoke(envelope, connectedId, connectedWriter, isLoopback, cancellationToken);
                     break;

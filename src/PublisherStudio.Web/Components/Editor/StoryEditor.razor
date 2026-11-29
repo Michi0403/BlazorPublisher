@@ -6,6 +6,7 @@
 @inject PublisherStudio.Services.CodeEditing.ICodeFormattingService CodeFormatting
 @inject PublisherStudio.Services.OrganicPlugins.ILocalGptConnectionService LocalGptConnection
 @inject PublisherStudio.Services.OrganicPlugins.IOrganicResultStore OrganicResults
+@inject PublisherStudio.Services.OrganicPlugins.OrganicStoryProposalStore StoryProposals
 @inject PublisherStudio.Services.UserExperience.IUserNotificationService Notifications
 @inject ILogger<StoryEditor> Logger
 @inject ISupervisedTaskRunner TaskRunner
@@ -131,7 +132,15 @@
                             <strong>Reviewable proposals</strong>
                             <DxButton Text="Refresh" RenderStyle="ButtonRenderStyle.Secondary" Click="RefreshAiProposals" />
                         </div>
-                        @if (MatchingAiProposals.Count == 0)
+                        @foreach (var interrupted in _interruptedAiProposals)
+                        {
+                            <article @key="interrupted.RequestMessageId">
+                                <p role="status">An earlier proposal edit was interrupted. Inspect this story before recording its outcome.</p>
+                                <DxButton Text="Confirm text is in the draft" Click="@(() => ResolveInterruptedAiProposal(interrupted, OrganicStoryProposalStatus.Applied))" />
+                                <DxButton Text="Dismiss interrupted proposal" Click="@(() => ResolveInterruptedAiProposal(interrupted, OrganicStoryProposalStatus.Declined))" />
+                            </article>
+                        }
+                        @if (MatchingAiProposals.Count == 0 && _interruptedAiProposals.Count == 0)
                         {
                             <p>No proposal has arrived for this story yet. The Council run can continue after this editor closes; reopen it and refresh later.</p>
                         }
@@ -141,14 +150,30 @@
                             {
                                 <article @key="proposal.Id">
                                     <header><strong>@proposal.Reason</strong><time>@proposal.CreatedUtc.LocalDateTime.ToString("g")</time></header>
-                                    <textarea rows="6" readonly>@proposal.Text</textarea>
+                                    @if (_aiProposalCorrectionId == proposal.Id)
+                                    {
+                                        <textarea rows="6" aria-label="Corrected proposal text" @bind="_aiProposalCorrection" @bind:event="oninput"></textarea>
+                                    }
+                                    else
+                                    {
+                                        <textarea rows="6" readonly>@proposal.Text</textarea>
+                                    }
                                     <div>
-                                        <DxButton Text="Insert at caret" RenderStyle="ButtonRenderStyle.Primary" Click="@(() => InsertAiProposalAsync(proposal))" />
+                                        <DxButton Text="@(_aiProposalCorrectionId == proposal.Id ? "Insert correction at caret" : "Insert at caret")" RenderStyle="ButtonRenderStyle.Primary"
+                                                  Enabled="@(!_applyingAiProposal)" Click="@(() => ApplyAiProposalAsync(proposal, replace: false))" />
                                         @if (HasSelectedStoryText)
                                         {
-                                            <DxButton Text="Replace selection" Click="@(() => ReplaceSelectionWithAiProposalAsync(proposal))" />
+                                            <DxButton Text="Replace selection" Enabled="@(!_applyingAiProposal)" Click="@(() => ApplyAiProposalAsync(proposal, replace: true))" />
                                         }
-                                        <DxButton Text="Dismiss" RenderStyle="ButtonRenderStyle.Secondary" Click="@(() => DismissAiProposal(proposal.Id))" />
+                                        @if (_aiProposalCorrectionId == proposal.Id)
+                                        {
+                                            <DxButton Text="Cancel correction" Click="@(() => _aiProposalCorrectionId = null)" />
+                                        }
+                                        else
+                                        {
+                                            <DxButton Text="Edit proposal" Enabled="@(!_applyingAiProposal)" Click="@(() => EditAiProposal(proposal))" />
+                                        }
+                                        <DxButton Text="Dismiss" RenderStyle="ButtonRenderStyle.Secondary" Enabled="@(!_applyingAiProposal)" Click="@(() => DismissAiProposal(proposal.Id))" />
                                     </div>
                                 </article>
                             }
@@ -433,6 +458,10 @@
     /// Stores the in-memory AI proposals collection maintained internally by <see cref="StoryEditor"/> for its current workflow state.
     /// </summary>
     private IReadOnlyList<OrganicTextInsertionProposal> _aiProposals = [];
+    private IReadOnlyList<OrganicStoryProposalReceipt> _interruptedAiProposals = [];
+    private Guid? _aiProposalCorrectionId;
+    private string _aiProposalCorrection = string.Empty;
+    private bool _applyingAiProposal;
     /// <summary>
     /// Gets the code workspace summary value that forms part of the story editor state consumed or produced by the surrounding workflow.
     /// </summary>
@@ -943,6 +972,7 @@
         try
         {
             _aiProposals = OrganicResults.GetTextProposals();
+            _interruptedAiProposals = TextFrame is { } story ? StoryProposals.GetApplying(story.Id) : [];
             if (!AiCouncilTeams.Any(team => string.Equals(team.Key, _aiTeamKey, StringComparison.OrdinalIgnoreCase)))
                 _aiTeamKey = AiCouncilTeams.First().Key;
     
@@ -1303,7 +1333,8 @@
                     throw new InvalidOperationException(string.IsNullOrWhiteSpace(result.Error) ? "LocalGPT reported a Council execution error." : result.Error);
                 if (result.MessageType != OrganicWireMessageType.WorkResult)
                     continue;
-                if (OrganicResults.GetTextProposals().Any(item => string.Equals(item.Target, target, StringComparison.Ordinal)))
+                if (StoryProposals.HasTarget(target)
+                    || OrganicResults.GetTextProposals().Any(item => string.Equals(item.Target, target, StringComparison.Ordinal)))
                     return;
                 if (result.Properties is null || !result.Properties.TryGetValue("ResultJson", out var value))
                     throw new InvalidDataException("LocalGPT returned no structured Council result.");
@@ -1343,72 +1374,78 @@
     }
 
     /// <summary>
-    /// Performs insert AI proposal for <see cref="StoryEditor"/>, keeping the operation consistent with the state and invariants of the surrounding story editor workflow.
+    /// Opens a user-editable copy of the proposal while retaining the original review identity.
     /// </summary>
-    /// <param name="proposal">Proposal value supplied to the story editor operation and used when producing its result.</param>
-    /// <returns>A task that completes when the operation has finished.</returns>
-    private async Task InsertAiProposalAsync(OrganicTextInsertionProposal proposal)
+    /// <param name="proposal">Proposal selected by the reviewer.</param>
+    private void EditAiProposal(OrganicTextInsertionProposal proposal)
     {
-        try
-        {
-            if (_selection is null) return;
-            try
-            {
-                await _selection.ActiveSubDocument.AddHtmlAsync(_selection.CaretPosition, StoryMarkup.FormatAiStoryForRichEdit(proposal.Text)).ConfigureAwait(true);
-                OrganicResults.RemoveTextProposal(proposal.Id);
-                RefreshAiProposals();
-                Logger.LogInformation("User inserted AI Council proposal {ProposalId} into story {StoryId}.", proposal.Id, TextFrame?.Id);
-                Notifications.Success("The reviewed Council proposal was inserted at the caret.", "Story updated", nameof(StoryEditor));
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Could not insert AI Council proposal {ProposalId}.", proposal.Id);
-                _error = ex.Message;
-                Notifications.Error(ex.Message, "Proposal was not inserted", nameof(StoryEditor));
-            }
-    
-        }
-        catch (Exception __componentMethodException)
-        {
-            Logger.LogError(__componentMethodException, $"Component method {nameof(StoryEditor)}.{nameof(InsertAiProposalAsync)} failed.");
-            throw;
-        }
+        _aiProposalCorrection = proposal.Text;
+        _aiProposalCorrectionId = proposal.Id;
     }
 
     /// <summary>
-    /// Performs replace selection with AI proposal for <see cref="StoryEditor"/>, keeping the operation consistent with the state and invariants of the surrounding story editor workflow.
+    /// Applies the user's reviewed text in the live draft and records the native outcome once.
     /// </summary>
-    /// <param name="proposal">Proposal value supplied to the story editor operation and used when producing its result.</param>
+    /// <param name="proposal">Proposal selected by the reviewer.</param>
+    /// <param name="replace">Whether to replace the current selection.</param>
     /// <returns>A task that completes when the operation has finished.</returns>
-    private async Task ReplaceSelectionWithAiProposalAsync(OrganicTextInsertionProposal proposal)
+    private async Task ApplyAiProposalAsync(OrganicTextInsertionProposal proposal, bool replace)
     {
+        if (_applyingAiProposal || _selection is not { } selection || TextFrame is not { } story
+            || _loadedId != story.Id || story.Locked || (replace && !HasSelectedStoryText)
+            || !MatchingAiProposals.Any(item => item.Id == proposal.Id))
+            return;
+        var text = _aiProposalCorrectionId == proposal.Id ? _aiProposalCorrection : proposal.Text;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            Notifications.Warning("Enter proposal text before inserting it.", "Story proposal", nameof(StoryEditor));
+            return;
+        }
+        var claimed = false;
+        _applyingAiProposal = true;
         try
         {
-            if (!HasSelectedStoryText) return;
-            try
+            var formattedHtml = StoryMarkup.FormatAiStoryForRichEdit(text);
+            var claim = StoryProposals.TryTransition(proposal.Id, story.Id, OrganicStoryProposalStatus.Pending,
+                OrganicStoryProposalStatus.Applying);
+            if (claim == false)
+                return;
+            claimed = claim == true;
+            var position = selection.CaretPosition;
+            if (replace)
             {
-                var formattedHtml = StoryMarkup.FormatAiStoryForRichEdit(proposal.Text);
-                var interval = _selection.Intervals[0];
-                var start = interval.Start;
-                await _selection.ActiveSubDocument.RemoveAsync(interval).ConfigureAwait(true);
-                await _selection.ActiveSubDocument.AddHtmlAsync(start, formattedHtml).ConfigureAwait(true);
+                var interval = selection.Intervals[0];
+                position = interval.Start;
+                await selection.ActiveSubDocument.RemoveAsync(interval).ConfigureAwait(true);
+            }
+            await selection.ActiveSubDocument.AddHtmlAsync(position, formattedHtml).ConfigureAwait(true);
+            if (claimed)
+            {
+                var status = string.Equals(text, proposal.Text, StringComparison.Ordinal)
+                    ? OrganicStoryProposalStatus.Applied : OrganicStoryProposalStatus.Corrected;
+                if (StoryProposals.TryTransition(proposal.Id, story.Id, OrganicStoryProposalStatus.Applying, status) != true)
+                    throw new InvalidOperationException("The proposal outcome could not be recorded.");
+            }
+            else
+            {
                 OrganicResults.RemoveTextProposal(proposal.Id);
-                RefreshAiProposals();
-                Logger.LogInformation("User replaced the selected story text with AI Council proposal {ProposalId} in story {StoryId}.", proposal.Id, TextFrame?.Id);
-                Notifications.Success("The reviewed Council proposal replaced the selected story text.", "Story updated", nameof(StoryEditor));
             }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Could not replace the selected story text with AI Council proposal {ProposalId}.", proposal.Id);
-                _error = ex.Message;
-                Notifications.Error(ex.Message, "Selection was not replaced", nameof(StoryEditor));
-            }
-    
+            _aiProposalCorrectionId = null;
+            Logger.LogInformation("User applied AI proposal {ProposalId} in the draft of story {StoryId}.", proposal.Id, story.Id);
+            Notifications.Success("The reviewed text is in the story draft.", "Story updated", nameof(StoryEditor));
         }
-        catch (Exception __componentMethodException)
+        catch (Exception exception)
         {
-            Logger.LogError(__componentMethodException, $"Component method {nameof(StoryEditor)}.{nameof(ReplaceSelectionWithAiProposalAsync)} failed.");
-            throw;
+            Logger.LogError(exception, "Could not finish applying AI proposal {ProposalId}.", proposal.Id);
+            _error = "Inspect the story draft before attempting another edit.";
+            Notifications.Error(_error, "Story proposal edit interrupted", nameof(StoryEditor));
+        }
+        finally
+        {
+            if (claimed)
+                StoryProposals.ReleaseApplication(proposal.Id);
+            _applyingAiProposal = false;
+            RefreshAiProposals();
         }
     }
 
@@ -1420,7 +1457,15 @@
     {
         try
         {
-            if (!OrganicResults.RemoveTextProposal(proposalId)) return;
+            if (TextFrame is not { } story || _applyingAiProposal
+                || !MatchingAiProposals.Any(proposal => proposal.Id == proposalId))
+                return;
+            var dismissed = StoryProposals.TryTransition(proposalId, story.Id, OrganicStoryProposalStatus.Pending,
+                OrganicStoryProposalStatus.Declined) ?? OrganicResults.RemoveTextProposal(proposalId);
+            if (!dismissed)
+                return;
+            if (_aiProposalCorrectionId == proposalId)
+                _aiProposalCorrectionId = null;
             RefreshAiProposals();
             Logger.LogInformation("User dismissed AI Council proposal {ProposalId}.", proposalId);
             Notifications.Information("The proposal was dismissed.", source: nameof(StoryEditor));
@@ -1430,6 +1475,26 @@
         {
             Logger.LogError(__componentMethodException, $"Component method {nameof(StoryEditor)}.{nameof(DismissAiProposal)} failed.");
             throw;
+        }
+    }
+
+    /// <summary>Records the outcome after a user inspects a previously interrupted draft edit.</summary>
+    /// <param name="proposal">Interrupted proposal from the current story.</param>
+    /// <param name="status">Outcome confirmed by the user after inspecting the draft.</param>
+    private void ResolveInterruptedAiProposal(OrganicStoryProposalReceipt proposal, OrganicStoryProposalStatus status)
+    {
+        if (TextFrame is not { } story || _loadedId != story.Id || _applyingAiProposal)
+            return;
+        try
+        {
+            StoryProposals.TryTransition(proposal.RequestMessageId, story.Id, OrganicStoryProposalStatus.Applying,
+                status, recovering: true);
+            RefreshAiProposals();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not resolve interrupted StoryEditor proposal {ProposalId}.", proposal.RequestMessageId);
+            Notifications.Error("The review outcome could not be saved.", "Story proposal", nameof(StoryEditor));
         }
     }
 

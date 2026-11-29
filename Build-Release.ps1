@@ -92,6 +92,7 @@ $wslCommonScript = Join-Path $root 'build/WslRelease.Common.ps1'
 if (-not (Test-Path -LiteralPath $wslCommonScript -PathType Leaf)) { throw "WSL release helper is missing: $wslCommonScript" }
 . $wslCommonScript
 & (Join-Path $root 'build/Assert-PowerShellCompatibility.ps1')
+. (Join-Path $root 'build/ReleaseSourceFingerprint.Common.ps1')
 & (Join-Path $root 'build/Assert-ReleaseSourceFingerprint.ps1')
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-SourcePackagePrerequisites.ps1'))) -RepositoryRoot $root -SkipNodeRuntime:($WslChildBuild -and $UsePreparedClientAssets -and -not [string]::IsNullOrWhiteSpace($PreparedDocumentationRoot))
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-CrossPlatformBoundaries.ps1'))) -RepositoryRoot $root
@@ -544,7 +545,6 @@ function New-PublisherStudioReleaseArchive {
 
 
 
-. (Join-Path $root 'build/ReleaseSourceFingerprint.Common.ps1')
 
 function Initialize-ReleaseArtifactSourceIdentity {
     param([Parameter(Mandatory)][string]$Version)

@@ -561,7 +561,7 @@
                                     <label><input type="checkbox" @bind="_draft.ChatFadeOlderMessages" /> Fade older messages</label>
                                     <label><input type="checkbox" @bind="_draft.ChatShowPlatformBadge" /> Platform badge</label>
                                 </div>
-                                <ChatAiSettings Component="_draft" />
+                                <ChatAiSettings Component="_draft" ConfigurationChanged="StateHasChanged" />
                                 <p class="component-info">Auto uses interactive chat for the operator and a privacy-safe viewer overlay in broadcast output. ViewerOnly and StreamOverlay never render a message input, moderation controls, sender credentials, or private operator metadata. Normal stream chat continues to use <code>window.PublisherStudioChatBridge</code>. AI Chat offers LocalGPT Council through approved 1-Wire or server-configured OpenAI without LocalGPT. API keys remain on the server, never in the publication. Standalone website exports keep the native DevExtreme Chat UI but require their own secure backend to receive AI replies.</p>
                             }
                             @if (SupportsGridOptions || _draft.ComponentKind == PublicationComponentKind.TreeList)

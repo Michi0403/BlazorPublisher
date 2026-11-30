@@ -1045,7 +1045,7 @@ APP=$(CDPATH= cd -- "$HERE/../Resources/app" && pwd)
 BIN="$APP/__EXECUTABLE__"
 PRODUCT="__PRODUCT__"
 EXPECTED_VERSION="__VERSION__"
-FALLBACK_URL="http://127.0.0.1:58071"
+
 LOG_DIR="$HOME/Library/Logs/$PRODUCT"
 LOG_FILE="$LOG_DIR/launcher.log"
 USER_DATA_DIR="$HOME/Library/Application Support/$PRODUCT"
@@ -1054,47 +1054,33 @@ APP_LOG_DIR="$USER_DATA_DIR"
 APP_LOG_FILE="$USER_DATA_DIR/PublisherStudio.log"
 RUNTIME_VERSION_FILE="$APP/RELEASE-VERSION.txt"
 RUNTIME_SOURCE_FILE="$APP/SOURCE-SHA256.txt"
-SHOW_CONSOLE="${PUBLISHERSTUDIO_SHOW_CONSOLE:-1}"
 
+is_packaged_process() {
+  owner_command=$(/bin/ps -ww -p "$1" -o command= 2>/dev/null || true)
+  case "$owner_command" in "$BIN"|"$BIN "*) return 0 ;; esac
+  return 1
+}
 read_endpoint() {
+  expected_pid="${1:-}"
   for f in \
     "$HOME/Library/Application Support/$PRODUCT/runtime/server.json" \
     "$HOME/.local/share/$PRODUCT/runtime/server.json"
   do
     [ -f "$f" ] || continue
     owner_pid=$(sed -nE 's/.*"[Pp]rocess[Ii]d"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/p' "$f" | head -n 1)
-    if [ -n "${owner_pid:-}" ] && ! kill -0 "$owner_pid" 2>/dev/null; then
-      rm -f "$f" 2>/dev/null || true
+    case "$owner_pid" in ''|*[!0-9]*) continue ;; esac
+    if [ -n "$expected_pid" ] && [ "$owner_pid" != "$expected_pid" ]; then
       continue
     fi
-    endpoint_version=$(sed -nE 's/.*"[Vv]ersion"[[:space:]]*:[[:space:]]*"([^\"]+)".*/\1/p' "$f" | head -n 1)
-    endpoint_executable=$(sed -nE 's/.*"[Ee]xecutable[Pp]ath"[[:space:]]*:[[:space:]]*"([^\"]+)".*/\1/p' "$f" | head -n 1)
-    url=$(sed -nE 's/.*"([Bb]ase[Uu]rl|[Uu]rl)"[[:space:]]*:[[:space:]]*"([^\"]+)".*/\2/p' "$f" | head -n 1)
-    case "${url:-}" in
+    endpoint_version=$(sed -nE 's/.*"[Vv]ersion"[[:space:]]*:[[:space:]]*"([^\\"]+)".*/\1/p' "$f" | head -n 1)
+    endpoint_executable=$(sed -nE 's/.*"[Ee]xecutable[Pp]ath"[[:space:]]*:[[:space:]]*"([^\\"]+)".*/\1/p' "$f" | head -n 1)
+    url=$(sed -nE 's/.*"([Bb]ase[Uu]rl|[Uu]rl)"[[:space:]]*:[[:space:]]*"([^\\"]+)".*/\2/p' "$f" | head -n 1)
+    case "$url" in
       http://127.0.0.1:*|http://localhost:*|https://127.0.0.1:*|https://localhost:*) ;;
       *) continue ;;
     esac
-
-    packaged_owner=0
-    if [ -n "${endpoint_executable:-}" ] && [ "$endpoint_executable" = "$BIN" ]; then
-      packaged_owner=1
-    elif [ -n "${owner_pid:-}" ] && kill -0 "$owner_pid" 2>/dev/null; then
-      owner_command=$(/bin/ps -p "$owner_pid" -o command= 2>/dev/null || true)
-      case "${owner_command:-}" in *"$BIN"*) packaged_owner=1 ;; esac
-    fi
-
-    if [ "$packaged_owner" -eq 1 ]; then
-      if [ -z "${owner_pid:-}" ] || [ -z "${endpoint_version:-}" ] || [ "$endpoint_version" != "$EXPECTED_VERSION" ]; then
-        printf '%s\n' "$(date '+%Y-%m-%d %H:%M:%S') Rejecting stale installed runtime endpoint ${f}: pid=${owner_pid:-unknown} version=${endpoint_version:-missing} executable=${endpoint_executable:-missing}; launcher expects version=$EXPECTED_VERSION executable=$BIN." >>"$LOG_FILE" 2>/dev/null || true
-        if [ -n "${owner_pid:-}" ] && kill -0 "$owner_pid" 2>/dev/null; then
-          /bin/kill -TERM "$owner_pid" 2>/dev/null || true
-        fi
-        rm -f "$f" 2>/dev/null || true
-        continue
-      fi
-    else
-      printf '%s\n' "$(date '+%Y-%m-%d %H:%M:%S') Preserving alternate runtime rendezvous endpoint ${f}: pid=${owner_pid:-unknown} version=${endpoint_version:-legacy-or-unspecified} executable=${endpoint_executable:-alternate-or-unspecified}." >>"$LOG_FILE" 2>/dev/null || true
-    fi
+    [ "$endpoint_executable" = "$BIN" ] && [ "$endpoint_version" = "$EXPECTED_VERSION" ] || continue
+    is_packaged_process "$owner_pid" || continue
 
     printf '%s' "$url"
     return 0
@@ -1147,9 +1133,6 @@ ensure_user_storage() {
   return 0
 }
 open_startup_terminal() {
-  case "$SHOW_CONSOLE" in
-    0|false|FALSE|no|NO|off|OFF) return 0 ;;
-  esac
   helper="$LOG_DIR/startup-watch.command"
   cat >"$helper" <<EOF
 #!/bin/sh
@@ -1248,13 +1231,13 @@ terminate_stale_processes() {
   stale_pids=$(/usr/bin/pgrep -f "$BIN" 2>/dev/null || true)
   [ -n "${stale_pids:-}" ] || return 0
   for stale_pid in $stale_pids; do
-    [ "$stale_pid" = "$$" ] && continue
+    is_packaged_process "$stale_pid" || continue
     printf '%s\n' "$(date '+%Y-%m-%d %H:%M:%S') Stopping stale $PRODUCT process $stale_pid that is not accepted by the current launcher identity." >>"$LOG_FILE" 2>/dev/null || true
     /bin/kill -TERM "$stale_pid" 2>/dev/null || true
   done
   sleep 1
   for stale_pid in $stale_pids; do
-    [ "$stale_pid" = "$$" ] && continue
+    is_packaged_process "$stale_pid" || continue
     if /bin/kill -0 "$stale_pid" 2>/dev/null; then /bin/kill -KILL "$stale_pid" 2>/dev/null || true; fi
   done
 }
@@ -1316,18 +1299,14 @@ pid=$!
 
 i=0
 while [ $i -lt 600 ]; do
-  if url=$(read_endpoint 2>/dev/null); then
+  if url=$(read_endpoint "$pid" 2>/dev/null); then
     if endpoint_responds "$url"; then
       printf '%s\n' "$(date '+%Y-%m-%d %H:%M:%S') $PRODUCT ready at $url (pid $pid)" >>"$LOG_FILE"
       /usr/bin/open "$url" >/dev/null 2>&1 || true
       exit 0
     fi
   fi
-  if endpoint_responds "$FALLBACK_URL"; then
-    printf '%s\n' "$(date '+%Y-%m-%d %H:%M:%S') $PRODUCT HTTP endpoint responded at $FALLBACK_URL before the runtime endpoint file was available (pid $pid)" >>"$LOG_FILE"
-    /usr/bin/open "$FALLBACK_URL" >/dev/null 2>&1 || true
-    exit 0
-  fi
+
   if ! kill -0 "$pid" 2>/dev/null; then
     wait "$pid" 2>/dev/null
     code=$?

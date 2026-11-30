@@ -97,7 +97,7 @@ internal static class Program
         {
             FileName = detachedExecutable,
             UseShellExecute = false,
-            CreateNoWindow = true,
+            CreateNoWindow = false,
             WorkingDirectory = Environment.CurrentDirectory
         };
         foreach (var arg in args)
@@ -119,18 +119,24 @@ internal static class Program
     {
         global::ProjectConsoleIdentity.ConsoleProductIdentity.WriteStartupHeader();
 
-        if (TryStartDetachedSetup(args))
-            return 0;
-
         var launchedByDoubleClick = args.Length == 0 && Environment.UserInteractive;
-
-        var options = CliOptions.Parse(args);
-        if (args.Length == 0)
-            Console.WriteLine("No command-line action was supplied. Running the default install, update, shortcut, and start routine.");
-        else
-            Console.WriteLine($"Requested setup actions:{Environment.NewLine}{options}");
+        CliOptions? options = null;
+        var handedOff = false;
         try
         {
+            options = CliOptions.Parse(args);
+            // Only operations that can replace or remove setup need to run from a copy.
+            if (!options.ShowHelp && (options.InstallPublisherStudio || options.UpdatePublisherStudio || options.Uninstall))
+            {
+                handedOff = TryStartDetachedSetup(args);
+                if (handedOff)
+                    return 0;
+            }
+
+            if (args.Length == 0)
+                Console.WriteLine("No command-line action was supplied. Running the default install, update, shortcut, and start routine.");
+            else
+                Console.WriteLine($"Requested setup actions:{Environment.NewLine}{options}");
             return await RunAsync(args, options).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -140,7 +146,7 @@ internal static class Program
         }
         finally
         {
-            if (launchedByDoubleClick || options.WaitOnExit)
+            if (!handedOff && !Console.IsInputRedirected && (launchedByDoubleClick || options?.WaitOnExit == true))
             {
                 Console.WriteLine();
                 Console.WriteLine("Press any key to close...");
@@ -210,7 +216,7 @@ internal static class Program
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "PublisherStudio installation/update failed before the existing installation was modified.");
+                    logger.LogError(ex, "PublisherStudio installation/update failed. See the preceding messages for the last completed step.");
                     return 1;
                 }
                 SetupOperatorConsole.ThrowIfCancellationRequested();
@@ -244,6 +250,10 @@ internal static class Program
                 {
                     if (options.StartPublisherStudio)
                         StartPublisherStudio(options, logger);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
                 }
                 catch (Exception ex)
                 {
@@ -473,7 +483,7 @@ internal static class Program
             try
             {
                 using var process = Process.GetProcessById(processId);
-                if (process.HasExited)
+                if (process.HasExited || !PathsEqual(process.MainModule?.FileName, expectedExecutablePath))
                     continue;
 
                 logger.LogInformation(
@@ -519,7 +529,7 @@ internal static class Program
             return string.Equals(
                 Path.GetFullPath(left).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
                 Path.GetFullPath(right).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
-                StringComparison.OrdinalIgnoreCase);
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
         {
@@ -1229,7 +1239,7 @@ internal static class Program
             logger.LogInformation($"Starting PublisherStudio: {exePath}");
             logger.LogInformation($"PublisherStudio requested loopback port: {port}");
 
-            if (TryGetRunningEndpoint("PublisherStudio", "PublisherStudio", out var existingUrl, logger))
+            if (TryGetRunningEndpoint("PublisherStudio", "PublisherStudio", exePath, out var existingUrl, logger))
             {
                 Console.WriteLine();
                 Console.WriteLine($"PublisherStudio is already running: {existingUrl}");
@@ -1239,7 +1249,7 @@ internal static class Program
                 return;
             }
 
-            var process = Process.Start(new ProcessStartInfo
+            using var process = Process.Start(new ProcessStartInfo
             {
                 FileName = exePath,
                 ArgumentList = { "--port", port.ToString() },
@@ -1251,7 +1261,7 @@ internal static class Program
                 productName: "PublisherStudio",
                 runtimeProductDirectory: "PublisherStudio",
                 process: process,
-                fallbackPort: port,
+                requestedPort: port,
                 logger: logger);
 
             Console.WriteLine();
@@ -1276,12 +1286,14 @@ internal static class Program
     /// </summary>
     /// <param name="productName">Product name value supplied to the program operation and used when producing its result.</param>
     /// <param name="runtimeProductDirectory">Runtime product directory value supplied to the program operation and used when producing its result.</param>
+    /// <param name="expectedExecutablePath">The resolved application executable this invocation would launch.</param>
     /// <param name="url">Url value supplied to the program operation and used when producing its result.</param>
     /// <param name="logger">Logger used to record diagnostics produced while the operation runs.</param>
     /// <returns>A value indicating whether the requested condition or operation succeeded.</returns>
     private static bool TryGetRunningEndpoint(
         string productName,
         string runtimeProductDirectory,
+        string expectedExecutablePath,
         out string url,
         ILogger logger)
     {
@@ -1301,7 +1313,11 @@ internal static class Program
             if (!root.TryGetProperty("ProcessId", out var processIdElement)
                 || !processIdElement.TryGetInt32(out var processId)
                 || processId <= 0
-                || !root.TryGetProperty("BaseUrl", out var baseUrlElement))
+                || !root.TryGetProperty("BaseUrl", out var baseUrlElement)
+                || !root.TryGetProperty("ExecutablePath", out var executableElement)
+                || !root.TryGetProperty("Version", out var versionElement)
+                || !root.TryGetProperty("StartedAtUtc", out var startedAtElement)
+                || !startedAtElement.TryGetDateTimeOffset(out var recordedAt))
                 return false;
 
             var baseUrl = baseUrlElement.GetString();
@@ -1311,9 +1327,24 @@ internal static class Program
                 return false;
 
             using var process = Process.GetProcessById(processId);
-            process.Refresh();
-            if (process.HasExited)
+            if (process.HasExited
+                || !PathsEqual(executableElement.GetString(), expectedExecutablePath)
+                || !PathsEqual(process.MainModule?.FileName, expectedExecutablePath)
+                || recordedAt.UtcDateTime < process.StartTime.ToUniversalTime())
+            {
+                logger.LogInformation("Ignoring {ProductName} runtime record for process {ProcessId}; it does not identify this installation.", productName, processId);
                 return false;
+            }
+
+            var applicationAssembly = Path.ChangeExtension(expectedExecutablePath, ".dll");
+            var installedVersion = File.Exists(applicationAssembly)
+                ? AssemblyName.GetAssemblyName(applicationAssembly).Version?.ToString(3)
+                : FileVersionInfo.GetVersionInfo(expectedExecutablePath).ProductVersion?.Split('+')[0];
+            if (string.IsNullOrEmpty(installedVersion) || versionElement.GetString() != installedVersion)
+            {
+                logger.LogInformation("Ignoring {ProductName} runtime record for process {ProcessId}; its version differs from the executable on disk.", productName, processId);
+                return false;
+            }
 
             url = uri.GetLeftPart(UriPartial.Authority).TrimEnd('/');
             logger.LogInformation("Using already running {ProductName} process {ProcessId} at {BaseUrl}.", productName, processId, url);
@@ -1342,6 +1373,11 @@ internal static class Program
             logger.LogDebug(ex, "Ignored an invalid existing {ProductName} runtime endpoint file.", productName);
             return false;
         }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or NotSupportedException or BadImageFormatException)
+        {
+            logger.LogDebug(ex, "Could not verify the existing {ProductName} runtime process.", productName);
+            return false;
+        }
     }
 
     /// <summary>
@@ -1350,14 +1386,14 @@ internal static class Program
     /// <param name="productName">Product name value supplied to the program operation and used when producing its result.</param>
     /// <param name="runtimeProductDirectory">Runtime product directory value supplied to the program operation and used when producing its result.</param>
     /// <param name="process">Process value supplied to the program operation and used when producing its result.</param>
-    /// <param name="fallbackPort">Fallback port value supplied to the program operation and used when producing its result.</param>
+    /// <param name="requestedPort">The preferred loopback port passed to the process.</param>
     /// <param name="logger">Logger used to record diagnostics produced while the operation runs.</param>
     /// <returns>The string produced by the operation.</returns>
     private static string WaitForRuntimeEndpoint(
         string productName,
         string runtimeProductDirectory,
         Process process,
-        int fallbackPort,
+        int requestedPort,
         ILogger logger)
     {
         var endpointPath = Path.Combine(
@@ -1365,12 +1401,13 @@ internal static class Program
             runtimeProductDirectory,
             "runtime",
             "server.json");
-        var fallbackUrl = $"http://127.0.0.1:{fallbackPort}";
+        var requestedUrl = $"http://127.0.0.1:{requestedPort}";
         var deadline = DateTimeOffset.UtcNow.AddSeconds(45);
         Exception? lastReadFailure = null;
 
         while (DateTimeOffset.UtcNow < deadline)
         {
+            SetupOperatorConsole.ThrowIfCancellationRequested();
             process.Refresh();
             if (process.HasExited)
             {
@@ -1386,7 +1423,10 @@ internal static class Program
                     var root = document.RootElement;
                     if (!root.TryGetProperty("ProcessId", out var processIdElement)
                         || !processIdElement.TryGetInt32(out var endpointProcessId)
-                        || endpointProcessId != process.Id)
+                        || endpointProcessId != process.Id
+                        || !root.TryGetProperty("StartedAtUtc", out var startedAtElement)
+                        || !startedAtElement.TryGetDateTimeOffset(out var recordedAt)
+                        || recordedAt.UtcDateTime < process.StartTime.ToUniversalTime())
                     {
                         Thread.Sleep(250);
                         continue;
@@ -1427,12 +1467,12 @@ internal static class Program
 
         logger.LogError(
             lastReadFailure,
-            "{ProductName} did not publish a usable runtime endpoint at {EndpointPath}. Requested fallback was {FallbackUrl}.",
+            "{ProductName} did not publish a usable runtime endpoint at {EndpointPath}. Requested URL was {RequestedUrl}.",
             productName,
             endpointPath,
-            fallbackUrl);
+            requestedUrl);
         throw new TimeoutException(
-            $"{productName} did not become ready within 45 seconds. Requested URL: {fallbackUrl}");
+            $"{productName} did not become ready within 45 seconds. Requested URL: {requestedUrl}");
     }
 
     /// <summary>

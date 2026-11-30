@@ -11,6 +11,33 @@ function Fail([string]$Message) {
 }
 
 $program = Get-Content -LiteralPath (Join-Path $installerRoot 'Program.cs') -Raw
+$handoffStart = $program.IndexOf('private static bool TryStartDetachedSetup', [StringComparison]::Ordinal)
+$mainStart = $program.IndexOf('public static async Task<int> Main', [StringComparison]::Ordinal)
+if ($handoffStart -lt 0 -or $mainStart -le $handoffStart) { Fail 'The installer console entry points could not be found.' }
+$handoff = $program.Substring($handoffStart, $mainStart - $handoffStart)
+if (-not $handoff.Contains('CreateNoWindow = false') -or $handoff.Contains('CreateNoWindow = true')) {
+    Fail 'Windows setup must keep its console visible when continuing from a temporary copy.'
+}
+$parseOptions = $program.IndexOf('options = CliOptions.Parse(args)', $mainStart, [StringComparison]::Ordinal)
+$callHandoff = $program.IndexOf('TryStartDetachedSetup(args)', $mainStart, [StringComparison]::Ordinal)
+if ($parseOptions -lt 0 -or $callHandoff -le $parseOptions -or
+    -not $program.Substring($parseOptions, $callHandoff - $parseOptions).Contains(
+        '!options.ShowHelp && (options.InstallPublisherStudio || options.UpdatePublisherStudio || options.Uninstall)')) {
+    Fail 'Start and Help must stay in the original setup console. Only setup replacement or removal can use a temporary copy.'
+}
+
+$nativeLauncher = Get-Content -LiteralPath (Join-Path $root 'build/NativeReleasePackaging.ps1') -Raw
+foreach ($required in @(
+    '/usr/bin/open -a Terminal "$helper"',
+    'if open_startup_terminal; then',
+    'exec /usr/bin/tail -n 120 -f'
+)) {
+    if (-not $nativeLauncher.Contains($required)) { Fail "The macOS launcher is missing the visible startup console: $required" }
+}
+if ($nativeLauncher.Contains('PUBLISHERSTUDIO_SHOW_CONSOLE')) {
+    Fail 'The macOS launcher must always open Terminal.'
+}
+
 foreach ($required in @(
     'Path.Combine(localAppData, "PublisherStudio")',
     'ExtractZipWithFallback(zipPath, targetPath, logger)',
@@ -149,5 +176,7 @@ if ($release.Contains('Compress-Archive')) {
 foreach ($forbidden in @('Write-ReleaseManifest', 'Write-BootstrapRepairManifest', 'PublisherStudio.Setup.repair.exe', 'publisherstudio-bootstrap-repair.json')) {
     if ($release.Contains($forbidden)) { Fail "Build-Release.ps1 still enforces the superseded repair-manifest flow: $forbidden" }
 }
+
+& (Join-Path $PSScriptRoot 'Assert-InstallerRuntimeOwnership.ps1')
 
 Write-Host 'PublisherStudio installer workflow validation passed. Double-click installs or updates under LOCALAPPDATA\PublisherStudio, creates the mandatory shortcuts, and starts the application.'

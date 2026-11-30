@@ -64,3 +64,9 @@ Settings live in `OrganicPlugins:Traffic` and apply without a restart when the s
 `Full` payloads at Debug contain everything the peers exchanged, including prompts, documents and capability arguments. Keep Debug for the traffic category on machines whose log files you control, or switch `PayloadMode` to `Redacted`. Clearing the in-app view does not touch log files.
 
 LocalGPT 7.0.1 keeps the matching journal on its side (`OneWire:Traffic`, category `LocalGPT.Services.OneWire.OneWireTrafficJournal`), so the same exchange can be read from both ends.
+
+## AI Chat in publications and website exports
+
+In the PublisherStudio ribbon, **Insert → Professional components → Visual collections → AI Chat** opens the DevExtreme Chat editor. In Div Studio, use **Insert → Interactive → AI Chat** or the matching draggable tool. Choose **LocalGPT Council** or **OpenAI (server configured)** in **AI assistant**. New AI Chat components prefer the linked LocalGPT provider. With no LocalGPT link, configured OpenAI is selected by default. Ordinary **Chat** continues to open without an AI provider.
+
+Single-file, interactive-presentation and structured website exports retain each component’s provider. To deploy a working chat, serve the export over HTTP(S) and route the export's **AI Chat endpoint path** on that website to its AI backend. The default path is the existing PublisherStudio AI Chat bridge path. The backend must have an approved LocalGPT 1-Wire link with Council execution, a server-configured OpenAI-compatible provider, or both, according to the choices used in the publication. Keep the route behind the site's access controls. The export contains the route and component settings. Provider credentials and pairing keys remain on the backend.

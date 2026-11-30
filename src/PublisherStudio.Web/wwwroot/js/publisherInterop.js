@@ -8260,7 +8260,17 @@ function failStoryPrintPreview(id, message) { try {
     } catch (__caughtJavaScriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:suppressed-catch@7325', __caughtJavaScriptError);  }
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:failStoryPrintPreview@7311', __javascriptError); throw __javascriptError; }}
 
+function websiteAiChatEndpointMeta(path) { try {
+    const endpointPath = String(path ?? '').trim();
+    if (!endpointPath) return '';
+    if (!/^\/(?!\/)[a-zA-Z0-9._~/-]+$/.test(endpointPath)) {
+        throw new Error('Enter a website AI Chat path beginning with one slash, without a host, query or fragment.');
+    }
+    return '<meta name="publisherstudio-ai-chat-path" content="' + escapeHtml(endpointPath) + '">';
+ } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:websiteAiChatEndpointMeta', error); throw error; }}
+
 async function buildPublisherSingleHtml(mode, title, exportOptions = {}) { try {
+    const aiChatMeta = websiteAiChatEndpointMeta(exportOptions.aiChatEndpointPath);
     const source = document.querySelector('.print-publication');
     if (!source) throw new Error('The publication export surface is not available.');
     if (window.PublisherStudioLiveDataRuntime) {
@@ -8456,6 +8466,7 @@ body{margin:0;font-family:Segoe UI,system-ui,sans-serif;user-select:text}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title>
+${aiChatMeta}
 <style>${devExtremeCss}
 ${css}
 ${modeCss}
@@ -8710,7 +8721,9 @@ async function replaceStructuredDataUrls(value, prefix, resolveAsset) { try {
 
 async function buildPublisherStructuredSite(title, rawOptions = {}) { try {
     const options = structuredWebsiteOptions(rawOptions);
-    const standaloneHtml = await buildPublisherSingleHtml(options.mode, title);
+    const standaloneHtml = await buildPublisherSingleHtml(options.mode, title, {
+        aiChatEndpointPath: rawOptions.aiChatEndpointPath
+    });
     const parser = new DOMParser();
     const exportedDocument = parser.parseFromString(standaloneHtml, 'text/html');
     if (!exportedDocument.documentElement || exportedDocument.querySelector('parsererror'))

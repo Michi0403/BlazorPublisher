@@ -2,13 +2,18 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 const ribbon=read('src/PublisherStudio.Web/Components/Editor/PublicationRibbon.razor');
 const editor=read('src/PublisherStudio.Web/Components/Pages/Editor.razor');
 const studio=read('src/PublisherStudio.Web/Components/Editor/DevExtremeComponentEditor.razor');
+const settings=read('src/PublisherStudio.Web/Components/Editor/ChatAiSettings.razor');
+const panel=read('src/PublisherStudio.Web/Components/Editor/PanelStudio.razor');
+const panelTools=read('src/PublisherStudio.Web/Services/Panels/PanelDocumentService.cs');
 const model=read('src/PublisherStudio.Web/BusinessObjects/PublicationComponentModels.cs');
 const js=read('src/PublisherStudio.Web/wwwroot/js/componentRuntime.js');
+const websiteExport=read('src/PublisherStudio.Web/wwwroot/js/publisherInterop.js');
 const controller=read('src/PublisherStudio.Web/Controllers/PublisherAiController.cs');
 const direct=read('src/PublisherStudio.Web/Services/OrganicPlugins/PublisherDirectAiService.cs');
 const service=read('src/PublisherStudio.Web/PublisherStudioServiceCollectionExtensions.cs');
@@ -18,12 +23,39 @@ assert(professional.includes('Text=\'@LT("AI Chat")\''),'AI Chat must be discove
 assert(professional.includes('Click="AddAiChat"'),'AI Chat should use provider-aware insertion');
 assert(ribbon.includes('OnInsertAiChat.InvokeAsync()') && editor.includes('OnInsertAiChat="InsertAiChatQuick"'));
 assert(model.includes('OpenAiServer') && model.includes('LocalGptCouncil'));
-assert(studio.includes('Enum.GetValues<PublicationChatAiMode>()'));
-assert(editor.includes('DirectAi.IsAvailable() ? PublicationChatAiMode.OpenAiServer'));
-assert(js.includes('"openaiserver"') && js.includes('provider: lower(config?.chatAiMode)'));
+assert.doesNotMatch(professional, /@if\s*\(/, 'Chat catalog stays available while disconnected');
+assert.match(editor, /!ShowLocalGptAi && DirectAi\.IsAvailable\(\)\s*\? PublicationChatAiMode\.OpenAiServer\s*:\s*PublicationChatAiMode\.LocalGptCouncil/);
+assert.match(panel, /Text="Chat"[^>]+Click="AddChat"/);
+assert.match(panel, /Text="AI Chat"[^\r\n]+AddTool\("ai-chat"\)/);
+assert.match(panelTools, /new\("ai-chat", "AI Chat"/);
+assert.match(panelTools, /"ai-chat" => CreateComponent\(document, PublicationComponentKind\.Chat/);
+assert.match(panel, /Components\.ConfigureAiChat\(chat, AiChatMode, AiChatTeamKey\)/);
+assert.match(editor, /ComponentService\.ConfigureAiChat\(component, DefaultAiChatMode, StoryDefaultTeamKey\)/);
+assert.match(studio, /<ChatAiSettings Component="_draft"/);
+assert.match(panel, /<ChatAiSettings Component="component"/);
+assert.match(settings, /new\(PublicationChatAiMode\.LocalGptCouncil, "LocalGPT Council"\)/);
+assert.match(settings, /new\(PublicationChatAiMode\.OpenAiServer, "OpenAI \(server configured\)"\)/);
+assert.match(js, /provider: usesDirectProvider \? "OpenAiServer" : "LocalGptCouncil"/);
+assert.match(js, /const moduleList = usesDirectProvider \? \[\] : window\.PublisherStudioOrganicModuleRuntime/);
+assert.match(js, /prompt: String\(message\?\.text \|\| ""\),/);
+assert.match(js, /signal: request\.signal/);
+assert.match(js, /if \(!responseMessage\.text\) throw new Error/);
 assert(controller.includes('directAi.ChatAsync(request'));
 assert(service.includes('IPublisherDirectAiService, PublisherDirectAiService'));
 assert(direct.includes('IHttpClientFactory'));
 assert(direct.includes('PUBLISHERSTUDIO_OPENAI_API_KEY'));
 assert(!js.includes('PUBLISHERSTUDIO_OPENAI_API_KEY') && !model.includes('PUBLISHERSTUDIO_OPENAI_API_KEY'), 'No credentials in the publication/browser bundle');
+const endpointFactory = websiteExport.match(/function websiteAiChatEndpointMeta\(path\)[\s\S]*?report\('js\/publisherInterop\.js:websiteAiChatEndpointMeta', error\); throw error; \}\}/);
+assert(endpointFactory, 'The website export builds the AI Chat endpoint metadata');
+const endpointMeta = vm.runInNewContext(`(${endpointFactory[0]})`, {
+    escapeHtml: value => value,
+    publisherStudioDiagnostics: { report() {} }
+});
+assert.equal(endpointMeta('  '), '');
+assert.equal(endpointMeta(' /chat/assistant '), '<meta name="publisherstudio-ai-chat-path" content="/chat/assistant">');
+for (const unsafePath of ['//example.com/chat', 'https://example.com/chat', '/\\example.com/chat', '/chat?token=secret', '/chat#fragment', '/chat\"><script>']) {
+    assert.throws(() => endpointMeta(unsafePath), /path/i);
+}
+assert.match(js, /new URL\(exportedPath, location\.origin\)/);
+assert.match(js, /redirect: exportedEndpoint \? "error" : "follow"/);
 console.log('PASS: native DevExtreme Chat, offline AI Chat catalog, server-owned OpenAI, LocalGPT bridge preserved');

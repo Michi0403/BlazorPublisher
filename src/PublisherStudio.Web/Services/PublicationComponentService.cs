@@ -46,6 +46,27 @@ public sealed class PublicationComponentService
         this.logger = logger;
     }
 
+    /// <summary>Sets the shared defaults for authoring an AI-enabled Chat component.</summary>
+    /// <param name="component">New Chat component to configure.</param>
+    /// <param name="mode">Provider selected for a new AI Chat.</param>
+    /// <param name="teamKey">Default LocalGPT Council team key.</param>
+    public void ConfigureAiChat(DevExtremeComponentElement component, PublicationChatAiMode mode, string teamKey)
+    {
+        try
+        {
+            component.ChatAiMode = mode;
+            component.ChatAiTeamKey = teamKey;
+            component.ChatCurrentUserName = "Reader";
+            component.ChatPlatform = PublicationChatPlatform.Preview;
+            component.Title = mode == PublicationChatAiMode.OpenAiServer ? "Ask OpenAI" : "Ask LocalGPT";
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Failed to configure a new AI Chat component.");
+            throw;
+        }
+    }
+
     /// <summary>
     /// Performs clone as part of the publication component service workflow, applying the service's runtime policy, state management, and diagnostics as required.
     /// </summary>

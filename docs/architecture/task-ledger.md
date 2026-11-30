@@ -62,3 +62,9 @@
 - **Closed:** PublisherStudio verifies generated PNG, MP4 and WAV bytes when a paired LocalGPT provides a checksum. The receiver rejects checksums that change or disappear mid-transfer and continues to read receipts from older LocalGPT versions.
 - **Partial:** Windows builds and reconnection to the paired LocalGPT passed. Full native PublisherStudio generation, insertion and playback evidence is pending.
 - **Deferred:** rerun the native macOS packaging and cross-host application workflows on reachable devices.
+
+## 5.0.8 — AI Chat in the editor and Div Studio
+
+- **Implemented:** separate palette entries for Chat and AI Chat, shared AI Chat provider settings, LocalGPT-linked shortcuts, independent OpenAI-compatible routing, visible slow-response and error feedback, and provider settings in website exports. Evidence: `ChatAiSettings.razor`, `PublicationRibbon.razor`, `PanelStudio.razor`, `componentRuntime.js`, and `chat-provider-catalog.test.cjs`.
+- **Verified in the Windows UI:** discovered AI Chat through the editor and Div Studio, received replies from a paired LocalGPT in the AI Chat preview, and exported single-file and structured websites with the configured same-origin path.
+- **Remaining verification:** a deployed exported site's backend and the native macOS application running this version.

@@ -94,6 +94,7 @@
                         <DxRibbonItem Text="Button" IconCssClass="pub-icon pub-icon-button" Click="AddButton" />
                         <DxRibbonItem Text="Menu" IconCssClass="pub-icon pub-icon-menu" Click="AddMenu" />
                         <DxRibbonItem Text="Chat" IconCssClass="pub-icon pub-icon-chat" Click="AddChat" />
+                        <DxRibbonItem Text="AI Chat" IconCssClass="pub-icon pub-icon-chat" Click='() => AddTool("ai-chat")' />
                         <DxRibbonItem Text="Map" IconCssClass="pub-icon pub-icon-map" Click="AddMap" />
                     </DxRibbonGroup>
                     <DxRibbonGroup Text="Live and web">
@@ -490,6 +491,7 @@
                                                     ValueChanged="@((PublicationChatDisplayMode value) => ChangeChatDisplayMode(new ChangeEventArgs { Value = value }))" />
                                     </label>
                                     <label class="check-row"><DxCheckBox Checked="@component.ChatAllowSending" CheckedChanged="@((bool value) => component.ChatAllowSending = value)" /> Allow operator sending</label>
+                                    <ChatAiSettings Component="component" ConfigurationChanged="InvalidateAuthoringSurface" />
                                 }
                             </div>
                         }
@@ -686,6 +688,12 @@
     /// </summary>
     /// <value>The initial panel value exposed by <see cref="PanelStudio"/>.</value>
     [Parameter] public PanelElement? InitialPanel { get; set; }
+
+    /// <summary>Gets or sets the preferred provider for new AI Chat elements.</summary>
+    [Parameter] public PublicationChatAiMode AiChatMode { get; set; } = PublicationChatAiMode.LocalGptCouncil;
+
+    /// <summary>Gets or sets the default LocalGPT Council team for new AI Chat elements.</summary>
+    [Parameter] public string AiChatTeamKey { get; set; } = "general";
     /// <summary>
     /// Gets or sets the saved value that forms part of the panel studio state consumed or produced by the surrounding workflow.
     /// </summary>
@@ -1581,7 +1589,12 @@
                 clone.Id = Guid.NewGuid();
                 return clone;
             }
-            return Panels.CreateComponentTool(Document, toolId);
+            var element = Panels.CreateComponentTool(Document, toolId);
+            if (toolId == "ai-chat" && element is DevExtremeComponentElement chat)
+            {
+                Components.ConfigureAiChat(chat, AiChatMode, AiChatTeamKey);
+            }
+            return element;
     
         }
         catch (Exception __componentMethodException)

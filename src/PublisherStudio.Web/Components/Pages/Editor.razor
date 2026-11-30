@@ -2,6 +2,7 @@
 @page "/"
 @implements IDisposable
 @inject EditorStateService State
+@inject PublicationComponentService ComponentService
 @inject PublicationEditorTextService EditorText
 @inject PublicationFileService Files
 @inject IPublisherTemplateLibraryService TemplateLibrary
@@ -243,10 +244,7 @@
         @if (ShowLocalGptAi)
         {
             <button type="button" title='@LT("Create a text frame and open LocalGPT AI assistance in Story Editor")' @onclick="AddAiTextQuick"><i class="pub-icon pub-icon-text"></i>@LT("AI Text")</button>
-        }
-        @if (ShowLocalGptAi || DirectAi.IsAvailable())
-        {
-            <button type="button" title='@LT("Insert DevExtreme Chat with optional LocalGPT or server-configured OpenAI")' @onclick="InsertAiChatQuick"><i class="pub-icon pub-icon-command"></i>@LT("AI Chat")</button>
+            <button type="button" title='@LT("Insert DevExtreme Chat with optional LocalGPT or server-configured OpenAI")' @onclick="InsertAiChatQuick"><i class="pub-icon pub-icon-chat"></i>@LT("AI Chat")</button>
         }
         <button type="button" draggable="true" data-publisher-insert="picture" title='@LT("Drag to choose and place a picture, or click to insert")' @onclick="OpenPicturePicker"><i class="pub-icon pub-icon-picture"></i>@LT("Picture")</button>
         <button type="button" draggable="true" data-publisher-insert="spreadsheet" title='@LT("Drag to create and place a spreadsheet, or click to open a workbook")' @onclick="OpenSpreadsheetPicker"><i class="pub-icon pub-icon-spreadsheet"></i>@LT("Sheet")</button>
@@ -386,7 +384,7 @@
 <DataManager Visible="_dataManagerVisible" State="State" Closed="CloseDataManager" DataChanged="DataManagerChanged" />
 <BarcodeEditor Visible="_barcodeEditorVisible" Item="@(State.SelectedElement as BarcodeElement)" Saved="SaveBarcode" Cancelled="CancelBarcode" />
 <StreamingStudio Visible="_streamingStudioVisible" Document="State.Document" Saved="SaveStreamingStudio" Cancelled="CloseStreamingStudio" />
-<PanelStudio Visible="_panelStudioVisible" Document="State.Document" CurrentPageId="State.SelectedPageId" InitialPanel="_panelStudioInitial" Saved="SavePanelStudio" Cancelled="ClosePanelStudio" />
+<PanelStudio Visible="_panelStudioVisible" Document="State.Document" CurrentPageId="State.SelectedPageId" InitialPanel="_panelStudioInitial" AiChatMode="@(_panelStudioVisible ? DefaultAiChatMode : PublicationChatAiMode.LocalGptCouncil)" AiChatTeamKey="@StoryDefaultTeamKey" Saved="SavePanelStudio" Cancelled="ClosePanelStudio" />
 <NewPublicationDialog Visible="_newPublicationDialogVisible" Selected="CreatePublicationFromTemplate" Cancelled="CloseNewPublicationTemplates" />
 <MediaConverterStudio Visible="_mediaConverterVisible" InitialSource="_mediaConverterInitialSource" Closed="CloseMediaConverter" Inserted="InsertConvertedMedia" OpenedInStudio="OpenConvertedInStudio" />
 <PageEffectStudio Visible="_pageEffectStudioVisible" State="State" Closed="ClosePageEffectStudio" />
@@ -438,6 +436,12 @@
                 <button type="button" class="publisher-dialog-close" title="Close" @onclick="CloseSingleWebsiteExport">×</button>
             </header>
             <div class="website-export-grid">
+                <div>
+                    <label for="single-website-ai-endpoint">AI Chat endpoint path</label>
+                    <DxTextBox InputId="single-website-ai-endpoint" NullText="/api/publisher-ai/chat"
+                               @bind-Text="_singleWebsiteOptions.AiChatEndpointPath" />
+                    <small>Optional. Route this path on your website to the backend for LocalGPT or OpenAI replies.</small>
+                </div>
                 <label>
                     <span>Pictures</span>
                     <select @bind="_singleWebsiteOptions.ImageMode">
@@ -507,6 +511,12 @@
             </header>
 
             <div class="website-export-grid">
+                <div>
+                    <label for="structured-website-ai-endpoint">AI Chat endpoint path</label>
+                    <DxTextBox InputId="structured-website-ai-endpoint" NullText="/api/publisher-ai/chat"
+                               @bind-Text="_structuredWebsiteOptions.AiChatEndpointPath" />
+                    <small>Optional. Route this path on your website to the backend for LocalGPT or OpenAI replies.</small>
+                </div>
                 <label>
                     <span>Website behavior</span>
                     <select @bind="_structuredWebsiteOptions.Mode">
@@ -1703,15 +1713,9 @@
     {
         try
         {
-            if (!ShowLocalGptAi && !DirectAi.IsAvailable()) return;
             await CancelPublisherPointerAsync().ConfigureAwait(true);
             var component = State.AddDevExtremeComponent(PublicationComponentKind.Chat);
-            component.ChatAiMode = ShowLocalGptAi ? PublicationChatAiMode.LocalGptCouncil
-                : DirectAi.IsAvailable() ? PublicationChatAiMode.OpenAiServer : PublicationChatAiMode.None;
-            component.ChatAiTeamKey = StoryDefaultTeamKey;
-            component.ChatCurrentUserName = "Reader";
-            component.ChatPlatform = PublicationChatPlatform.Preview;
-            component.Title = CanUseAiCouncil ? "Ask LocalGPT" : DirectAi.IsAvailable() ? "Ask OpenAI" : "Chat";
+            ComponentService.ConfigureAiChat(component, DefaultAiChatMode, StoryDefaultTeamKey);
             _pendingNewComponentId = component.Id;
             _componentEditorVisible = true;
     
@@ -5792,6 +5796,11 @@
     private bool CanUseAiCouncil => GetCanUseAiCouncilForRender();
     /// <summary>Keep LocalGPT AI entry points visible only while the reciprocal link is active, independently of capability refresh.</summary>
     private bool ShowLocalGptAi => LocalGptConnection.State.IsConnected && LocalGptConnection.State.IsLinked;
+
+    /// <summary>Chooses the preferred provider for a new AI Chat component.</summary>
+    private PublicationChatAiMode DefaultAiChatMode => !ShowLocalGptAi && DirectAi.IsAvailable()
+        ? PublicationChatAiMode.OpenAiServer
+        : PublicationChatAiMode.LocalGptCouncil;
     /// <summary>
     /// Performs lt for <see cref="Editor"/>, keeping the operation consistent with the state and invariants of the surrounding editor workflow.
     /// </summary>
@@ -5954,6 +5963,10 @@
     /// </summary>
     private sealed class SingleWebsiteExportOptions
     {
+        /// <summary>Gets or sets the same-origin path used by exported AI Chat components.</summary>
+        /// <value>The optional website path for the AI Chat backend.</value>
+        public string AiChatEndpointPath { get; set; } = string.Empty;
+
         /// <summary>
         /// Gets or sets the image mode value that forms part of the single website export state consumed or produced by the surrounding workflow.
         /// </summary>
@@ -6013,6 +6026,10 @@
     /// </summary>
     private sealed class StructuredWebsiteExportOptions
     {
+        /// <summary>Gets or sets the same-origin path used by exported AI Chat components.</summary>
+        /// <value>The optional website path for the AI Chat backend.</value>
+        public string AiChatEndpointPath { get; set; } = string.Empty;
+
         /// <summary>
         /// Gets or sets the mode value that forms part of the structured website export state consumed or produced by the surrounding workflow.
         /// </summary>

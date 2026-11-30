@@ -1,0 +1,108 @@
+@namespace PublisherStudio.Components.Editor
+@inject ILocalGptConnectionService LocalGptConnection
+@inject IPublisherDirectAiService DirectAi
+@inject ILogger<ChatAiSettings> Logger
+
+<div class="razor-component-boundary">
+    <DxFormLayout CssClass="razor-component-layout-owner ChatAiSettings">
+        <DxFormLayoutItem Caption="AI assistant" ColSpanMd="12">
+            <Template Context="aiProviderContext">
+                <DxComboBox TData="KeyValuePair<PublicationChatAiMode, string>" TValue="PublicationChatAiMode"
+                            Data="@ProviderOptions" ValueFieldName="Key" TextFieldName="Value"
+                            @bind-Value="Component.ChatAiMode" @bind-Value:after="NotifyConfigurationChangedAsync" />
+            </Template>
+        </DxFormLayoutItem>
+        @if (Component.ChatAiMode == PublicationChatAiMode.LocalGptCouncil)
+        {
+            @if (!LocalGptConnection.State.IsConnected || !LocalGptConnection.State.IsLinked)
+            {
+                <DxFormLayoutItem ColSpanMd="12">
+                    <Template Context="aiLinkContext">
+                        <p class="component-info">Connect and approve LocalGPT from the Home ribbon to receive Council replies.</p>
+                    </Template>
+                </DxFormLayoutItem>
+            }
+            else if (!LocalGptConnection.State.HasCapability("council.run"))
+            {
+                <DxFormLayoutItem ColSpanMd="12">
+                    <Template Context="aiCouncilAccessContext">
+                        <p class="component-info">Allow Council execution for PublisherStudio in LocalGPT to receive replies.</p>
+                    </Template>
+                </DxFormLayoutItem>
+            }
+            <DxFormLayoutItem Caption="Council team" ColSpanMd="6">
+                <Template Context="aiTeamContext">
+                    <DxTextBox NullText="general" @bind-Text="Component.ChatAiTeamKey" @bind-Text:after="NotifyConfigurationChangedAsync" />
+                </Template>
+            </DxFormLayoutItem>
+        }
+        else if (Component.ChatAiMode == PublicationChatAiMode.OpenAiServer && !DirectAi.IsAvailable())
+        {
+            <DxFormLayoutItem ColSpanMd="12">
+                <Template Context="aiOpenAiContext">
+                    <p class="component-info">Configure OpenAI on the PublisherStudio server to receive replies.</p>
+                </Template>
+            </DxFormLayoutItem>
+        }
+        @if (Component.ChatAiMode != PublicationChatAiMode.None)
+        {
+            <DxFormLayoutItem Caption="Maximum AI output tokens" ColSpanMd="6">
+                <Template Context="aiOutputLimitContext">
+                    <DxSpinEdit T="int" MinValue="256" MaxValue="262144" Increment="256"
+                                @bind-Value="Component.ChatAiMaxOutputTokens" @bind-Value:after="NotifyConfigurationChangedAsync" />
+                </Template>
+            </DxFormLayoutItem>
+            <DxFormLayoutItem Caption="AI role / publication instructions" ColSpanMd="12">
+                <Template Context="aiInstructionsContext">
+                    <DxMemo Rows="3" @bind-Text="Component.ChatAiSystemPrompt" @bind-Text:after="NotifyConfigurationChangedAsync" />
+                </Template>
+            </DxFormLayoutItem>
+        }
+        @if (Component.ChatAiMode == PublicationChatAiMode.LocalGptCouncil)
+        {
+            <DxFormLayoutItem ColSpanMd="6">
+                <Template Context="aiReadMemoryContext">
+                    <DxCheckBox @bind-Checked="Component.ChatAiIncludeMemory" @bind-Checked:after="NotifyConfigurationChangedAsync">Read Council memory</DxCheckBox>
+                </Template>
+            </DxFormLayoutItem>
+            <DxFormLayoutItem ColSpanMd="6">
+                <Template Context="aiWriteMemoryContext">
+                    <DxCheckBox @bind-Checked="Component.ChatAiSaveToMemory" @bind-Checked:after="NotifyConfigurationChangedAsync">Save Council result to memory</DxCheckBox>
+                </Template>
+            </DxFormLayoutItem>
+        }
+    </DxFormLayout>
+</div>
+
+@code {
+    /// <summary>Lists the provider choices shared by both editors.</summary>
+    private static readonly KeyValuePair<PublicationChatAiMode, string>[] ProviderOptions =
+    [
+        new(PublicationChatAiMode.None, "None"),
+        new(PublicationChatAiMode.LocalGptCouncil, "LocalGPT Council"),
+        new(PublicationChatAiMode.OpenAiServer, "OpenAI (server configured)")
+    ];
+
+    /// <summary>Gets or sets the editor-owned Chat draft.</summary>
+    /// <value>The component whose AI settings are being edited.</value>
+    [Parameter, EditorRequired] public DevExtremeComponentElement Component { get; set; } = default!;
+
+    /// <summary>Gets or sets the notification for a change that invalidates a preview.</summary>
+    /// <value>The callback supplied by the owning editor.</value>
+    [Parameter] public EventCallback ConfigurationChanged { get; set; }
+
+    /// <summary>Notifies the owning editor when the provider settings change.</summary>
+    /// <returns>Completion of the owning editor notification.</returns>
+    private async Task NotifyConfigurationChangedAsync()
+    {
+        try
+        {
+            await ConfigurationChanged.InvokeAsync().ConfigureAwait(true);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to apply AI Chat settings.");
+            OperationalNotifications.Error("Could not refresh the AI Chat preview. Reopen the component to try again.", "AI Chat settings", nameof(ChatAiSettings));
+        }
+    }
+}

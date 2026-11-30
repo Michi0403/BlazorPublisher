@@ -34,14 +34,11 @@ test('Already queued LocalGPT actions do not open after link loss, but capabilit
     assert.match(story, /return LocalGptConnection\.State\.IsLinked && LocalGptConnection\.State\.HasCapability\("council\.run"\);/);
 });
 
-test('Connection settings and optional direct AI Chat remain accessible independently', () => {
+test('LocalGPT shortcuts require the link while the AI Chat catalog remains available', () => {
     const ribbon = component('Editor/PublicationRibbon.razor');
     const editor = component('Pages/Editor.razor');
-    assert.match(ribbon, /@if \(CanShowAiCouncil \|\| DirectAi\.IsAvailable\(\)\)/);
-    assert.match(ribbon, /DxRibbonItem Text='@LT\("AI Chat"\)'/);
-    assert.match(editor, /@if \(ShowLocalGptAi \|\| DirectAi\.IsAvailable\(\)\)/);
-    assert.match(editor, /@onclick="InsertAiChatQuick"/);
-    assert.match(editor, /if \(!ShowLocalGptAi && !DirectAi\.IsAvailable\(\)\) return;/);
-    assert.match(editor, /DirectAi\.IsAvailable\(\)/);
+    assert.match(ribbon, /@if \(CanShowAiCouncil\)\s*\{\s*<DxRibbonTab Text='@LT\("LocalGPT AI"\)'>(?:(?!<\/DxRibbonTab>)[\s\S])*?DxRibbonItem Text='@LT\("AI Chat"\)'[^>]*Click="AddAiChat"/);
+    assert.match(editor, /@if \(ShowLocalGptAi\)\s*\{[^{}]*@onclick="InsertAiChatQuick"[^{}]*\}/);
+    assert.doesNotMatch(editor, /if \(!ShowLocalGptAi && !DirectAi\.IsAvailable\(\)\) return;/);
     assert.match(source('src/PublisherStudio.Web/Services/OrganicPlugins/LocalGptConnectionService.cs'), /CapabilityKey = "council\.run"/);
 });

@@ -1173,35 +1173,59 @@ var publisherStudioDiagnostics = globalThis.publisherStudioJavaScriptDiagnostics
 
     async function publishLocalGptAiMessage(config, message, element) {
         const state = states.get(element);
+        const usesDirectProvider = lower(config?.chatAiMode) === "openaiserver";
+        const providerName = usesDirectProvider ? "OpenAI" : "LocalGPT Council";
+        const request = new AbortController();
+        let progressTimer;
+        let timeoutTimer;
         const timestamp = new Date();
         const responseMessage = {
             id: `ai-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-            text: lower(config?.chatAiMode) === "openaiserver" ? "OpenAI is thinking…" : "LocalGPT Council is thinking…",
+            text: `${providerName} is thinking…`,
             timestamp,
-            author: { id: "ai-provider", name: lower(config?.chatAiMode) === "openaiserver" ? "OpenAI" : "LocalGPT Council", avatarUrl: "" },
+            author: { id: "ai-provider", name: providerName, avatarUrl: "" },
             platform: activeChatPlatform(config),
             channel: activeChatChannel(config)
         };
         try {
             if (state) renderChatMessage(state, responseMessage);
-            const endpoint = String(window.PublisherStudioAiEndpoint || "/api/publisher-ai/chat");
+            const exportedPath = document.querySelector('meta[name="publisherstudio-ai-chat-path"]')?.content;
+            const configuredEndpoint = window.PublisherStudioAiEndpoint;
+            if (location.protocol === "file:" && (exportedPath || !configuredEndpoint)) {
+                throw new Error("Host this exported website with its AI Chat backend to receive replies.");
+            }
+            const exportedEndpoint = exportedPath ? new URL(exportedPath, location.origin) : null;
+            if (exportedEndpoint && exportedEndpoint.origin !== location.origin) {
+                throw new Error("The exported AI Chat endpoint must be on this website.");
+            }
+            const endpoint = exportedEndpoint?.href || configuredEndpoint || "/api/publisher-ai/chat";
             // AI uses the same discoverable module interface as 1-Wire, but a chat answer
             // never directly invokes a remote method. Only the existing reviewed work
             // coordinator may perform consequential 1-Wire operations.
-            const moduleList = window.PublisherStudioOrganicModuleRuntime?.list?.().slice(0, 12) || [];
+            const moduleList = usesDirectProvider ? [] : window.PublisherStudioOrganicModuleRuntime?.list?.().slice(0, 12) || [];
             const moduleHint = moduleList.length
                 ? "\n\nAvailable mounted PublisherStudio module functions (read-only context; do not claim an action succeeded unless its 1-Wire invocation result confirms it): "
                     + JSON.stringify(moduleList).slice(0, 3500)
                 : "";
+            progressTimer = setTimeout(() => {
+                responseMessage.text = usesDirectProvider
+                    ? "OpenAI is still processing your message."
+                    : "LocalGPT Council is still processing your message. Check LocalGPT Chat for progress or an approval request.";
+                if (state) refreshChatItems(state);
+            }, 20000);
+            // Give the host time to return its own error before timing out an unresponsive backend.
+            timeoutTimer = setTimeout(() => request.abort(), usesDirectProvider ? 130000 : 660000);
             const response = await fetch(endpoint, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "Accept": "application/json" },
                 credentials: "same-origin",
+                redirect: exportedEndpoint ? "error" : "follow",
+                signal: request.signal,
                 body: JSON.stringify({
-                    prompt: String(message?.text || "") + moduleHint,
-                    provider: lower(config?.chatAiMode) === "openaiserver" ? "OpenAiServer" : "LocalGptCouncil",
+                    prompt: String(message?.text || ""),
+                    provider: usesDirectProvider ? "OpenAiServer" : "LocalGptCouncil",
                     teamKey: String(config.chatAiTeamKey || "general"),
-                    systemPrompt: String(config.chatAiSystemPrompt || ""),
+                    systemPrompt: (String(config.chatAiSystemPrompt || "") + moduleHint).trim(),
                     includeMemory: config.chatAiIncludeMemory !== false,
                     saveToMemory: config.chatAiSaveToMemory !== false,
                     maxOutputTokens: Math.max(256, Math.min(262144, number(config.chatAiMaxOutputTokens, 8192)))
@@ -1209,11 +1233,15 @@ var publisherStudioDiagnostics = globalThis.publisherStudioJavaScriptDiagnostics
             });
             let payload = null;
             try { payload = await response.json(); } catch { payload = null; }
-            if (!response.ok) throw new Error(payload?.error || `LocalGPT AI bridge returned HTTP ${response.status}.`);
-            responseMessage.text = String(payload?.text || "").trim() || "LocalGPT completed the Council run without a visible answer.";
+            if (!response.ok) throw new Error(payload?.error || `The AI Chat backend returned HTTP ${response.status}.`);
+            responseMessage.text = String(payload?.text || "").trim();
+            if (!responseMessage.text) throw new Error("The provider returned no visible answer.");
         } catch (error) {
-            responseMessage.text = `AI unavailable: ${String(error?.message || error || "LocalGPT could not be reached.")}`;
+            const reason = request.signal.aborted ? "The request timed out." : String(error?.message || error || "The backend could not be reached.");
+            responseMessage.text = `${providerName} could not reply. ${reason}`;
         } finally {
+            clearTimeout(progressTimer);
+            clearTimeout(timeoutTimer);
             if (state) refreshChatItems(state);
         }
     }

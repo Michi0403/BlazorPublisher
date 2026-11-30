@@ -2,7 +2,6 @@
 @implements IDisposable
 @inject NavigationManager Navigation
 @inject ILocalGptConnectionService LocalGptConnection
-@inject PublisherStudio.Services.OrganicPlugins.IPublisherDirectAiService DirectAi
 @inject ILocalGptDiscoveryActivationService LocalGptDiscoveryActivation
 @inject IPublisherDocumentationViewerService DocumentationViewer
 @inject IFileLocalizationService Localization
@@ -164,10 +163,7 @@
                         <DxRibbonItem Text='@LT("Gallery")' Click="AddComponentGallery" />
                         <DxRibbonItem Text='@LT("Tile View")' Click="AddComponentTileView" />
                         <DxRibbonItem Text='@LT("Chat")' Click="AddComponentChat" />
-                @if (CanShowAiCouncil || DirectAi.IsAvailable())
-                {
-                    <DxRibbonItem Text='@LT("AI Chat")' IconCssClass="pub-icon pub-icon-command" Click="AddAiChat" />
-                }
+                        <DxRibbonItem Text='@LT("AI Chat")' IconCssClass="pub-icon pub-icon-chat" Click="AddAiChat" />
                 </DxRibbonItem>
             </DxRibbonItem>
         </DxRibbonGroup>
@@ -286,6 +282,7 @@
                     <DxRibbonItem Text='@LT("AI create spreadsheet")' Click='() => OpenAiAssistForSelected("spreadsheet")' />
                     <DxRibbonItem Text='@LT("AI help with selected object")' Click='() => OpenAiAssistForSelected("auto")' />
                 </DxRibbonItem>
+                <DxRibbonItem Text='@LT("AI Chat")' IconCssClass="pub-icon pub-icon-chat" Click="AddAiChat" />
                 <DxRibbonItem Text='@LT("OpenSCAD Team")' IconCssClass="pub-icon pub-icon-effects" Click="OpenOrganicPlugins" />
                 <DxRibbonItem Text='@LT("Spreadsheet Team")' IconCssClass="pub-icon pub-icon-spreadsheet" Click='() => OpenAiAssistForSelected("spreadsheet")' />
             </DxRibbonGroup>

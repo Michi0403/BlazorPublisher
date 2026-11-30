@@ -56,3 +56,9 @@
 
 - Aligned the PublisherStudio web and installer versions for testing with LocalGPT 7.8.10.
 - Pending live verification on the target systems: generated images display and generated video plays on the PublisherStudio canvas, with previews and downloads available in LocalGPT Chat.
+
+## 5.0.5 — Generated media integrity
+
+- **Closed:** PublisherStudio verifies generated PNG, MP4 and WAV bytes when a paired LocalGPT provides a checksum. The receiver rejects checksums that change or disappear mid-transfer and continues to read receipts from older LocalGPT versions.
+- **Partial:** Windows builds and reconnection to the paired LocalGPT passed. Full native PublisherStudio generation, insertion and playback evidence is pending.
+- **Deferred:** rerun the native macOS packaging and cross-host application workflows on reachable devices.

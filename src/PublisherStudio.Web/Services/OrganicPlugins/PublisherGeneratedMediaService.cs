@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using PublisherStudio.BusinessObjects;
@@ -28,6 +29,7 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
 
         string artifactId = string.Empty;
         string fileName = string.Empty;
+        string? expectedDigest = null;
         long length = 0;
         using var stream = new MemoryStream();
         do
@@ -76,14 +78,20 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
                 artifactId = chunk.ArtifactId;
                 fileName = Path.GetFileName(chunk.FileName);
                 length = chunk.Length;
+                expectedDigest = string.IsNullOrEmpty(chunk.Sha256) ? null : chunk.Sha256;
             }
-            else if (artifactId != chunk.ArtifactId || length != chunk.Length || fileName != chunk.FileName)
+            else if (artifactId != chunk.ArtifactId || length != chunk.Length || fileName != chunk.FileName ||
+                !string.Equals(expectedDigest ?? string.Empty, chunk.Sha256 ?? string.Empty, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("The generated media artifact changed during transfer.");
 
             stream.Write(data);
         } while (stream.Length < length);
 
         var bytes = stream.ToArray();
+        if (expectedDigest is not null &&
+            !string.Equals(expectedDigest, Convert.ToHexString(SHA256.HashData(bytes)), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The generated media did not match the checksum published by LocalGPT.");
+
         var valid = kind switch
         {
             "picture" => bytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),

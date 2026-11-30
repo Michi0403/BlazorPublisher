@@ -535,10 +535,12 @@ function Initialize-ReleaseArtifactSourceIdentity {
             Remove-Item -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath (Join-Path $artifacts 'PublisherStudio.app') -Recurse -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath (Join-Path $artifacts 'staging') -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $script:runtimeResumeDirectory -Recurse -Force -ErrorAction SilentlyContinue
     }
     [IO.File]::WriteAllText($markerPath, "$($script:releaseSourceFingerprint)`n", (New-Object Text.UTF8Encoding($false)))
 }
 
+$script:runtimeResumeDirectory = Join-Path $artifacts ".runtime-resume-$appVersion"
 $script:releaseSourceFingerprint = Get-ReleaseSourceFingerprint -RepositoryRoot $root
 Initialize-ReleaseArtifactSourceIdentity -Version $appVersion
 
@@ -836,7 +838,7 @@ function Publish-UnixRuntime {
     $publishFolder = Join-Path $artifacts ("staging/$Rid/$($mode.ToLowerInvariant())")
     if ($Rid.StartsWith('osx-') -and -not $ForceRebuildArtifacts) {
         $existingNativeArtifacts = @(
-            & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName 'PublisherStudio.Web' -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -ProbeExistingArtifactsOnly -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -SkipMacNotarization:$AllowUnsignedMacPackages
+            & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName 'PublisherStudio.Web' -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -ProbeExistingArtifactsOnly -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -DeferMacNotarization:$script:deferMacNotarization -SkipMacNotarization:$AllowUnsignedMacPackages
         )
         if ($existingNativeArtifacts.Count -eq 3) {
             foreach ($artifact in $existingNativeArtifacts) { $script:releaseZipPaths.Add([string]$artifact) }
@@ -872,7 +874,7 @@ function Publish-UnixRuntime {
         $protocolDirectory = Join-Path $publishFolder 'protocol'; New-Item -ItemType Directory -Path $protocolDirectory -Force | Out-Null
         Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocolDirectory $wireProtocolPackageName) -Force
         $publisherIcon = Join-Path $root 'assets/PublisherStudio.ico'; if (Test-Path -LiteralPath $publisherIcon -PathType Leaf) { Copy-Item -LiteralPath $publisherIcon -Destination (Join-Path $publishFolder 'PublisherStudio.ico') -Force }
-        $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -SkipMacNotarization:$AllowUnsignedMacPackages
+        $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -DeferMacNotarization:$script:deferMacNotarization -SkipMacNotarization:$AllowUnsignedMacPackages
         foreach ($artifact in @($nativeArtifacts)) { if (-not [string]::IsNullOrWhiteSpace([string]$artifact)) { $script:releaseZipPaths.Add([string]$artifact) } }
         # Native artifacts are now complete; do not keep another multi-gigabyte documentation-bearing RID tree alive.
         Remove-Item -LiteralPath $publishFolder -Recurse -Force -ErrorAction SilentlyContinue
@@ -982,6 +984,90 @@ function Publish-Runtime {
     Write-Host "Created portable ZIP $setupZip" -ForegroundColor Green
 }
 
+function Get-RuntimeResumeKey {
+    return "$script:releaseSourceFingerprint|$Configuration|$WireProtocolVersion|$ReleasePackagingVersion|$UseBundledWireProtocolPackage|$UseContainerPackaging|$ProvisionNativePackagingTools|$RequireOptionalNativePackages"
+}
+
+function Get-ResumableRuntimeFiles([string]$Rid) {
+    if ($ForceRebuildArtifacts -or $RefreshWireProtocolPackage -or $RefreshReleasePackagingPackage) { return }
+    $manifestPath = Join-Path $script:runtimeResumeDirectory "$Rid.json"
+    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { return }
+    try {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        if ($manifest.Key -cne (Get-RuntimeResumeKey)) { return }
+        $names = @($manifest.Files | ForEach-Object Name)
+        foreach ($required in (Get-RequiredRuntimeArtifactNames -Rid $Rid -Version $appVersion)) {
+            if ($required -cnotin $names) { return }
+        }
+        $resolved = [Collections.Generic.List[string]]::new()
+        foreach ($entry in $manifest.Files) {
+            $name = [string]$entry.Name
+            if ($name -notmatch '^[0-9A-Za-z][0-9A-Za-z._-]+$') { return }
+            $standalone = $name -ceq 'PublisherStudio.Setup.exe'
+            if ($standalone -and $Rid -ne 'win-x64') { return }
+            $path = if ($standalone) { Join-Path $script:runtimeResumeDirectory $name } else { Join-Path $artifacts $name }
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf) -and -not $standalone) { $path = Join-Path $artifacts "$appVersion/$name" }
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash -LiteralPath $path).Hash -cne $entry.Sha256) { return }
+            if (-not $standalone) { $resolved.Add($path) }
+        }
+        return $resolved.ToArray()
+    }
+    catch { Write-Warning "Could not verify the $Rid release cache. Its packages will be rebuilt: $($_.Exception.Message)" }
+}
+
+function Save-ResumableRuntimeFiles([string]$Rid, [string[]]$Paths) {
+    New-Item -ItemType Directory -Path $script:runtimeResumeDirectory -Force | Out-Null
+    if ($Rid -eq 'win-x64') {
+        $standalone = Join-Path $script:runtimeResumeDirectory 'PublisherStudio.Setup.exe'
+        Copy-Item -LiteralPath (Join-Path $artifacts "staging/$appVersion/$Rid/setup/PublisherStudio.Setup.exe") -Destination $standalone -Force
+        $Paths += $standalone
+    }
+    $files = @(foreach ($path in $Paths) {
+        @{ Name = [IO.Path]::GetFileName($path); Sha256 = (Get-FileHash -LiteralPath $path).Hash }
+    })
+    $manifestPath = Join-Path $script:runtimeResumeDirectory "$Rid.json"
+    $temporary = "$manifestPath.tmp"
+    @{ Key = Get-RuntimeResumeKey; Files = $files } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $temporary -Encoding utf8
+    if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+        [IO.File]::Replace($temporary, $manifestPath, [NullString]::Value)
+    }
+    else { [IO.File]::Move($temporary, $manifestPath) }
+}
+
+function Invoke-MacCoordinatedReleaseWork([string[]]$Runtimes, [scriptblock]$Publish, [scriptblock]$Finalize) {
+    $problems = [Collections.Generic.List[string]]::new()
+    $packagedMacRuntimes = [Collections.Generic.List[string]]::new()
+    foreach ($rid in $Runtimes) {
+        try {
+            & $Publish $rid
+            if ($rid.StartsWith('osx-')) { $packagedMacRuntimes.Add($rid) }
+            Write-Host "$rid packaging completed." -ForegroundColor Green
+        }
+        catch {
+            $problem = "$rid packaging failed. $($_.Exception.Message)"
+            $problems.Add($problem)
+            Write-Warning $problem
+        }
+    }
+    foreach ($rid in $packagedMacRuntimes) {
+        foreach ($kind in @('dmg','pkg')) {
+            try {
+                & $Finalize $rid $kind
+                Write-Host "$rid $kind notarization verified." -ForegroundColor Green
+            }
+            catch {
+                $status = if ($_.Exception -is [TimeoutException]) { 'pending' } else { 'failed' }
+                $problem = "$rid $kind notarization $status. $($_.Exception.Message)"
+                $problems.Add($problem)
+                Write-Warning $problem
+            }
+        }
+    }
+    if ($problems.Count -gt 0) {
+        throw "Release bundle withheld. Runtime and notarization results:$([Environment]::NewLine)$($problems -join [Environment]::NewLine)"
+    }
+}
+
 $releaseHost = Get-ReleaseHostFamily
 $runtimes = if ($Runtime -eq "all") {
     @(Get-HostDefaultRuntimes)
@@ -1061,6 +1147,8 @@ if ($Runtime -eq 'all') {
         Write-Host "macOS produces native self-contained Full DMG/PKG/TAR.GZ packages; Linux self-contained Full TAR.GZ/DEB are managed and RPM uses Homebrew rpmbuild when available. AppImage remains a Linux/WSL/container finishing step." -ForegroundColor DarkCyan
     }
 }
+$deferMacNotarization = $releaseHost -eq 'macOS' -and @($runtimes | Where-Object { $_.StartsWith('osx-') }).Count -gt 0 -and
+    (-not $AllowUnsignedMacPackages)
 & (Join-Path $root 'build/Initialize-MacReleaseTrust.ps1') -ProductName 'PublisherStudio' -SelectedRuntimes @($runtimes) -AllowUnsignedMacPackages:$AllowUnsignedMacPackages
 $requiresReleasePackaging = @($runtimes | Where-Object { -not $_.StartsWith('win-') }).Count -gt 0
 
@@ -1125,7 +1213,27 @@ Prepare-PublisherStudioClientAssets
 Prepare-PublisherStudioDocumentation
 
 try {
-    foreach ($rid in $runtimes) { Publish-Runtime -Rid $rid }
+    if ($deferMacNotarization) {
+        Invoke-MacCoordinatedReleaseWork -Runtimes $runtimes -Publish {
+            param($Rid)
+            $isMacRuntime = $Rid.StartsWith('osx-')
+            $cached = if (-not $isMacRuntime) { @(Get-ResumableRuntimeFiles $Rid) }
+            if ($cached) {
+                foreach ($file in $cached) { $script:releaseZipPaths.Add([string]$file) }
+                Write-Host "Reusing SHA-256 verified $Rid packages." -ForegroundColor Green
+                return
+            }
+            $start = $script:releaseZipPaths.Count
+            Publish-Runtime $Rid
+            if (-not $isMacRuntime) { Save-ResumableRuntimeFiles $Rid $script:releaseZipPaths.GetRange($start, $script:releaseZipPaths.Count - $start).ToArray() }
+        } -Finalize {
+            param($Rid, $Kind)
+            & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName 'PublisherStudio.Web' -Version $appVersion -Rid $Rid -Mode Full -PayloadDirectory $artifacts -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -FinalizeMacArtifact $Kind
+        }
+    }
+    else {
+        foreach ($rid in $runtimes) { Publish-Runtime -Rid $rid }
+    }
 
     if ($wslLinuxRuntimes.Count -gt 0) {
         $wslArtifacts = @(& (Join-Path $root 'build/Invoke-WslLinuxRelease.ps1') `
@@ -1148,6 +1256,9 @@ try {
     $documentationPdf = Join-Path $documentationCacheRoot "PublisherStudio-$appVersion.pdf"
     $winX64SetupFolder = Join-Path $artifacts "staging/$appVersion/win-x64/setup"
     $winX64SetupExecutable = Join-Path $winX64SetupFolder "PublisherStudio.Setup.exe"
+    if ($deferMacNotarization -and ($runtimes -contains 'win-x64')) {
+        $winX64SetupExecutable = Join-Path $script:runtimeResumeDirectory 'PublisherStudio.Setup.exe'
+    }
     $requireWinX64Setup = @($runtimes) -contains "win-x64"
     $licensePath = Join-Path $root "LICENSE.MD"
     if (-not (Test-Path -LiteralPath $licensePath -PathType Leaf)) { $licensePath = Join-Path $root "LICENSE" }

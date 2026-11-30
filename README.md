@@ -38,6 +38,8 @@ The development and release scripts restore the pinned .NET tools from both the 
 
 Run one build or cleanup at a time per checkout. The PowerShell entry points share a checkout lock. Finish any active Visual Studio build before starting a PowerShell build or cleanup in that checkout.
 
+For public Mac releases, follow the [macOS release signing guide](build/MACOS-RELEASE-SIGNING.md).
+
 Run `.\Clean-Build.cmd -WhatIf` on Windows or `pwsh ./Clean-Build.ps1 -WhatIf` on macOS and Linux to preview removal of generated docs, checkout-local caches, and project `bin`/`obj` folders. Run it without `-WhatIf` to clean. The script preserves packaged releases, package feeds, and published documentation snapshots. Pass `-ReleaseOutputRoot` with any custom release output path inside a cleanup folder.
 
 The PowerShell entry points run the repository's architecture and Pages maintenance checks and invoke the managed release-packaging helper. Normal builds validate and provision the pinned DevExpress/DevExtreme browser assets and runtime key before compilation. A licensed development/build environment is required for the maintained DevExpress-based UI. Current .NET package restore uses NuGet.org plus the repository-local LocalGPT wire-protocol cache where applicable; the private DevExpress developer license is a separate build-time identity and is not included in source ZIPs or end-user installations.

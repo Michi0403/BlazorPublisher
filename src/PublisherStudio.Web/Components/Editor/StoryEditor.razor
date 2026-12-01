@@ -67,7 +67,7 @@
                                 <DxRibbonItem Text="Explain" Click="AiExplainSelection" />
                                 <DxRibbonItem Text="Professional tone" Click="AiProfessionalSelection" />
                                 <DxRibbonItem Text="Friendly tone" Click="AiFriendlySelection" />
-                                <DxRibbonItem Text="Translate" Click="AiTranslateSelection" />
+                                <DxRibbonItem Text="Translate" Enabled="@CanTranslateStory" Click="AiTranslateSelection" />
                             </DxRibbonItem>
                             <DxRibbonItem IconCssClass="pub-icon pub-icon-command" Text="Refresh proposals" Click="RefreshAiProposals" />
                         </DxRibbonGroup>
@@ -103,11 +103,36 @@
         <div class="story-ai-workspace" aria-label="LocalGPT AI story assistance">
                     <header>
                         <div>
-                            <strong>LocalGPT AI text generation</strong>
-                            <span>Paired with @LocalGptConnection.State.DisplayName. The Council returns a reviewable proposal; only you can insert it.</span>
+                            <strong>LocalGPT AI writing tools</strong>
+                            <span>Paired with @LocalGptConnection.State.DisplayName. Review proposals before inserting them.</span>
                         </div>
                         <DxButton Text="×" CssClass="window-close" Click="CloseAiStoryPanel" />
                     </header>
+                    @if (_translationText.Length > 0)
+                    {
+                        <div class="story-translation" aria-label="Translate selected text">
+                            <strong>Translate selected text</strong>
+                            <p>Send this selection to a translation model on the paired LocalGPT’s configured providers. Approve the request in LocalGPT, then review the result here.</p>
+                            <div class="story-translation-options">
+                                <label>
+                                    Source language
+                                    <DxComboBox Data="@StoryTranslationLanguages" @bind-Value="_translationSource"
+                                                TextFieldName="@nameof(StoryTranslationLanguage.Name)" ValueFieldName="@nameof(StoryTranslationLanguage.Code)"
+                                                NullText="Choose source language" />
+                                </label>
+                                <label>
+                                    Target language
+                                    <DxComboBox Data="@StoryTranslationLanguages" @bind-Value="_translationTarget"
+                                                TextFieldName="@nameof(StoryTranslationLanguage.Name)" ValueFieldName="@nameof(StoryTranslationLanguage.Code)"
+                                                NullText="Choose target language" />
+                                </label>
+                                <DxButton Text="Send for translation" Enabled="@CanSendTranslation" Click="SendTranslationAsync" RenderStyle="ButtonRenderStyle.Primary" />
+                                <DxButton Text="Cancel translation" Click="@(() => _translationText = string.Empty)" />
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
                     @if (!CanUseAiCouncil)
                     {
                         <p class="story-ai-request-status" role="status">LocalGPT council.run is not currently available. Check the LocalGPT connection and 1-Wire capabilities; existing proposals remain accessible.</p>
@@ -126,6 +151,7 @@
                         </label>
                         <DxButton Text="Generate proposal" Enabled="@CanSendAiStoryRequest" RenderStyle="ButtonRenderStyle.Primary" Click="RequestAiStoryAsync" />
                     </div>
+                    }
                     @if (!string.IsNullOrWhiteSpace(_aiRequestStatus)) { <p class="story-ai-request-status" role="status">@_aiRequestStatus</p> }
                     <div class="story-ai-proposals" aria-live="polite">
                         <div class="story-ai-proposal-heading">
@@ -142,7 +168,7 @@
                         }
                         @if (MatchingAiProposals.Count == 0 && _interruptedAiProposals.Count == 0)
                         {
-                            <p>No proposal has arrived for this story yet. The Council run can continue after this editor closes; reopen it and refresh later.</p>
+                            <p>No proposal has arrived for this story yet. You can reopen this editor and refresh the list later.</p>
                         }
                         else
                         {
@@ -630,6 +656,7 @@
                 _error = null;
                 RefreshAiProposals();
                 _aiStoryPanelVisible = OpenAiOnShow;
+                _translationText = string.Empty;
                 _aiTeamKey = AiCouncilTeams.Any(team => string.Equals(team.Key, DefaultAiTeamKey, StringComparison.OrdinalIgnoreCase))
                     ? DefaultAiTeamKey : "general";
                 _aiRequestStatus = string.Empty;
@@ -660,6 +687,7 @@
                 _upgradingLegacyStory = false;
                 _error = null;
                 _aiStoryPanelVisible = false;
+                _translationText = string.Empty;
                 ResetStoryPreviewTransfer();
             }
     
@@ -938,6 +966,7 @@
     {
         try
         {
+            _translationText = string.Empty;
             _aiStoryPanelVisible = true;
             RefreshAiProposals();
     
@@ -1141,22 +1170,6 @@
         }
     }
     /// <summary>
-    /// Performs AI translate selection for <see cref="StoryEditor"/>, keeping the operation consistent with the state and invariants of the surrounding story editor workflow.
-    /// </summary>
-    /// <returns>A task that completes when the operation has finished.</returns>
-    private Task AiTranslateSelection() {
-        try
-        {
-            return SubmitAiSelectionEditAsync("Translate the selected text into the language implied by the surrounding publication or user request. Preserve names, numbers, and technical terms where appropriate.");
-        }
-        catch (Exception __componentMethodException)
-        {
-            Logger.LogError(__componentMethodException, $"Component method {nameof(StoryEditor)}.{nameof(AiTranslateSelection)} failed.");
-            throw;
-        }
-    }
-
-    /// <summary>
     /// Performs submit AI selection edit for <see cref="StoryEditor"/>, keeping the operation consistent with the state and invariants of the surrounding story editor workflow.
     /// </summary>
     /// <param name="instruction">Instruction value supplied to the story editor operation and used when producing its result.</param>
@@ -1166,6 +1179,7 @@
         try
         {
             if (TextFrame is null) return;
+            _translationText = string.Empty;
             if (!CanUseAiCouncil)
             {
                 _aiStoryPanelVisible = true;

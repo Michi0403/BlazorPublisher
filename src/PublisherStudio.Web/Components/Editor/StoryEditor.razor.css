@@ -71,6 +71,21 @@
     opacity: .75;
 }
 
+.story-translation-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .75rem;
+}
+
+.story-translation-options label {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 13rem;
+    min-width: 0;
+    gap: .3rem;
+}
+
 @media (max-width: 900px) {
     .story-ai-request { grid-template-columns: 1fr; }
 }

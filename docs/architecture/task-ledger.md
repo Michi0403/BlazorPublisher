@@ -68,3 +68,8 @@
 - **Implemented:** separate palette entries for Chat and AI Chat, shared AI Chat provider settings, LocalGPT-linked shortcuts, independent OpenAI-compatible routing, visible slow-response and error feedback, and provider settings in website exports. Evidence: `ChatAiSettings.razor`, `PublicationRibbon.razor`, `PanelStudio.razor`, `componentRuntime.js`, and `chat-provider-catalog.test.cjs`.
 - **Verified in the Windows UI:** discovered AI Chat through the editor and Div Studio, received replies from a paired LocalGPT in the AI Chat preview, and exported single-file and structured websites with the configured same-origin path.
 - **Remaining verification:** a deployed exported site's backend and the native macOS application running this version.
+
+## 5.1.3 — Fixed-canvas AI Chat
+
+- **Implemented:** Panel Studio can fit an AI Chat to a fixed canvas. The standalone export retains responsive sizing for that view.
+- **Pending acceptance:** Installed phone-canvas and standalone HTML workflows are listed in the five-system acceptance runbook.

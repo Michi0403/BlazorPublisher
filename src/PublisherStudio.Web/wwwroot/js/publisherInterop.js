@@ -3626,6 +3626,14 @@ function copyComputedStyles(source, clone, interactive = false) { try {
     if (!(source instanceof Element) || !(clone instanceof Element)) return;
     const computed = getComputedStyle(source);
     const isPanelView = interactive && source.hasAttribute('data-panel-view');
+    const usesCanvasChatSizing = interactive && (
+        source.closest('.panel-fill-chat-view') ||
+        source.matches(
+            '[data-panel-canvas-region]:has(> .panel-fill-chat-view), ' +
+            '.publication-panel-viewport:has(> [data-panel-canvas-region] > .panel-fill-chat-view), ' +
+            '.publication-panel:has(> .publication-panel-viewport > [data-panel-canvas-region] > .panel-fill-chat-view)'
+        )
+    );
     const important = [
         'position','display','left','top','right','bottom','width','height','min-width','max-width','min-height','max-height','box-sizing','overflow',
         'background','background-color','background-image','background-size','background-position','background-repeat','border','border-top','border-right','border-bottom','border-left',
@@ -3645,6 +3653,8 @@ function copyComputedStyles(source, clone, interactive = false) { try {
     for (const property of important) {
         // The standalone runtime changes the hidden attribute when a different panel view is selected.
         if (isPanelView && property === 'display') continue;
+        // Full-canvas chat sizes must follow the active view and exported viewport.
+        if (usesCanvasChatSizing && /^(?:(?:min-|max-)?(?:width|height)|grid|grid-template(?:-columns|-rows)?)$/.test(property)) continue;
         const value = normalizeCssColorFunctions(computed.getPropertyValue(property));
         if (value) inline += `${property}:${value};`;
     }

@@ -1,4 +1,6 @@
 {
+  "AI Chat could not be resized.": "AI チャットのサイズを変更できませんでした。",
+  "PanelStudio.FillPanel": "パネル全体に広げる",
   "A previously linked LocalGPT was detected. Reconnect only if you approve.": "以前接続した LocalGPT が見つかりました。承認した場合のみ再接続します。",
   "App.Name": "PublisherStudio",
   "Ask LocalGPT": "LocalGPT に質問",

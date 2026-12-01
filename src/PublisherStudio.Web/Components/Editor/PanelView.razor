@@ -25,7 +25,7 @@
         <div class="publication-panel-canvas-region" data-panel-canvas-region>
         @foreach (var view in EnabledViews)
         {
-            <div @key="view.Id" class="publication-panel-view @(Item.LayoutMode == PublicationPanelLayoutMode.Responsive && !ForceCanvasLayout ? "responsive-panel-view" : null)" data-panel-view="@view.Id" data-panel-slug="@view.Slug" hidden="@(view.Id != ActiveViewId)" style="background:@view.Background">
+            <div @key="view.Id" class="publication-panel-view @(Item.LayoutMode == PublicationPanelLayoutMode.Responsive && !ForceCanvasLayout ? "responsive-panel-view" : null) @(IsFullCanvasChatView(view) ? "panel-fill-chat-view" : null)" data-panel-view="@view.Id" data-panel-slug="@view.Slug" hidden="@(view.Id != ActiveViewId)" style="background:@view.Background">
                 @foreach (var element in view.Elements.Where(element => element.Visible).OrderBy(element => element.ZIndex))
                 {
                     <div @key="element.Id" class="publication-panel-element kind-@element.Kind.ToString().ToLowerInvariant() @ResponsiveElementClass(element)"
@@ -156,6 +156,14 @@
     /// </summary>
     /// <value>The panel style value exposed by <see cref="PanelView"/>.</value>
     private string PanelStyle => GetPanelStyleForRender();
+
+    private bool IsFullCanvasChatView(PublicationPanelView view) =>
+        Item.LayoutMode == PublicationPanelLayoutMode.FixedCanvas &&
+        view.Elements.Where(element => element.Visible).Take(2).ToArray() is
+            [DevExtremeComponentElement { ComponentKind: PublicationComponentKind.Chat, Rotation: 0, X: 0, Y: 0 } chat] &&
+        Math.Abs(chat.Width - Item.CanvasWidth) < .001 &&
+        Math.Abs(chat.Height - Item.CanvasHeight) < .001;
+
     /// <summary>
     /// Performs element style for <see cref="PanelView"/>, keeping the operation consistent with the state and invariants of the surrounding panel view workflow.
     /// </summary>

@@ -12,6 +12,7 @@
 @inject IPublicationElementLayoutService Layout
 @inject IUserNotificationService Notifications
 @inject PanelStudioTextService PanelText
+@inject IFileLocalizationService Localization
 @inject IPanelStudioPreviewPresetService PreviewPresets
 @inject ILogger<PanelStudio> Logger
 
@@ -320,6 +321,14 @@
                                 <label>Y<DxSpinEdit T="double" Increment="1d" Value="@selected.Y" ValueChanged="@((double value) => ChangeNumber(value, number => selected.Y = number))" /></label>
                                 <label>Width<DxSpinEdit T="double" MinValue="1" Increment="1d" Value="@selected.Width" ValueChanged="@((double value) => ChangeNumber(value, number => selected.Width = number))" /></label>
                                 <label>Height<DxSpinEdit T="double" MinValue="1" Increment="1d" BindValueMode="BindValueMode.OnDelayedInput" Value="@selected.Height" ValueChanged="@((double value) => ChangeNumber(value, number => selected.Height = number))" /></label>
+                                @if (_draft.LayoutMode == PublicationPanelLayoutMode.FixedCanvas &&
+                                     selected is DevExtremeComponentElement { ComponentKind: PublicationComponentKind.Chat })
+                                {
+                                    <div style="grid-column:1/-1">
+                                        <DxButton Text="@(Localization.GetText("Fill panel"))" SizeMode="SizeMode.Small" RenderStyle="ButtonRenderStyle.Secondary"
+                                                  RenderStyleMode="ButtonRenderStyleMode.Outline" Click="FillSelectedChatPanel" />
+                                    </div>
+                                }
                                 <label>Rotation<DxSpinEdit T="double" Increment="1d" Value="@selected.Rotation" ValueChanged="@((double value) => ChangeNumber(value, number => selected.Rotation = number))" /></label>
                                 <label class="check-row">Visible <DxButton @key="selected.Id" Text="@(selected.Visible ? "Hide" : "Show")" SizeMode="SizeMode.Small" RenderStyle="@(selected.Visible ? ButtonRenderStyle.Primary : ButtonRenderStyle.Secondary)" RenderStyleMode="ButtonRenderStyleMode.Outline" CssClass="panel-element-visibility-toggle" Click="ToggleSelectedElementVisibility" /></label>
                             </div>
@@ -1516,13 +1525,20 @@
             var element = CreateToolElement(toolId);
             var view = CurrentView;
             if (element is null || _draft is null || view is null) return;
-            var placement = Layout.FindAvailablePlacement(
-                view.Elements,
-                element.Width,
-                element.Height,
-                _draft.CanvasWidth,
-                _draft.CanvasHeight);
-            Layout.ApplyBounds(element, placement, _draft.CanvasWidth, _draft.CanvasHeight);
+            if (toolId == "ai-chat" && view.Elements.Count == 0 && _draft.LayoutMode == PublicationPanelLayoutMode.FixedCanvas)
+            {
+                FillCanvas(element, _draft);
+            }
+            else
+            {
+                var placement = Layout.FindAvailablePlacement(
+                    view.Elements,
+                    element.Width,
+                    element.Height,
+                    _draft.CanvasWidth,
+                    _draft.CanvasHeight);
+                Layout.ApplyBounds(element, placement, _draft.CanvasWidth, _draft.CanvasHeight);
+            }
             AddElement(view, element);
     
         }
@@ -1531,6 +1547,35 @@
             Logger.LogError(__componentMethodException, $"Component method {nameof(PanelStudio)}.{nameof(AddTool)} failed.");
             throw;
         }
+    }
+
+    private void FillSelectedChatPanel()
+    {
+        try
+        {
+            if (_draft is { LayoutMode: PublicationPanelLayoutMode.FixedCanvas } draft &&
+                SelectedElement is DevExtremeComponentElement { ComponentKind: PublicationComponentKind.Chat } chat)
+            {
+                FillCanvas(chat, draft);
+                RefreshAdvancedJson();
+                InvalidateAuthoringSurface();
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not resize AI Chat to fill the panel.");
+            Notifications.Error(Localization.GetText("AI Chat could not be resized."), "Panel Studio", nameof(PanelStudio));
+        }
+    }
+
+    private void FillCanvas(PublicationElement element, PanelElement panel)
+    {
+        element.Rotation = 0;
+        Layout.ApplyBounds(element, new PublicationCanvasBounds
+        {
+            Width = panel.CanvasWidth,
+            Height = panel.CanvasHeight
+        }, panel.CanvasWidth, panel.CanvasHeight);
     }
 
     /// <summary>Builds the Panel Studio palette from maintained component tools plus user-editable LocalApplicationData Div templates.</summary>

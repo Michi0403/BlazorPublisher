@@ -1,4 +1,6 @@
 {
+  "AI Chat could not be resized.": "Impossible de redimensionner le chat IA.",
+  "PanelStudio.FillPanel": "Remplir le panneau",
   "A previously linked LocalGPT was detected. Reconnect only if you approve.": "Une connexion précédente à LocalGPT a été détectée. Reconnectez-vous uniquement avec votre accord.",
   "App.Name": "PublisherStudio",
   "Ask LocalGPT": "Demander à LocalGPT",

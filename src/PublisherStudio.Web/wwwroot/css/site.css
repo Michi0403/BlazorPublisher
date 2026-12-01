@@ -2359,8 +2359,15 @@ body.publisher-printing [role="menu"], body.publisher-printing [class*="ribbon"]
 .ps-component-media-empty { display:grid; justify-items:center; gap:8px; color:#657887; }
 .ps-component-media-empty .dx-icon { font-size:38px; color:#7f9bad; }
 .devextreme-component-host.ps-dx-chat { overflow:hidden; border-radius:8px; background:#f8fafc; }
-.devextreme-component-host.ps-dx-chat .dx-chat { height:100%; border:0; background:linear-gradient(180deg,#f8fbfd,#eef4f8); }
+.devextreme-component-host.ps-dx-chat.dx-chat,
+.devextreme-component-host.ps-dx-chat .dx-chat { height:100%; min-width:0; min-height:0; border:0; background:linear-gradient(180deg,#f8fbfd,#eef4f8); }
+/* Chat's internal widgets are flex rows inside the host, so only the transcript fills the remaining height. */
+.devextreme-component-host.ps-dx-chat .dx-chat-messagelist { flex:1 1 0; height:auto; min-height:0; }
+.devextreme-component-host.ps-dx-chat .dx-chat-alertlist,
+.devextreme-component-host.ps-dx-chat .dx-chat-messagebox { flex:0 0 auto; height:auto; }
 .devextreme-component-host.ps-dx-chat .dx-chat-messagebubble { border-radius:14px; box-shadow:0 2px 7px #17354a14; }
+.ps-ai-chat-reply { white-space:pre-wrap; overflow-wrap:anywhere; }
+.ps-ai-chat-reply pre { margin:0; white-space:pre-wrap; }
 .devextreme-component-host.ps-dx-chat .dx-chat-messagebox { border-top:1px solid #dbe5ec; background:#fff; }
 .devextreme-component-host.ps-dx-chat.ps-chat-readonly .dx-chat-messagebox { display:none!important; }
 .ps-chat-empty { min-height:100%; display:grid; place-content:center; justify-items:center; gap:6px; padding:24px; color:#647887; text-align:center; }
@@ -2381,7 +2388,6 @@ body.publisher-printing [role="menu"], body.publisher-printing [class*="ribbon"]
 .devextreme-component-host.ps-dx-chat.ps-chat-readonly .dx-chat-message-box,
 .devextreme-component-host.ps-dx-chat.ps-chat-readonly .dx-chat-messagebox,
 .devextreme-component-host.ps-dx-chat.ps-chat-readonly .dx-chat-input-container { display:none!important; }
-.devextreme-component-host.ps-dx-chat.dx-chat { height:100%; border:0; background:linear-gradient(180deg,#f8fbfd,#eef4f8); }
 
 /* v1.0.80 privacy-safe Chat view. ViewerOnly and StreamOverlay deliberately use
    PublisherStudio's exportable DOM renderer instead of relying on the undocumented

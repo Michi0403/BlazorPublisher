@@ -1171,6 +1171,36 @@ var publisherStudioDiagnostics = globalThis.publisherStudioJavaScriptDiagnostics
         state.instance.repaint?.();
      } catch (__javascriptError) { publisherStudioDiagnostics.report('js/componentRuntime.js:refreshChatItems', __javascriptError); throw __javascriptError; }}
 
+    function renderAiChatReply(target, text) { try {
+        const doc = target.ownerDocument;
+        const reply = doc.createElement("div");
+        reply.className = "ps-ai-chat-reply";
+        // Only entity tokens go through the decoder. All provider text is inserted as text nodes.
+        const decoder = doc.createElement("textarea");
+        const decoded = text.replace(/&(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]+);/gi, entity => {
+            decoder.innerHTML = entity;
+            return decoder.value;
+        });
+        const formatting = /^```[^\r\n]*\r?\n([\s\S]*?)^```[ \t]*(?=\r?$)|`([^`\r\n]+)`|\*\*([^*\r\n]+)\*\*/gm;
+        let last = 0;
+        for (const match of decoded.matchAll(formatting)) {
+            reply.append(decoded.slice(last, match.index));
+            const [, blockCode, inlineCode, bold] = match;
+            const formatted = doc.createElement(bold === undefined ? "code" : "strong");
+            formatted.textContent = blockCode ?? inlineCode ?? bold;
+            if (blockCode === undefined) {
+                reply.append(formatted);
+            } else {
+                const block = doc.createElement("pre");
+                block.append(formatted);
+                reply.append(block);
+            }
+            last = match.index + match[0].length;
+        }
+        reply.append(decoded.slice(last));
+        target.append(reply);
+     } catch (__javascriptError) { publisherStudioDiagnostics.report('js/componentRuntime.js:renderAiChatReply', __javascriptError); throw __javascriptError; }}
+
     async function publishLocalGptAiMessage(config, message, element) {
         const state = states.get(element);
         const usesDirectProvider = lower(config?.chatAiMode) === "openaiserver";
@@ -1236,6 +1266,7 @@ var publisherStudioDiagnostics = globalThis.publisherStudioJavaScriptDiagnostics
             if (!response.ok) throw new Error(payload?.error || `The AI Chat backend returned HTTP ${response.status}.`);
             responseMessage.text = String(payload?.text || "").trim();
             if (!responseMessage.text) throw new Error("The provider returned no visible answer.");
+            responseMessage.aiReply = true;
         } catch (error) {
             const reason = request.signal.aborted ? "The request timed out." : String(error?.message || error || "The backend could not be reached.");
             responseMessage.text = `${providerName} could not reply. ${reason}`;
@@ -1939,6 +1970,12 @@ var publisherStudioDiagnostics = globalThis.publisherStudioJavaScriptDiagnostics
                     showDayHeaders: config.chatShowTimestamp !== false,
                     messageTimestampFormat: config.chatShowTimestamp === false ? undefined : "shorttime",
                     editing: { allowDeleting: false, allowUpdating: false },
+                    messageTemplate: chatUsesLocalGptAi(config) ? ({ message }, itemElement) => { try {
+                        const target = itemElement?.jquery ? itemElement[0] : itemElement;
+                        const text = message?.text ?? "";
+                        if (message?.aiReply === true) renderAiChatReply(target, text);
+                        else target.textContent = text;
+                     } catch (__javascriptError) { publisherStudioDiagnostics.report('js/componentRuntime.js:aiChatMessageTemplate', __javascriptError); throw __javascriptError; }} : undefined,
                     onContentReady() { try {
                         queueMicrotask(() => { try {
                             applyChatInputState(element, config);

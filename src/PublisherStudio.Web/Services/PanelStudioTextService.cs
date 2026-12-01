@@ -199,21 +199,6 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
     }
 
     /// <summary>
-    /// Performs change number as part of the panel studio text service workflow, applying the service's runtime policy, state management, and diagnostics as required.
-    /// </summary>
-    /// <param name="args">Args value supplied to the panel studio text operation and used when producing its result.</param>
-    /// <param name="update">Update value supplied to the panel studio text operation and used when producing its result.</param>
-    /// <param name="logger">Logger used to record diagnostics produced while the operation runs.</param>
-    public void ChangeNumber(ChangeEventArgs args, Action<double> update, ILogger logger)
-    {
-        try
-        {
-            if (double.TryParse(args.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)) update(value);
-        }
-        catch (Exception exception) { logger.LogError(exception, $"{nameof(ChangeNumber)} failed while updating a panel number."); }
-    }
-
-    /// <summary>
     /// Performs change int as part of the panel studio text service workflow, applying the service's runtime policy, state management, and diagnostics as required.
     /// </summary>
     /// <param name="args">Args value supplied to the panel studio text operation and used when producing its result.</param>

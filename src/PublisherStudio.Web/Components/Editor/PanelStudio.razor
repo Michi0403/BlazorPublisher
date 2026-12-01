@@ -157,8 +157,8 @@
                     </label>
                     <label>Panel name<DxTextBox Text="@_draft.Name" TextChanged="@((string? value) => ChangePanelName(new ChangeEventArgs { Value = value }))" /></label>
                     <label>View name<DxTextBox Text="@CurrentView?.Name" TextChanged="@((string? value) => ChangeViewName(new ChangeEventArgs { Value = value }))" /></label>
-                    <label>Canvas width<DxSpinEdit T="double" MinValue="16" Increment="1d" Value="@_draft.CanvasWidth" ValueChanged="@((double value) => ChangeNumber(new ChangeEventArgs { Value = value }, number => _draft.CanvasWidth = number))" /></label>
-                    <label>Canvas height<DxSpinEdit T="double" MinValue="9" Increment="1d" Value="@_draft.CanvasHeight" ValueChanged="@((double value) => ChangeNumber(new ChangeEventArgs { Value = value }, number => _draft.CanvasHeight = number))" /></label>
+                    <label>Canvas width<DxSpinEdit T="double" MinValue="16" Increment="1d" Value="@_draft.CanvasWidth" ValueChanged="@((double value) => ChangeNumber(value, number => _draft.CanvasWidth = number))" /></label>
+                    <label>Canvas height<DxSpinEdit T="double" MinValue="9" Increment="1d" BindValueMode="BindValueMode.OnDelayedInput" Value="@_draft.CanvasHeight" ValueChanged="@((double value) => ChangeNumber(value, number => _draft.CanvasHeight = number))" /></label>
                     <label class="panel-html-import">Import standalone HTML into this view
                         <InputFile accept=".html,.htm,text/html" OnChange="ImportHtml" />
                     </label>
@@ -316,11 +316,11 @@
                             <strong>Layout and identity</strong>
                             <div class="data-form-grid" style="grid-template-columns:1fr 1fr">
                                 <label style="grid-column:1/-1">Name<DxTextBox Text="@selected.Name" TextChanged="@((string? value) => ChangeElementName(new ChangeEventArgs { Value = value }))" /></label>
-                                <label>X<DxSpinEdit T="double" Increment="1d" Value="@selected.X" ValueChanged="@((double value) => ChangeNumber(new ChangeEventArgs { Value = value }, number => selected.X = number))" /></label>
-                                <label>Y<DxSpinEdit T="double" Increment="1d" Value="@selected.Y" ValueChanged="@((double value) => ChangeNumber(new ChangeEventArgs { Value = value }, number => selected.Y = number))" /></label>
-                                <label>Width<DxSpinEdit T="double" MinValue="1" Increment="1d" Value="@selected.Width" ValueChanged="@((double value) => ChangeNumber(new ChangeEventArgs { Value = value }, number => selected.Width = number))" /></label>
-                                <label>Height<DxSpinEdit T="double" MinValue="1" Increment="1d" Value="@selected.Height" ValueChanged="@((double value) => ChangeNumber(new ChangeEventArgs { Value = value }, number => selected.Height = number))" /></label>
-                                <label>Rotation<DxSpinEdit T="double" Increment="1d" Value="@selected.Rotation" ValueChanged="@((double value) => ChangeNumber(new ChangeEventArgs { Value = value }, number => selected.Rotation = number))" /></label>
+                                <label>X<DxSpinEdit T="double" Increment="1d" Value="@selected.X" ValueChanged="@((double value) => ChangeNumber(value, number => selected.X = number))" /></label>
+                                <label>Y<DxSpinEdit T="double" Increment="1d" Value="@selected.Y" ValueChanged="@((double value) => ChangeNumber(value, number => selected.Y = number))" /></label>
+                                <label>Width<DxSpinEdit T="double" MinValue="1" Increment="1d" Value="@selected.Width" ValueChanged="@((double value) => ChangeNumber(value, number => selected.Width = number))" /></label>
+                                <label>Height<DxSpinEdit T="double" MinValue="1" Increment="1d" BindValueMode="BindValueMode.OnDelayedInput" Value="@selected.Height" ValueChanged="@((double value) => ChangeNumber(value, number => selected.Height = number))" /></label>
+                                <label>Rotation<DxSpinEdit T="double" Increment="1d" Value="@selected.Rotation" ValueChanged="@((double value) => ChangeNumber(value, number => selected.Rotation = number))" /></label>
                                 <label class="check-row">Visible <DxButton @key="selected.Id" Text="@(selected.Visible ? "Hide" : "Show")" SizeMode="SizeMode.Small" RenderStyle="@(selected.Visible ? ButtonRenderStyle.Primary : ButtonRenderStyle.Secondary)" RenderStyleMode="ButtonRenderStyleMode.Outline" CssClass="panel-element-visibility-toggle" Click="ToggleSelectedElementVisibility" /></label>
                             </div>
                         </div>
@@ -4078,12 +4078,13 @@
     /// <summary>
     /// Performs change number for <see cref="PanelStudio"/>, keeping the operation consistent with the state and invariants of the surrounding panel studio workflow.
     /// </summary>
-    /// <param name="args">Args value supplied to the panel studio operation and used when producing its result.</param>
+    /// <param name="value">Numeric value committed by the geometry editor.</param>
     /// <param name="update">Update value supplied to the panel studio operation and used when producing its result.</param>
-    private void ChangeNumber(ChangeEventArgs args, Action<double> update) {
+    private void ChangeNumber(double value, Action<double> update) {
         try
         {
-            PanelText.ChangeNumber(args, update, Logger);
+            if (!double.IsFinite(value)) return;
+            update(value);
             InvalidateAuthoringSurface();
         }
         catch (Exception __componentMethodException)

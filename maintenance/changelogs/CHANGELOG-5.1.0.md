@@ -1,4 +1,4 @@
-# PublisherStudio 5.0.10
+# PublisherStudio 5.1.0
 
 - Translate selected Story Editor text through a paired LocalGPT connection.
 - Review the translated text and see which model produced it before inserting it.

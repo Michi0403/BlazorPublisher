@@ -1,4 +1,4 @@
-# PublisherStudio 5.0.11
+# PublisherStudio 5.1.1
 
 - Resize AI Chat vertically in Panel Studio without changing its width.
 - Fit a fixed panel canvas to the selected device preset while keeping components proportional.

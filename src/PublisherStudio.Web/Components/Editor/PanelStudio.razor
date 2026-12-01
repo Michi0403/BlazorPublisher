@@ -197,6 +197,12 @@
                                                 TextFieldName="Value" ValueFieldName="Key"
                                                 ValueChanged="@((string value) => ChangePreviewSize(new ChangeEventArgs { Value = value }))" />
                                 </label>
+                                @if (!_interactionPreview && _draft.LayoutMode == PublicationPanelLayoutMode.FixedCanvas && SelectedPreviewPreset is not null)
+                                {
+                                    <DxButton Text="Fit canvas to preview" SizeMode="SizeMode.Small" RenderStyle="ButtonRenderStyle.Secondary"
+                                              RenderStyleMode="ButtonRenderStyleMode.Outline" Click="FitCanvasToPreview"
+                                              title="Match the fixed canvas aspect ratio to this preview and keep component positions proportional" />
+                                }
                                 <DxButton Text="+ Preset" SizeMode="SizeMode.Small" RenderStyle="ButtonRenderStyle.Secondary" RenderStyleMode="ButtonRenderStyleMode.Outline" Click="OpenPreviewPresetEditor" />
                                 @if (SelectedPreviewPreset is { BuiltIn: false })
                                 {
@@ -255,6 +261,11 @@
                                                     <i data-resize="ne" title="Resize from top right"></i>
                                                     <i data-resize="se" title="Resize from bottom right"></i>
                                                     <i data-resize="sw" title="Resize from bottom left"></i>
+                                                    @if (element is DevExtremeComponentElement { ComponentKind: PublicationComponentKind.Chat })
+                                                    {
+                                                        <i data-resize="n" title="Change chat height from the top" aria-hidden="true"></i>
+                                                        <i data-resize="s" title="Change chat height from the bottom" aria-hidden="true"></i>
+                                                    }
                                                 </button>
                                             }
                                         </div>
@@ -2107,6 +2118,37 @@
         {
             Logger.LogError(exception, "Panel Studio preview size could not be changed.");
             _error = "The preview size could not be changed.";
+        }
+    }
+
+    /// <summary>Fits the fixed canvas to the preview aspect ratio and scales each view's vertical component bounds.</summary>
+    private void FitCanvasToPreview()
+    {
+        try
+        {
+            if (_draft is not { LayoutMode: PublicationPanelLayoutMode.FixedCanvas } draft ||
+                SelectedPreviewPreset is not { Width: > 0, Height: > 0 } preset)
+            {
+                return;
+            }
+
+            var oldHeight = Math.Max(9, draft.CanvasHeight);
+            var newHeight = Math.Max(9, draft.CanvasWidth * preset.Height / preset.Width);
+            var scale = newHeight / oldHeight;
+            foreach (var element in draft.Views.SelectMany(view => view.Elements))
+            {
+                element.Y *= scale;
+                element.Height *= scale;
+            }
+
+            draft.CanvasHeight = newHeight;
+            _designSurfaceLayoutKey = null;
+            InvalidateAuthoringSurface();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Panel Studio could not fit the canvas to the preview size.");
+            _error = "The canvas could not be fitted to the preview size.";
         }
     }
 

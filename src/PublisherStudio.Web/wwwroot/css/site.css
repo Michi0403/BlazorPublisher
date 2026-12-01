@@ -2358,7 +2358,7 @@ body.publisher-printing [role="menu"], body.publisher-printing [class*="ribbon"]
 .ps-component-audio-visual audio { width:min(100%,420px); }
 .ps-component-media-empty { display:grid; justify-items:center; gap:8px; color:#657887; }
 .ps-component-media-empty .dx-icon { font-size:38px; color:#7f9bad; }
-.devextreme-component-host.ps-dx-chat { overflow:hidden; border-radius:8px; background:#f8fafc; }
+.devextreme-component-host.ps-dx-chat { container-type:size; overflow:hidden; border-radius:8px; background:#f8fafc; }
 .devextreme-component-host.ps-dx-chat.dx-chat,
 .devextreme-component-host.ps-dx-chat .dx-chat { height:100%; min-width:0; min-height:0; border:0; background:linear-gradient(180deg,#f8fbfd,#eef4f8); }
 /* Chat's internal widgets are flex rows inside the host, so only the transcript fills the remaining height. */
@@ -2368,7 +2368,19 @@ body.publisher-printing [role="menu"], body.publisher-printing [class*="ribbon"]
 .devextreme-component-host.ps-dx-chat .dx-chat-messagebubble { border-radius:14px; box-shadow:0 2px 7px #17354a14; }
 .ps-ai-chat-reply { white-space:pre-wrap; overflow-wrap:anywhere; }
 .ps-ai-chat-reply pre { margin:0; white-space:pre-wrap; }
-.devextreme-component-host.ps-dx-chat .dx-chat-messagebox { border-top:1px solid #dbe5ec; background:#fff; }
+.devextreme-component-host.ps-dx-chat .dx-chat-messagebox {
+    padding:clamp(4px,2.5cqh,20px);
+    gap:clamp(4px,2.5cqh,20px);
+    border-top:1px solid #dbe5ec;
+    background:#fff;
+}
+.devextreme-component-host.ps-dx-chat .dx-chat-textarea.dx-textarea {
+    padding:clamp(4px,1.5cqh,12px);
+    gap:clamp(2px,1cqh,8px);
+}
+.devextreme-component-host.ps-dx-chat .dx-chat-textarea.dx-textarea.dx-texteditor .dx-texteditor-input {
+    max-height:clamp(1.7em,18cqh,7.1em);
+}
 .devextreme-component-host.ps-dx-chat.ps-chat-readonly .dx-chat-messagebox { display:none!important; }
 .ps-chat-empty { min-height:100%; display:grid; place-content:center; justify-items:center; gap:6px; padding:24px; color:#647887; text-align:center; }
 .ps-chat-empty .dx-icon { font-size:42px; color:#2f83b8; }
@@ -4886,6 +4898,20 @@ body.publisher-printing [role="menu"], body.publisher-printing [class*="ribbon"]
   .publisher-notification button{min-width:40px;min-height:40px}
 }
 
+.panel-studio-hitbox>i:is([data-resize="n"],[data-resize="s"]){
+    left:50%; width:44px; height:24px; transform:translateX(-50%);
+    border:0; background:transparent; cursor:ns-resize; pointer-events:none;
+}
+.panel-studio-hitbox.selected>i:is([data-resize="n"],[data-resize="s"]){pointer-events:auto}
+.panel-studio-hitbox>i[data-resize="n"]{top:0}
+.panel-studio-hitbox>i[data-resize="s"]{bottom:0}
+.panel-studio-hitbox>i:is([data-resize="n"],[data-resize="s"])::before{
+    content:""; position:absolute; inset-inline:7px; height:5px;
+    background:#fff; border:1px solid #0284c7; border-radius:4px;
+}
+.panel-studio-hitbox>i[data-resize="n"]::before{top:0}
+.panel-studio-hitbox>i[data-resize="s"]::before{bottom:0}
+
 .picture-studio-dialog,.media-studio-window{isolation:isolate}
 
 /* v1.0.90 LocalGPT organic plugin console and approval work queue. */
@@ -5303,7 +5329,7 @@ body.publisher-printing [role="menu"], body.publisher-printing [class*="ribbon"]
    sizing no longer competes with the authoring surface. The frame is centered and uniformly
    zoomed to the available workspace while the panel-local coordinate system remains unchanged. */
 .panel-studio-canvas{display:grid!important;place-items:center!important;padding:28px!important;box-sizing:border-box!important;overflow:hidden!important}
-.panel-studio-design-frame{position:relative;display:block;flex:none;width:var(--panel-editor-width,604.724px);height:var(--panel-editor-height,340.157px);transform:scale(var(--panel-studio-fit-scale,1));transform-origin:center center;isolation:isolate}
+.panel-studio-design-frame{position:absolute;left:50%;top:50%;width:var(--panel-editor-width,604.724px);height:var(--panel-editor-height,340.157px);transform:translate(-50%,-50%) scale(var(--panel-studio-fit-scale,1));transform-origin:center center;isolation:isolate}
 .panel-studio-design-frame>.publication-panel{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;transform:none!important;box-shadow:0 16px 42px #0f172a55,0 0 0 1px #475569}
 .panel-studio-design-frame>.publication-panel>.publication-panel-viewport{min-width:0;min-height:0}
 @media(max-width:720px){.panel-studio-canvas{padding:16px!important}}

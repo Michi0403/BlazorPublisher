@@ -1125,6 +1125,37 @@ public abstract class PublicationMediaElement : PublicationElement
         ? TrimEndSeconds
         : Math.Max(TrimStartSeconds, DurationSeconds);
 
+    internal void SetSourceTrim(double? startSeconds, double? endSeconds, double minimumLength)
+    {
+        // A single clip can be stored in both the editor fields and the playback segment.
+        var sourceSegment = Segments is [var segment] && !segment.IsGap &&
+            !string.IsNullOrEmpty(DataUrl) && string.Equals(segment.DataUrl, DataUrl, StringComparison.Ordinal)
+            ? segment
+            : null;
+        var duration = Math.Max(0, sourceSegment?.DurationSeconds ?? DurationSeconds);
+        var minimum = Math.Min(minimumLength, duration);
+        double start;
+        double end;
+        if (endSeconds.HasValue)
+        {
+            start = Math.Clamp(TrimStartSeconds, 0, duration - minimum);
+            end = Math.Clamp(endSeconds.Value, Math.Min(duration, start + minimum), duration);
+        }
+        else
+        {
+            end = Math.Clamp(EffectiveTrimEndSeconds, minimum, duration);
+            start = Math.Clamp(startSeconds ?? TrimStartSeconds, 0, end - minimum);
+        }
+
+        TrimStartSeconds = start;
+        TrimEndSeconds = end;
+        if (sourceSegment is not null)
+        {
+            sourceSegment.TrimStartSeconds = start;
+            sourceSegment.TrimEndSeconds = end;
+        }
+    }
+
     /// <summary>
     /// Gets the effective segments collection maintained or exposed by this publication media element instance for downstream processing.
     /// </summary>

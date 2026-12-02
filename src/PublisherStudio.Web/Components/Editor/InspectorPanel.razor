@@ -2319,7 +2319,7 @@
     private void ChangeMediaTrimStart(ChangeEventArgs args) {
         try
         {
-     if (TryDouble(args, out var value)) UpdateMedia(media => media.TrimStartSeconds = Math.Clamp(value, 0, Math.Max(0, media.EffectiveTrimEndSeconds - .05))); 
+     if (TryDouble(args, out var value)) UpdateMedia(media => media.SetSourceTrim(value, null, .05));
         }
         catch (Exception __componentMethodException)
         {
@@ -2334,7 +2334,7 @@
     private void ChangeMediaTrimEnd(ChangeEventArgs args) {
         try
         {
-     if (TryDouble(args, out var value)) UpdateMedia(media => media.TrimEndSeconds = Math.Clamp(value, media.TrimStartSeconds + .05, Math.Max(media.TrimStartSeconds + .05, media.DurationSeconds))); 
+     if (TryDouble(args, out var value)) UpdateMedia(media => media.SetSourceTrim(null, value, .05));
         }
         catch (Exception __componentMethodException)
         {

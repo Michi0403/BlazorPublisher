@@ -3049,12 +3049,12 @@ public sealed class EditorStateService : IDisposable
                             var newTimelineEnd = startSeconds + lengthSeconds;
                             if (Math.Abs(newTimelineEnd - oldTimelineEnd) > .15)
                                 startSeconds = Math.Max(0, oldTimelineEnd - lengthSeconds);
-                            media.TrimStartSeconds = Math.Clamp(media.EffectiveTrimEndSeconds - lengthSeconds * sourceRate, 0, media.EffectiveTrimEndSeconds - .01);
+                            media.SetSourceTrim(media.EffectiveTrimEndSeconds - lengthSeconds * sourceRate, null, .01);
                             media.TimelineStartSeconds = startSeconds;
                             break;
                         }
                         case "trim-right":
-                            media.TrimEndSeconds = Math.Clamp(media.TrimStartSeconds + lengthSeconds * sourceRate, media.TrimStartSeconds + .01, Math.Max(media.DurationSeconds, media.TrimStartSeconds + .01));
+                            media.SetSourceTrim(null, media.TrimStartSeconds + lengthSeconds * sourceRate, .01);
                             break;
                         default:
                             media.TimelineStartSeconds = startSeconds;
@@ -4276,7 +4276,8 @@ public sealed class EditorStateService : IDisposable
                         segment.Name = string.IsNullOrWhiteSpace(segment.Name) ? media.Name : segment.Name.Trim();
                         segment.DurationSeconds = Math.Clamp(segment.DurationSeconds, .01, 24 * 60 * 60);
                         segment.TrimStartSeconds = Math.Clamp(segment.TrimStartSeconds, 0, Math.Max(0, segment.DurationSeconds - .01));
-                        segment.TrimEndSeconds = Math.Clamp(segment.TrimEndSeconds > segment.TrimStartSeconds ? segment.TrimEndSeconds : segment.DurationSeconds, segment.TrimStartSeconds + .01, segment.DurationSeconds);
+                        var earliestTrimEnd = Math.Min(segment.DurationSeconds, segment.TrimStartSeconds + .01);
+                        segment.TrimEndSeconds = Math.Clamp(segment.TrimEndSeconds > segment.TrimStartSeconds ? segment.TrimEndSeconds : segment.DurationSeconds, earliestTrimEnd, segment.DurationSeconds);
                         segment.MimeType = _mediaData.NormalizeMimeType(segment.MimeType, fallbackMimeType);
                         segment.DataUrl = _mediaData.NormalizeDataUrl(segment.DataUrl, segment.MimeType);
                         segment.WaveformSamples ??= [];

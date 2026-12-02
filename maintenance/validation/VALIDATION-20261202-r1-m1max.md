@@ -28,16 +28,16 @@
 | B01 | source | Pass | Cold and warm package restores in the isolated checkout took 38.02 s and 1.28 s and exited 0 with dependencies reachable. A second cold restore with `--no-http-cache` from a Unicode-and-spaces path exited 0 in 34.33 s. The documented LocalGPT NuGet cache supplied the pinned WireProtocolVersion package. The first sandbox request returned NU1301 because NuGet DNS was unavailable. |
 | B02 | source | Pass | Direct Debug and Release web project builds exited 0 in 3:21 and 3:04 with zero warnings and errors. The first regular-sandbox Debug build failed in npm asset provisioning because registry.npmjs.org could not resolve; network-enabled reruns used the normal build gates. |
 | B03 | source | Pending | `Build-LocalDevelopment.ps1` passed Debug (3:56) and Release (5:03), including the installer console. `Build-Release.ps1 -CompileOnly` passed in 1:08. Native osx-arm64 packaging passed in 4:42 and produced signed PKG, DMG and TAR.GZ outputs. It used `-AllowUnsignedMacPackages` to skip notarization. Production notarization and other RID lanes remain open. |
-| B04 | source | Pending | `Clean-Build.ps1 -WhatIf` predicted one removal. The held checkout lock rejected real cleanup. Removal succeeded after releasing the lock and repeated cleanup removed zero objects. Tracked, completed-release, feed and custom-release fixture paths survived. Interrupted process and post-clean rebuild remain open. |
+| B04 | source | Pending | `Clean-Build.ps1 -WhatIf` predicted one removal. The held checkout lock rejected real cleanup. Removal succeeded after releasing the lock and repeated cleanup removed zero objects. Tracked, completed-release, feed and custom-release fixture paths survived. The maintained Release build from the cleaned scratch checkout passed in 3:44 with zero compiler warnings and errors, using the existing QA dependency cache. Interruption and recovery remain open. |
 | B07 | source + installed | Pending | Installed version is 5.1.2, while the source baseline contains the 5.1.3 fixed-panel AI Chat change from `a77e9d15`. The `94a0fed3` Story Editor translation path was tested in W01. Full case mapping and installed-versus-Debug feature comparison remain open. |
 | P03 | installed | Fail | Created a DevExpress workbook through Insert → Objects → Create spreadsheet. Multi-cell keyboard and paste entry did not persist during this test. Imported tab-delimited text through the Sheet picker and verified `12`, `18`, `30` in separate cells. Applying converted it to embedded XLSX. The first AutoSum attempt raised Formula Validation Failed, and no SUM `60` or AVERAGE `20` was verified. |
 | P04 | installed | Pending | Imported the synthetic 720 × 400 transparent PNG, applied it as a layered picture, exercised the main editor crop zoom and observed its persisted image in independent HTML. Drawing, connector, undo/redo and image-format outputs remain open. |
-| P05 | installed | Pending | An empty WAV was accepted at zero duration. The valid four-second WAV imported; `Trim start` 1 and `Trim end` 3 produced a two-second timeline entry. Edge reported audio playing on slide 4 of the independent HTML and the native media slider advanced from the trim start. Converter, video, captions and streaming remain open. |
+| P05 | installed | Pending | A WAV with zero audio packets was accepted at zero duration. The valid four-second WAV imported; `Trim start` 1 and `Trim end` 3 produced a two-second timeline entry. Edge reported audio playing on slide 4 of the independent HTML and the native media slider advanced from the trim start. Converter, video, captions and streaming remain open. |
 | P06 | installed | Pending | Added an AI Chat component to a panel and entered Interact mode. Its composer and Send control were reachable in the 390 × 844 phone preset. Saved the panel and observed its chat composer on standalone slide 3. Long-text scrolling, plain Chat, responsive layout matrix and source 5.1.3 comparison remain open. |
 | P07 | installed | Pending | The connected AI Chat accepted `QA 20261202-r1: Reply with the word READY.` and displayed a processing status directing the user to LocalGPT. No completed reply and no matching approval were observed in the checked LocalGPT UI. Alternate-provider and exported-response cases remain open. |
 | P08 | installed | Pending | Awaiting execution. |
 | LM04 | installed | Pending | Awaiting execution. |
-| W02 | installed | Fail | Used Picture Studio → LocalGPT AI → Recognize text on a synthetic 720 × 400 PNG. LocalGPT showed and accepted the matching one-use approval (short ID `3e06d861`). PublisherStudio displayed: LocalGPT returned no OCR data. Other cross-app specialist operations remain open. |
+| W02 | installed | Pending | Picture Studio OCR returned editable text on retry after five-host model discovery. The spreadsheet Council reached LocalGPT but did not return a workbook. Other specialist actions remain open. |
 | W03 | installed | Pending | Awaiting execution. |
 | W05 | installed | Pending | Awaiting execution. |
 
@@ -46,7 +46,10 @@
 | --- | --- | --- | --- |
 | P09 native round trip and interactive file playback | Installed | Pass | Reopened the four-page native revision. The independent file-origin HTML navigated through all four pages and Edge played the trimmed WAV. |
 | P09 website and structured ZIP downloads | Installed | Pass | Both installed export commands completed. The standalone-site HTML is 15,029,429 bytes. The ZIP is 3,138,069 bytes and reported 80 assets. Offline and ZIP content validation remain open. |
-| P05 invalid audio validation | Installed | Fail | An intentionally empty WAV accepted by the file picker became a zero-duration timeline item without an actionable validation error. |
+| P05 invalid audio validation | Installed | Fail | A WAV with zero audio packets became a zero-duration timeline item without an actionable validation error. |
+| W02 initial OCR | Installed | Fail | Picture Studio → LocalGPT AI → Recognize text sent the 720 × 400 synthetic sign to LocalGPT. The exact one-use approval (short ID `3e06d861`) was consumed. PublisherStudio reported that LocalGPT returned no OCR data. |
+| W02 editable OCR retest | Installed | Pass | The matching exact one-use approval (short ID `c2b10743`) was consumed. Picture Studio reported `deepseek-ocr:3b` and returned `## OBSERVATORY OPENS 06:12` and `QA 20261202 · 12 samples`. Insert OCR text layer created a selectable layer with editable content. Apply layered inserted the image into the publication and the editor saved a new native revision. The response combined the first two sign lines and added the Markdown heading marker. |
+| W02 spreadsheet Council delivery | Installed | Fail | PublisherStudio submitted `305daf62-15f2-4bda-97dc-7f24528b2a1b` with a synthetic SUM/AVERAGE workbook request. LocalGPT history `ac94040c2f0c487d953bbe4f56f61e40` showed the matching fixture, one selected route (`deepseek-ocr:3b` on RX 7900 XTX), and no substantive consensus. Four recorded prompt sizes were 18,467, 12,001, 12,007 and 11,999 tokens against the provider-reported 8,192-token limit. The spreadsheet editor kept showing submitted, with no workbook or actionable error. |
 
 The companion LocalGPT report records a five-host benchmark and successful three-stage Council. That evidence comes from the M1 Max installation in Edge. The host roster's RX 7900 XTX endpoint is `192.168.178.68:11434`.
 
@@ -57,7 +60,7 @@ W01 input was the two-line synthetic fixture `The observatory opens at sunrise. 
 - Process executable `/Applications/PublisherStudio.app/Contents/Resources/app/PublisherStudio.Web` confirmed by `lsof` on the Edge port. Source base `667843b7f117e058349e1167ec3f7a5cc897218b`, installed evidence checkpoint `dd9d52cc6c5969c7083bbdbc5cc073bfb0919e4a`.
 - Build, cleanup and layout receipts are under `/private/tmp/qa-evidence-20261202-r1/publisherstudio`.
 - Debug handbook `PublisherStudio-5.1.3.pdf`, 63,218,926 bytes, SHA-256 `944876f2f48cf2ff36f90e26ea176241328f5a47e7380ee9dd8d5f3be477a192`. The handbook had 2,814 pages and no tagged PDF tree or outline reported by inspection.
-- The synthetic native download `Field Station Briefing · 20261202-r1 · m1max.pubstudio (3).json` is 490,316 bytes. The separately opened HTML download `Field Station Briefing · 20261202-r1 · m1max (1).html` is 15,068,389 bytes. Both are in Edge Downloads. macOS denied shell read access for hashing those two files.
+- The synthetic native download `Field Station Briefing · 20261202-r1 · m1max.pubstudio (3).json` is 490,316 bytes. The separately opened HTML download `Field Station Briefing · 20261202-r1 · m1max (1).html` is 15,068,389 bytes. The OCR revision `Field Station Briefing · 20261202-r1 · m1max.pubstudio (4).json` is 549,316 bytes. The downloads are in Edge Downloads. macOS denied shell read access for hashing the earlier export files.
 - Import fixture `readings.txt`, SHA-256 `f2e6c17238f6dd94ff85f56d0d6b26ef0c3caebc1a251b2fc1a540bd9f5ebcf4`. Image fixture `observatory-sign.png`, SHA-256 `3f00ff3d39143c90adb6bdf86ba2f1ca51663c0bc2f2929e1bb241fa81c5ccea`. WAV fixture `field-tone.wav`, SHA-256 `73fffcb369fa591f9ca245812a85ed9c47681a88820f94f7e70f51bdfbb72011`.
 
 ## Native packaging artifacts
@@ -72,6 +75,6 @@ These artifacts are local QA outputs. The build validated the PKG and DMG. Notar
 
 ## Status summary
 
-4 Pass, 4 Fail, 1 Blocked, 16 Pending, 0 Not applicable case/mode rows.
+5 Pass, 5 Fail, 1 Blocked, 17 Pending, 0 Not applicable case/mode rows.
 
-Open or failed cases: B05, B06, P01, P02, P09, W01, W04, B03, B04, B07, P03, P04, P05, P06, P07, P08, LM04, W02, W03, W05, P05 invalid audio validation.
+Open or failed cases: B05, B06, P01, P02, P09, W01, W04, B03, B04, B07, P03, P04, P05, P06, P07, P08, LM04, W02, W03, W05, P05 invalid audio validation, W02 initial OCR, W02 spreadsheet Council delivery.

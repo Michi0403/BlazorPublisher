@@ -6197,7 +6197,7 @@ function websitePresentationRuntime() { try {
             (innerWidth - 32) / frameWidth,
             (innerHeight - controlsHeight - 24) / frameHeight,
             1.75);
-        stage.style.transform = `scale(${Math.max(.05, scale)})`;
+        stage.style.transform = `translate(-50%, -50%) scale(${Math.max(.05, scale)})`;
      } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:fitPages@5435', __javascriptError); throw __javascriptError; }};
     const updateControls = () => { try {
         if (!counter) return;
@@ -8467,8 +8467,8 @@ body{margin:0;font-family:Segoe UI,system-ui,sans-serif;user-select:text}
 :root{color-scheme:dark}
 html,body{width:100%;height:100%;overflow:hidden!important;background:#20242b!important}
 body{margin:0;font-family:Segoe UI,system-ui,sans-serif;user-select:text}
-.website-publication{position:fixed;inset:0;display:grid!important;place-items:center;overflow:hidden;visibility:visible!important;pointer-events:auto!important}
-.ps-stage{position:relative;overflow:hidden;background:#090d14;transform-origin:center center;box-shadow:0 10px 48px #000a}
+.website-publication{position:fixed;inset:0;display:block!important;overflow:hidden;visibility:visible!important;pointer-events:auto!important}
+.ps-stage{position:absolute;left:50%;top:50%;overflow:hidden;background:#090d14;transform-origin:center center;box-shadow:0 10px 48px #000a}
 .ps-slide{position:absolute;inset:0;display:block;overflow:hidden;transform-origin:center;will-change:transform,opacity,clip-path}
 .ps-slide[hidden]{display:none!important}
 .website-publication .print-page{position:absolute;left:50%;top:50%;overflow:hidden;margin:0;box-shadow:none;background-color:#fff;transform-origin:center;will-change:transform}
@@ -8486,7 +8486,7 @@ body{margin:0;font-family:Segoe UI,system-ui,sans-serif;user-select:text}
 .ps-controls{position:fixed;z-index:1000;left:50%;bottom:14px;display:flex;align-items:center;gap:7px;min-height:38px;padding:6px 9px;border:1px solid #ffffff38;border-radius:999px;background:#111827dd;box-shadow:0 6px 24px #0009;transform:translateX(-50%);backdrop-filter:blur(10px)}
 .ps-controls[hidden]{display:none!important}.ps-controls button{display:grid;place-items:center;width:31px;height:31px;padding:0;border:1px solid #ffffff38;border-radius:50%;color:#fff;background:#ffffff12;font:600 18px/1 Segoe UI,system-ui,sans-serif;cursor:pointer}.ps-controls button:hover{background:#ffffff2c}.ps-controls button:disabled{opacity:.35;cursor:default}.ps-controls span{min-width:58px;color:#e5e7eb;text-align:center;font-size:12px}
 @media (prefers-reduced-motion:reduce){.ps-slide,.website-publication [data-publication-element]{animation-duration:.001ms!important;animation-delay:0ms!important}}
-@media print{html,body{width:auto;height:auto;overflow:visible!important;background:#fff!important}.website-publication{position:static;display:block!important;overflow:visible}.ps-stage{position:static;width:auto!important;height:auto!important;overflow:visible;transform:none!important;box-shadow:none}.ps-slide,.ps-slide[hidden]{position:relative;display:block!important;inset:auto;overflow:hidden;break-after:page}.website-publication .print-page{position:relative;left:auto;top:auto;margin:0 auto;box-shadow:none;transform:none!important}.ps-controls{display:none!important}}
+@media print{html,body{width:auto;height:auto;overflow:visible!important;background:#fff!important}.website-publication{position:static;display:block!important;overflow:visible}.ps-stage{position:static;left:auto;top:auto;width:auto!important;height:auto!important;overflow:visible;transform:none!important;box-shadow:none}.ps-slide,.ps-slide[hidden]{position:relative;display:block!important;inset:auto;overflow:hidden;break-after:page}.website-publication .print-page{position:relative;left:auto;top:auto;margin:0 auto;box-shadow:none;transform:none!important}.ps-controls{display:none!important}}
 `;
     const exportCulture = String(source.dataset.publicationCulture || document.documentElement.lang || 'en-US');
     return `<!doctype html>

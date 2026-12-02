@@ -19,26 +19,34 @@
 | Case | Mode | Status | UI steps and observed result |
 | --- | --- | --- | --- |
 | B05 | installed | Pending | Already-running web editor rendered the ribbon, starter page, rulers and properties pane in Edge. Bundle version agrees. Native install, update and timed startup remain open. |
-| B06 | installed | Pending | Help showed HTML and PDF ready. Opened the shipped HTML documentation (5.1.2 displayed) and the PDF viewer from Help. Fresh builds and layout gates remain open. |
-| P01 | installed | Pending | Created and named a synthetic publication from File → New publication. The existing recovered-work banner was left alone. Native save completed. Full round trip and import tests remain open. |
+| B06 | source + installed | Pending | Opened installed 5.1.2 HTML and PDF through Help. Source 5.1.3 Debug generated 809 source pages and a 2,814-page PDF. The Mermaid gate passed six desktop and narrow layouts. PDF p. 21 showed legible multiline labels inside boxes. The raw Mermaid negative fixture was rejected. Edge used batches of 75; dry memory thresholds are in the local evidence. Further PDF samples and cross-host coverage remain open. |
+| P01 | installed | Pending | Created and named the synthetic publication through File → New publication. The existing recovered-work banner was left alone. Saved and reopened the native one-page fixture through the file picker. Set custom page dimensions to 320 × 180 mm and observed four pages at those dimensions. Remaining authoring and recovery fixtures are open. |
 | P02 | installed | Pending | Opened DevExpress RichEdit, entered and selected the multiline fixture, used Story Editor → LocalGPT AI → Edit selection → Translate, and replaced the selection with the returned German proposal. The canvas showed the result. See the placeholder failure in W01. |
-| P09 | installed | Pending | Created Field Station Briefing · 20261202-r1 · m1max and downloaded the native publication. Remaining pages, previews and exports are open. |
+| P09 | installed | Pending | Four-page 320 × 180 mm publication includes translated and original notes, image, an embedded readings sheet and AI Chat panel, and trimmed WAV. Saved native revision and opened interactive HTML at a `file:` URL. Keyboard navigation reached 4/4; text, sign, imported sheet, chat composer and audio controls were visible. Edge reported the audio playing. The required drawing, chart/form, animation/link, video/captions, offline isolation and remaining format matrix are open. |
 | W01 | installed | Fail | The German proposal came from `translategemma:27b` (Ollama) after the matching LocalGPT approval was consumed. The translation preserved meaning, number 12 and the line break, and changed `{name}` to `{Name}`. Replacing the selection and native save succeeded. |
 | W04 | installed | Pending | Organic Plugins initially showed ‘Trusted peer saved · transport disconnected’. Manual Connect to the running LocalGPT loopback origin returned ‘Transport opened’ and ‘Connected and linked LocalGPT’, and W01 completed. Restart and recovery cases remain open. |
-| B01 | source | Pending | Awaiting execution. |
-| B02 | source | Pending | Awaiting execution. |
-| B03 | source | Pending | Awaiting execution. |
-| B04 | source | Pending | Awaiting execution. |
-| B07 | source | Pending | Awaiting execution. |
-| P03 | installed | Pending | Awaiting execution. |
-| P04 | installed | Pending | Awaiting execution. |
-| P05 | installed | Pending | Awaiting execution. |
-| P06 | installed | Pending | Awaiting execution. |
-| P07 | installed | Pending | Awaiting execution. |
+| B01 | source | Pending | Cold and warm package restores in the isolated checkout took 38.02 s and 1.28 s and exited 0 with dependencies reachable. The regular sandbox request could not resolve NuGet and returned NU1301. Alternate path with spaces and Unicode remains open. |
+| B02 | source | Pass | Direct Debug and Release web project builds exited 0 in 3:21 and 3:04 with zero warnings and errors. The first regular-sandbox Debug build failed in npm asset provisioning because registry.npmjs.org could not resolve; network-enabled reruns used the normal build gates. |
+| B03 | source | Pending | `Build-LocalDevelopment.ps1` passed Debug (3:56) and Release (5:03), including the installer console. `Build-Release.ps1 -CompileOnly` exited 0 in 1:08. A native unsigned packaging probe started, with production signing and notarization still open. |
+| B04 | source | Pending | `Clean-Build.ps1 -WhatIf` predicted one removal. The held checkout lock rejected real cleanup. Removal succeeded after releasing the lock and repeated cleanup removed zero objects. Tracked, completed-release, feed and custom-release fixture paths survived. Interrupted process and post-clean rebuild remain open. |
+| B07 | source + installed | Pending | Installed version is 5.1.2, while the source baseline contains the 5.1.3 fixed-panel AI Chat change from `a77e9d15`. The `94a0fed3` Story Editor translation path was tested in W01. Full case mapping and installed-versus-Debug feature comparison remain open. |
+| P03 | installed | Fail | Created a DevExpress workbook through Insert → Objects → Create spreadsheet. Multi-cell keyboard and paste entry did not persist during this test. Imported tab-delimited text through the Sheet picker and verified `12`, `18`, `30` in separate cells. Applying converted it to embedded XLSX. The first AutoSum attempt raised Formula Validation Failed, and no SUM `60` or AVERAGE `20` was verified. |
+| P04 | installed | Pending | Imported the synthetic 720 × 400 transparent PNG, applied it as a layered picture, exercised the main editor crop zoom and observed its persisted image in independent HTML. Drawing, connector, undo/redo and image-format outputs remain open. |
+| P05 | installed | Pending | An empty WAV was accepted at zero duration. The valid four-second WAV imported; `Trim start` 1 and `Trim end` 3 produced a two-second timeline entry. Edge reported audio playing on slide 4 of the independent HTML and the native media slider advanced from the trim start. Converter, video, captions and streaming remain open. |
+| P06 | installed | Pending | Added an AI Chat component to a panel and entered Interact mode. Its composer and Send control were reachable in the 390 × 844 phone preset. Saved the panel and observed its chat composer on standalone slide 3. Long-text scrolling, plain Chat, responsive layout matrix and source 5.1.3 comparison remain open. |
+| P07 | installed | Pending | The connected AI Chat accepted `QA 20261202-r1: Reply with the word READY.` and displayed a processing status directing the user to LocalGPT. No completed reply and no matching approval were observed in the checked LocalGPT UI. Alternate-provider and exported-response cases remain open. |
 | P08 | installed | Pending | Awaiting execution. |
 | LM04 | installed | Pending | Awaiting execution. |
-| W02 | installed | Pending | Awaiting execution. |
+| W02 | installed | Fail | Used Picture Studio → LocalGPT AI → Recognize text on a synthetic 720 × 400 PNG. LocalGPT showed and accepted the matching one-use approval (short ID `3e06d861`). PublisherStudio displayed: LocalGPT returned no OCR data. Other cross-app specialist operations remain open. |
 | W03 | installed | Pending | Awaiting execution. |
 | W05 | installed | Pending | Awaiting execution. |
 
 W01 input was the two-line synthetic fixture `The observatory opens at sunrise. Bring a warm jacket.` followed by `Bring 12 sample cards for {name}.` The returned lines were `Das Observatorium öffnet bei Sonnenaufgang. Bringen Sie eine warme Jacke mit.` and `Bringen Sie 12 Musterkarten für {Name} mit.`
+
+## Local evidence
+
+- Process executable `/Applications/PublisherStudio.app/Contents/Resources/app/PublisherStudio.Web` confirmed by `lsof` on the Edge port. Source base `667843b7f117e058349e1167ec3f7a5cc897218b`, installed evidence checkpoint `dd9d52cc6c5969c7083bbdbc5cc073bfb0919e4a`.
+- Build, cleanup and layout receipts are under `/private/tmp/qa-evidence-20261202-r1/publisherstudio`.
+- Debug handbook `PublisherStudio-5.1.3.pdf`, 63,218,926 bytes, SHA-256 `944876f2f48cf2ff36f90e26ea176241328f5a47e7380ee9dd8d5f3be477a192`. The handbook had 2,814 pages and no tagged PDF tree or outline reported by inspection.
+- The synthetic native download `Field Station Briefing · 20261202-r1 · m1max.pubstudio (3).json` is 490,316 bytes. The separately opened HTML download `Field Station Briefing · 20261202-r1 · m1max (1).html` is 15,068,389 bytes. Both are in Edge Downloads. macOS denied shell read access for hashing those two files.
+- Import fixture `readings.txt`, SHA-256 `f2e6c17238f6dd94ff85f56d0d6b26ef0c3caebc1a251b2fc1a540bd9f5ebcf4`. Image fixture `observatory-sign.png`, SHA-256 `3f00ff3d39143c90adb6bdf86ba2f1ca51663c0bc2f2929e1bb241fa81c5ccea`. WAV fixture `field-tone.wav`, SHA-256 `73fffcb369fa591f9ca245812a85ed9c47681a88820f94f7e70f51bdfbb72011`.

@@ -1,4 +1,4 @@
-using PublisherStudio.BusinessObjects;
+using System.Buffers.Binary;
 // logging-policy: pure-helper
 namespace PublisherStudio.Services;
 
@@ -8,6 +8,51 @@ namespace PublisherStudio.Services;
 /// <param name="logger">Logger used to record diagnostics produced while the operation runs.</param>
 public sealed class PublicationMediaData(ILogger<PublicationMediaData> logger)
 {
+    /// <summary>Detects a RIFF WAVE file whose audio data chunks contain no samples.</summary>
+    /// <param name="bytes">The imported media file bytes.</param>
+    /// <returns>Whether the file declares empty audio data without an alternate wave list.</returns>
+    public bool IsWaveWithoutSamples(ReadOnlySpan<byte> bytes)
+    {
+        try
+        {
+            if (bytes.Length < 12 || !bytes[..4].SequenceEqual("RIFF"u8) || !bytes.Slice(8, 4).SequenceEqual("WAVE"u8))
+                return false;
+
+            var end = 8L + BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(4, 4));
+            if (end < 12 || end > bytes.Length)
+                return false;
+
+            var hasEmptyData = false;
+            var offset = 12L;
+            while (offset + 8 <= end)
+            {
+                var chunk = bytes.Slice((int)offset, 8);
+                var size = BinaryPrimitives.ReadUInt32LittleEndian(chunk[4..]);
+                var contentOffset = offset + 8;
+                offset = contentOffset + size + (size & 1);
+                if (offset > end)
+                    return false;
+
+                if (chunk[..4].SequenceEqual("LIST"u8) && size >= 4 &&
+                    bytes.Slice((int)contentOffset, 4).SequenceEqual("wavl"u8))
+                    return false;
+                if (!chunk[..4].SequenceEqual("data"u8))
+                    continue;
+                if (size != 0)
+                    return false;
+
+                hasEmptyData = true;
+            }
+
+            return hasEmptyData && offset == end;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Could not inspect the imported WAVE audio data.");
+            throw;
+        }
+    }
+
     /// <summary>
     /// Normalizes MIME type for <see cref="PublicationMediaData"/>, keeping the operation consistent with the state and invariants of the surrounding publication media data workflow.
     /// </summary>

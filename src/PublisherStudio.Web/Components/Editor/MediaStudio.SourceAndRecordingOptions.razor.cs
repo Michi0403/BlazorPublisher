@@ -673,6 +673,8 @@ public partial class MediaStudio
                 await stream.CopyToAsync(buffer).ConfigureAwait(true);
                 var bytes = buffer.ToArray();
                 if (bytes.Length == 0) throw new InvalidDataException("The selected media file is empty.");
+                if (MediaData.IsWaveWithoutSamples(bytes))
+                    throw new InvalidDataException("The selected WAV file contains no audio samples.");
 
                 var module = await EnsureMediaModuleAsync().ConfigureAwait(true);
                 inspectionAssetId = Guid.NewGuid();

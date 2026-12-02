@@ -8279,6 +8279,23 @@ function websiteAiChatEndpointMeta(path) { try {
     return '<meta name="publisherstudio-ai-chat-path" content="' + escapeHtml(endpointPath) + '">';
  } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:websiteAiChatEndpointMeta', error); throw error; }}
 
+async function inlineDevExtremeIconFonts(css, stylesheetUrl) {
+    const iconFontUrl = /url\(\s*["']?(icons\/[\w.-]+\.(woff2?|ttf))["']?\s*\)/gi;
+    const fonts = new Map();
+    for (const [, path, extension] of css.matchAll(iconFontUrl)) {
+        fonts.set(path, extension.toLowerCase());
+    }
+    const embeddedFonts = new Map(await Promise.all([...fonts].map(async ([path, extension]) => {
+        const response = await fetch(new URL(path, stylesheetUrl), { cache: 'no-store' });
+        if (!response.ok) {
+            throw new Error(`The DevExtreme export font ${path} is missing (${response.status}). Run Prepare-DevExpressAssets.cmd on the licensed build machine.`);
+        }
+        const font = new Blob([await response.arrayBuffer()], { type: `font/${extension}` });
+        return [path, await blobAsDataUrl(font)];
+    })));
+    return css.replace(iconFontUrl, (_, path) => `url("${embeddedFonts.get(path)}")`);
+}
+
 async function buildPublisherSingleHtml(mode, title, exportOptions = {}) { try {
     const aiChatMeta = websiteAiChatEndpointMeta(exportOptions.aiChatEndpointPath);
     const source = document.querySelector('.print-publication');
@@ -8296,8 +8313,9 @@ async function buildPublisherSingleHtml(mode, title, exportOptions = {}) { try {
         }
         return await response.text();
      } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:fetchExportAsset@7337', __javascriptError); throw __javascriptError; }};
+    const devExtremeStylesheetUrl = new URL('vendor/devextreme-dist/css/dx.light.css', document.baseURI);
     const [devExtremeCss, jquerySource, devExtremeSource, worldMapSource, europeMapSource, eurasiaMapSource, africaMapSource, usaMapSource, canadaMapSource, devExtremeLicenseSource, devExtremeLicenseMetadataSource, devExtremeAssetMetadataSource, devExtremePackageSource, liveDataSource, componentRuntimeSource, tooltipRuntimeSource] = await Promise.all([
-        fetchExportAsset('vendor/devextreme-dist/css/dx.light.css'),
+        fetchExportAsset(devExtremeStylesheetUrl),
         fetchExportAsset('vendor/jquery/jquery.min.js'),
         fetchExportAsset('vendor/devextreme-dist/js/dx.all.js'),
         fetchExportAsset('vendor/devextreme-dist/js/vectormap-data/world.js'),
@@ -8386,6 +8404,7 @@ async function buildPublisherSingleHtml(mode, title, exportOptions = {}) { try {
         verifyPreparedTextAsset('devextreme-dist/js/dx.all.js', devExtremeSource),
         verifyPreparedTextAsset('devextreme-dist/css/dx.light.css', devExtremeCss)
     ]);
+    const offlineDevExtremeCss = await inlineDevExtremeIconFonts(devExtremeCss, devExtremeStylesheetUrl);
     if (globalThis.crypto?.subtle && devExtremeLicenseMetadata?.sha256) {
         const licenseBytes = new TextEncoder().encode(String(devExtremeLicenseSource || ''));
         const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', licenseBytes));
@@ -8477,7 +8496,7 @@ body{margin:0;font-family:Segoe UI,system-ui,sans-serif;user-select:text}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title>
 ${aiChatMeta}
-<style>${devExtremeCss}
+<style>${offlineDevExtremeCss}
 ${css}
 ${modeCss}
 </style>
@@ -8525,7 +8544,7 @@ function structuredMimeExtension(mimeType) { try {
         'video/webm': 'webm', 'video/mp4': 'mp4', 'video/ogg': 'ogv', 'video/quicktime': 'mov',
         'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a',
         'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/flac': 'flac',
-        'font/woff2': 'woff2', 'font/woff': 'woff', 'application/json': 'json'
+        'font/woff2': 'woff2', 'font/woff': 'woff', 'font/ttf': 'ttf', 'application/json': 'json'
     })[mime] || 'bin';
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:structuredMimeExtension@7483', __javascriptError); throw __javascriptError; }}
 

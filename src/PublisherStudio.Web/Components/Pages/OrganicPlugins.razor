@@ -147,7 +147,7 @@
         <Template Context="formItemContext004">
         <div class="organic-card">
             <h2>LocalGPT connection</h2>
-            <p class="organic-note">Stored reciprocal 1-Wire trust and an active linked transport are separate states. @(_trustedPeerCount == 0 ? "No trusted peer records saved here." : Connection.State.IsLinked ? $"{_trustedPeerCount} saved trusted peer record(s); the live linked session is open." : $"{_trustedPeerCount} saved trusted peer record(s); a live session still needs to be opened.")</p>
+            <p class="organic-note">@(_trustedPeerCount == 0 ? "No current trusted peers. Check 1-Wire security and trust for saved pairings." : $"Current trusted peers: {_trustedPeerCount}.")</p>
             <label>LocalGPT application origins · HTTP and/or HTTPS, one per line
                 <DxMemo Rows="2" @bind-Text="_manualLocalGptUrls" NullText="http://127.0.0.1:5000 or https://your-localgpt-host:port" />
             </label>
@@ -619,7 +619,7 @@
     {
         (true, true, _) => "Connected and linked",
         (_, true, true) => "Live link approval pending",
-        (_, true, _) when !string.IsNullOrWhiteSpace(Connection.State.LastError) => "1-Wire link failed",
+        (_, _, _) when !string.IsNullOrWhiteSpace(Connection.State.LastError) => "1-Wire link failed",
         (_, true, _) => "Checking 1-Wire link",
         _ => _trustedPeerCount > 0 ? "Trusted peer saved · transport disconnected" : "Not connected"
     };
@@ -642,7 +642,7 @@
             RecurringScreenReader.Changed += OnServiceChanged;
             AiAssistDelivery.Changed += OnServiceChanged;
             _capabilities = await CapabilityCatalog.GetCapabilitiesAsync().ConfigureAwait(true);
-            _trustedPeerCount = (await RuntimeSecurity.GetTrustedPeersAsync().ConfigureAwait(true)).Count;
+            _trustedPeerCount = (await RuntimeSecurity.GetStatusAsync().ConfigureAwait(true)).TrustedPeerCount;
             Refresh();
             ApplyCurrentPublisherContext();
             ApplyAuthorizedProposals();
@@ -915,7 +915,7 @@
                     if (state.IsConnected)
                     {
                         _permission.PeerId = state.PeerId;
-                        Notifications.Information($"Transport opened to {state.DisplayName} through {origin}.", "LocalGPT connection", nameof(OrganicPlugins));
+                        Notifications.Information($"Checking the 1-Wire link to {state.DisplayName} through {origin}.", "LocalGPT connection", nameof(OrganicPlugins));
                         Refresh();
                         return;
                     }
@@ -951,7 +951,7 @@
                 if (state.IsConnected)
                 {
                     _permission.PeerId = peerId;
-                    Notifications.Information($"Transport opened to {state.DisplayName}.", "LocalGPT connection", nameof(OrganicPlugins));
+                    Notifications.Information($"Checking the 1-Wire link to {state.DisplayName}.", "LocalGPT connection", nameof(OrganicPlugins));
                 }
                 else Notifications.Error(state.LastError, "LocalGPT connection failed", nameof(OrganicPlugins));
             }

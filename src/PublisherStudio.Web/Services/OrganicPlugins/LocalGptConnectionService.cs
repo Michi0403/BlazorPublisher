@@ -50,6 +50,8 @@ public sealed class LocalGptConnectionService(
     ILogger<LocalGptConnectionService> logger) : ILocalGptConnectionService
 {
     private const string PairingRequiredMessage = "Open 1-Wire security and trust in PublisherStudio and choose Create identity. Exchange pairing tickets with LocalGPT, then reconnect.";
+    private const string RenewTrustMessage = "The saved 1-Wire trust has expired. Open 1-Wire security and trust, exchange fresh pairing tickets with LocalGPT, then reconnect.";
+    private Guid pendingCapabilityRequestId;
 
     /// <summary>
     /// Stores the synchronization primitive that protects concurrent access to lifecycle gate state owned by <see cref="LocalGptConnectionService"/>.
@@ -219,11 +221,25 @@ public sealed class LocalGptConnectionService(
             await DisconnectCoreAsync().ConfigureAwait(false);
             var peer = discovery.GetPeer(requestedPeerId) ?? throw new KeyNotFoundException("The selected LocalGPT discovery entry is no longer available.");
             var localSecurity = await security.GetPublicDescriptorAsync(cancellationToken).ConfigureAwait(false);
-            if (peer.Security?.HasRuntimeSecret == true && !localSecurity.HasRuntimeSecret)
+            var peerHasIdentity = peer.Security?.HasRuntimeSecret == true;
+            if (peerHasIdentity && !localSecurity.HasRuntimeSecret)
             {
                 State.LastError = PairingRequiredMessage;
                 Changed?.Invoke();
                 return State;
+            }
+
+            if (peerHasIdentity)
+            {
+                var now = DateTimeOffset.UtcNow;
+                var savedPeers = await security.GetTrustedPeersAsync(cancellationToken).ConfigureAwait(false);
+                if (savedPeers.Any(saved => string.Equals(saved.PeerId, requestedPeerId, StringComparison.OrdinalIgnoreCase) &&
+                    (saved.ValidUntilUtc <= now || saved.MfaVerifiedUntilUtc <= now)))
+                {
+                    State.LastError = RenewTrustMessage;
+                    Changed?.Invoke();
+                    return State;
+                }
             }
 
             capabilities.Changed += SignalCapabilitySynchronization;
@@ -252,7 +268,7 @@ public sealed class LocalGptConnectionService(
             State.ConnectedUtc = DateTimeOffset.UtcNow;
             State.LastError = string.Empty;
             discovery.SetConnected(requestedPeerId, true);
-            readLoop = ReadLoopAsync(connectedId, requestedPeerId, connectedReader, connectedWriter, isLoopback, localSecurity.HasRuntimeSecret, connectionCancellation.Token);
+            readLoop = ReadLoopAsync(connectedId, requestedPeerId, connectedReader, connectedWriter, isLoopback, localSecurity.HasRuntimeSecret, peerHasIdentity, connectionCancellation.Token);
             Changed?.Invoke();
 
             var localDirectory = await BuildLocalCapabilityDirectoryAsync(requestedPeerId, cancellationToken).ConfigureAwait(false);
@@ -495,9 +511,10 @@ public sealed class LocalGptConnectionService(
     /// <param name="connectedWriter">Connected writer value supplied to the LocalGPT connection operation and used when producing its result.</param>
     /// <param name="isLoopback">Value indicating whether is loopback should apply to this operation.</param>
     /// <param name="hasRuntimeIdentity">Whether PublisherStudio had a local runtime identity when it connected.</param>
+    /// <param name="peerHasIdentity">Whether LocalGPT advertised a runtime identity.</param>
     /// <param name="cancellationToken">Cancellation token that allows the caller to stop the asynchronous operation.</param>
     /// <returns>A task that completes when the operation has finished.</returns>
-    private async Task ReadLoopAsync(Guid connectedId, string connectedPeerId, StreamReader connectedReader, StreamWriter connectedWriter, bool isLoopback, bool hasRuntimeIdentity, CancellationToken cancellationToken)
+    private async Task ReadLoopAsync(Guid connectedId, string connectedPeerId, StreamReader connectedReader, StreamWriter connectedWriter, bool isLoopback, bool hasRuntimeIdentity, bool peerHasIdentity, CancellationToken cancellationToken)
     {
         try
         {
@@ -509,15 +526,18 @@ public sealed class LocalGptConnectionService(
                 try
                 {
                     envelope = codec.DeserializeAndValidate(line);
-                    if (!hasRuntimeIdentity && transportSecurityPolicy.IsProtected(envelope))
+                    var isProtected = transportSecurityPolicy.IsProtected(envelope);
+                    if (!hasRuntimeIdentity && isProtected)
                         throw new CryptographicException(PairingRequiredMessage);
                     await security.UnprotectIncomingAsync(envelope, cancellationToken).ConfigureAwait(false);
                     if (!string.Equals(envelope.SourcePeerId, connectedPeerId, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("The organic 1-Wire SourcePeerId does not match the peer identity owned by this connection.");
                     if (string.Equals(envelope.SourcePeerId, localPeerId, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("A remote connection cannot claim PublisherStudio's local peer identity.");
-                    if (!isLoopback && transportSecurityPolicy.RequiresProtectedTransport(envelope.MessageType) &&
-                        !transportSecurityPolicy.IsProtected(envelope))
+                    if (peerHasIdentity && envelope.MessageType == OrganicWireMessageType.CapabilityResponse &&
+                        envelope.CorrelationId == connectedId && !isProtected)
+                        throw new CryptographicException("LocalGPT did not secure its 1-Wire capability reply. Verify reciprocal trust in both applications and reconnect.");
+                    if (!isLoopback && transportSecurityPolicy.RequiresProtectedTransport(envelope.MessageType) && !isProtected)
                         throw new CryptographicException("A non-loopback organic 1-Wire connection requires MFA-verified message protection before application data can be received.");
                     if (!replayGuard.TryAccept(connectedPeerId, envelope.MessageId, envelope.CreatedUtc))
                         throw new InvalidDataException("This organic 1-Wire message id has already been processed or is outside the accepted replay window.");
@@ -606,18 +626,15 @@ public sealed class LocalGptConnectionService(
                 case OrganicWireMessageType.HelloAck when isCurrentHandshake:
                     State.IsLinkApprovalPending = false;
                     State.LinkApprovalRequestId = null;
-                    State.IsLinked = true;
-                    State.LastError = string.Empty;
-                    // Re-check the local directory now that both frontends approved the link. Any catalog or
-                    // permission change that happened while approval was pending must not require reconnecting.
-                    SignalCapabilitySynchronization();
-                    await SendEnvelopeCoreAsync(new OrganicWireEnvelope
+                    var capabilityRequest = new OrganicWireEnvelope
                     {
                         MessageType = OrganicWireMessageType.CapabilityRequest,
                         CorrelationId = envelope.CorrelationId,
                         SourcePeerId = localPeerId,
                         TargetPeerId = connectedPeerId
-                    }, connectedWriter, connectedPeerId, isLoopback, cancellationToken).ConfigureAwait(false);
+                    };
+                    pendingCapabilityRequestId = capabilityRequest.MessageId;
+                    await SendEnvelopeCoreAsync(capabilityRequest, connectedWriter, connectedPeerId, isLoopback, cancellationToken).ConfigureAwait(false);
                     goto case OrganicWireMessageType.CapabilityResponse;
                 case OrganicWireMessageType.CapabilityRequest:
                 {
@@ -686,6 +703,15 @@ public sealed class LocalGptConnectionService(
                         currentPeer.Hardware = State.RemoteHardware.ToList();
                         currentPeer.IsConnected = true;
                         discovery.Upsert(currentPeer);
+                    }
+                    if (isCurrentHandshake && envelope.MessageType == OrganicWireMessageType.CapabilityResponse &&
+                        pendingCapabilityRequestId != Guid.Empty && envelope.ReplyToMessageId == pendingCapabilityRequestId)
+                    {
+                        pendingCapabilityRequestId = Guid.Empty;
+                        State.IsLinked = true;
+                        State.LastError = string.Empty;
+                        // Publish catalog and permission changes made while link approval was pending.
+                        SignalCapabilitySynchronization();
                     }
                     Changed?.Invoke();
                     results.RecordEnvelope(envelope);
@@ -1052,6 +1078,7 @@ public sealed class LocalGptConnectionService(
         connectionCancellation?.Dispose();
         client = null; reader = null; writer = null; connectionCancellation = null; readLoop = null; capabilitySynchronizationLoop = null; peerId = string.Empty;
         lastAdvertisedCapabilityFingerprint = string.Empty;
+        pendingCapabilityRequestId = Guid.Empty;
         while (capabilitySynchronizationSignal.Wait(0)) { }
         runtimeState.Reset(oldConnectionId);
         State.IsConnected = false;

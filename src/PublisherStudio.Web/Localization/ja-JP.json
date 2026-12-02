@@ -1184,6 +1184,8 @@
   "Text.Exporting␠selected␠ranges…": "選択範囲をエクスポート中…",
   "Text.Export␠JSON␠Canvas": "エクスポート JSON キャンバス",
   "Text.Export␠Picture␠Studio␠object": "エクスポート画像スタジオオブジェクト",
+  "Text.Export␠all␠pages␠as␠JPEG": "すべてのページをJPEGとしてエクスポート",
+  "Text.Export␠all␠pages␠as␠PNG": "すべてのページをPNGとしてエクスポート",
   "Text.Export␠current␠page␠as␠JPEG": "エクスポート現在ページとして JPEG",
   "Text.Export␠current␠page␠as␠PNG": "エクスポート現在ページとして PNG",
   "Text.Export␠current␠page␠as␠SVG": "エクスポート現在ページとして SVG",

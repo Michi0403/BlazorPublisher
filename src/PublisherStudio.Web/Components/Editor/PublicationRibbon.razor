@@ -22,6 +22,8 @@
         <DxRibbonApplicationTabItem Text='@LT("Export current page as PNG")' IconCssClass="pub-icon pub-icon-image" Click="RequestExportPng" />
         <DxRibbonApplicationTabItem Text='@LT("Export current page as JPEG")' IconCssClass="pub-icon pub-icon-image" Click="RequestExportJpeg" />
         <DxRibbonApplicationTabItem Text='@LT("Export current page as SVG")' IconCssClass="pub-icon pub-icon-vector" Click="RequestExportSvg" />
+        <DxRibbonApplicationTabItem Text='@LT("Export all pages as PNG")' IconCssClass="pub-icon pub-icon-image" Click='@(() => OnExportRasterPages.InvokeAsync("png"))' />
+        <DxRibbonApplicationTabItem Text='@LT("Export all pages as JPEG")' IconCssClass="pub-icon pub-icon-image" Click='@(() => OnExportRasterPages.InvokeAsync("jpeg"))' />
         <DxRibbonApplicationTabItem Text='@LT("Render current page as PNG (video + effects)")' IconCssClass="pub-icon pub-icon-image" Click="RequestExportPng" />
         <DxRibbonApplicationTabItem Text='@LT("Render current page as JPEG (video + effects)")' IconCssClass="pub-icon pub-icon-image" Click="RequestExportJpeg" />
         <DxRibbonApplicationTabItem Text='@LT("Render current page as SVG (frozen media)")' IconCssClass="pub-icon pub-icon-vector" Click="RequestExportSvg" />
@@ -903,6 +905,7 @@
     /// </summary>
     /// <value>The on export jpeg value exposed by <see cref="PublicationRibbon"/>.</value>
     [Parameter] public EventCallback OnExportJpeg { get; set; }
+    [Parameter] public EventCallback<string> OnExportRasterPages { get; set; }
     /// <summary>
     /// Gets or sets the on export SVG value that forms part of the publication ribbon state consumed or produced by the surrounding workflow.
     /// </summary>

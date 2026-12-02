@@ -1184,6 +1184,8 @@
   "Text.Exporting␠selected␠ranges…": "Exporting selected ranges…",
   "Text.Export␠JSON␠Canvas": "Export JSON Canvas",
   "Text.Export␠Picture␠Studio␠object": "Export Picture Studio object",
+  "Text.Export␠all␠pages␠as␠JPEG": "Export all pages as JPEG",
+  "Text.Export␠all␠pages␠as␠PNG": "Export all pages as PNG",
   "Text.Export␠current␠page␠as␠JPEG": "Export current page as JPEG",
   "Text.Export␠current␠page␠as␠PNG": "Export current page as PNG",
   "Text.Export␠current␠page␠as␠SVG": "Export current page as SVG",

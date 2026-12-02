@@ -183,6 +183,7 @@
                        OnPrint="Print"
                        OnExportPng="ExportPng"
                        OnExportJpeg="ExportJpeg"
+                       OnExportRasterPages="ExportRasterPages"
                        OnExportSvg="ExportSvg"
                        OnExportSelectedPng="ExportSelectedPng"
                        OnExportSelectedSvg="ExportSelectedSvg"
@@ -2922,7 +2923,7 @@
     private async Task ExportPng() {
         try
         {
-            await ExportRasterPages("png").ConfigureAwait(true);
+            await ExportPage("png").ConfigureAwait(true);
         }
         catch (Exception __componentMethodException)
         {
@@ -2937,7 +2938,7 @@
     private async Task ExportJpeg() {
         try
         {
-            await ExportRasterPages("jpeg").ConfigureAwait(true);
+            await ExportPage("jpeg").ConfigureAwait(true);
         }
         catch (Exception __componentMethodException)
         {

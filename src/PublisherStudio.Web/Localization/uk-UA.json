@@ -1184,6 +1184,8 @@
   "Text.Exporting␠selected␠ranges…": "Експорт вибраних діапазонів…",
   "Text.Export␠JSON␠Canvas": "експортувати JSON полотно",
   "Text.Export␠Picture␠Studio␠object": "експортувати зображення студія об’єкт",
+  "Text.Export␠all␠pages␠as␠JPEG": "Експортувати всі сторінки у форматі JPEG",
+  "Text.Export␠all␠pages␠as␠PNG": "Експортувати всі сторінки у форматі PNG",
   "Text.Export␠current␠page␠as␠JPEG": "експортувати поточний сторінка як JPEG",
   "Text.Export␠current␠page␠as␠PNG": "експортувати поточний сторінка як PNG",
   "Text.Export␠current␠page␠as␠SVG": "експортувати поточний сторінка як SVG",

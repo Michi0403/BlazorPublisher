@@ -12,6 +12,7 @@
 @inject ISupervisedTaskRunner TaskRunner
 @inject PublicationFileService Files
 @inject IPublicationMarkupService StoryMarkup
+@inject PublisherStudio.Services.Configuration.IFileLocalizationService StoryLocalization
 
 @if (Visible && TextFrame is not null)
 {

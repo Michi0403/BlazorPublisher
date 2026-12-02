@@ -11,11 +11,7 @@ public partial class StoryEditor
     private const string TranslationCapabilityKey = "localgpt.text.translate";
     private const int MaximumTranslationLength = 4000;
     private readonly JsonSerializerOptions _translationJson = new(JsonSerializerDefaults.Web);
-    private readonly StoryTranslationLanguage[] StoryTranslationLanguages =
-        new[] { "ar", "de", "en", "es", "fr", "hi", "it", "ja", "ko", "nl", "pl", "pt", "ru", "sw", "tr", "uk", "zh-Hans", "zh-Hant" }
-            .Select(code => new StoryTranslationLanguage(code, CultureInfo.GetCultureInfo(code).NativeName))
-            .OrderBy(language => language.Name, StringComparer.CurrentCulture)
-            .ToArray();
+    private StoryTranslationLanguage[] StoryTranslationLanguages = [];
 
     private string _translationText = string.Empty;
     private string? _translationSource;
@@ -33,6 +29,14 @@ public partial class StoryEditor
 
         _aiStoryPanelVisible = true;
         _translationText = string.Empty;
+        StoryTranslationLanguages = StoryLocalization.GetAvailableCultures()
+            .Select(code => new StoryTranslationLanguage(code, CultureInfo.GetCultureInfo(code).NativeName))
+            .OrderBy(language => language.Name, StringComparer.CurrentCulture)
+            .ToArray();
+        if (!StoryTranslationLanguages.Any(language => language.Code == _translationSource))
+            _translationSource = null;
+        if (!StoryTranslationLanguages.Any(language => language.Code == _translationTarget))
+            _translationTarget = null;
         var story = TextFrame.Id;
         if (!HasSelectedStoryText)
         {

@@ -398,7 +398,8 @@ button { cursor: pointer; }
     .editor-workspace { display: none !important; }
     .print-publication { display: block !important; position: static !important; left: auto !important; top: auto !important; visibility: visible !important; pointer-events: auto; }
     .print-page { position: relative; overflow: hidden; margin: 0 auto; break-after: page; page-break-after: always; }
-    .print-page:last-child { break-after: auto; page-break-after: auto; }
+    .PrintPublication .print-page { page: var(--publisher-print-page); }
+    .PrintPublication .print-publication > :last-child .print-page { break-after: auto; page-break-after: auto; }
     .print-element { position: absolute; transform-origin: center; }
     .print-element .text-frame-content, .print-element .image-frame, .print-element .shape, .print-element .spreadsheet-frame { width: 100%; height: 100%; overflow: hidden; }
     .print-element img { display: block; width: 100%; height: 100%; max-width: none; transform-origin: center; }

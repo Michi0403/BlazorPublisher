@@ -8,6 +8,13 @@
 <DxFormLayout CssClass="razor-component-layout-owner PrintPublication">
     <DxFormLayoutItem ColSpanMd="12">
         <Template Context="formItemContext001">
+@* Match each printed sheet to the publication page dimensions, including mixed orientations. *@
+<style media="print">
+    @foreach (var page in Document.Pages)
+    {
+        @((MarkupString)$"@page publisher-{page.Id:N} {{ size: {Mm(page.WidthMm)} {Mm(page.HeightMm)}; }}")
+    }
+</style>
 <div class="print-publication" aria-hidden="true"
      data-publication-culture="@(string.IsNullOrWhiteSpace(Document.ProjectSettings.Culture) ? CultureInfo.CurrentUICulture.Name : Document.ProjectSettings.Culture)"
      data-playback-start="@Document.Playback.StartAutomatically.ToString().ToLowerInvariant()"
@@ -513,7 +520,7 @@
     private string PageStyle(PublicationPage p) {
         try
         {
-            return $"width:{Mm(p.WidthMm)};height:{Mm(p.HeightMm)};background:{p.Background};--publisher-print-fill:{p.Background}";
+            return $"width:{Mm(p.WidthMm)};height:{Mm(p.HeightMm)};background:{p.Background};--publisher-print-fill:{p.Background};--publisher-print-page:publisher-{p.Id:N}";
         }
         catch (Exception __componentMethodException)
         {

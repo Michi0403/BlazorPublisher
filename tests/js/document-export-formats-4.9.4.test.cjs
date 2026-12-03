@@ -87,6 +87,8 @@ test('Standalone HTML lets DivStudio reveal views that were hidden in the editor
         getAttribute(name) { return this.attributes[name]; }
         hasAttribute(name) { return Object.hasOwn(this.attributes, name); }
         setAttribute(name, value) { this.attributes[name] = value; }
+        closest() { return null; }
+        matches() { return false; }
     }
 
     const browser = web('wwwroot/js/publisherInterop.js');
@@ -94,6 +96,7 @@ test('Standalone HTML lets DivStudio reveal views that were hidden in the editor
     const copyComputedStyles = vm.runInNewContext(`${snapshot}\ncopyComputedStyles`, {
         Element,
         getComputedStyle: () => ({ getPropertyValue: name => ({ display: 'none', color: 'red' })[name] ?? '' }),
+        publisherStudioDiagnostics: { report() {} },
         normalizeCssColorFunctions: value => value
     });
     const source = new Element({}, [new Element({ 'data-panel-view': 'details' }), new Element()]);

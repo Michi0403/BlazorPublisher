@@ -53,7 +53,7 @@ Assert-StartupContract $nativePath $native 'is_packaged_process() {' 'endpoint_r
     'is_packaged_process "$owner_pid" || continue'
 ) @()
 
-Assert-StartupContract $nativePath $native '"$BIN" >>"$LOG_FILE" 2>&1 &' 'function Remove-NonTargetMacRuntimeAssets' @(
+Assert-StartupContract $nativePath $native 'pid=$!' 'function Remove-NonTargetMacRuntimeAssets' @(
     'read_endpoint "$pid"'
 ) @('FALLBACK_URL', 'endpoint_responds "http://')
 

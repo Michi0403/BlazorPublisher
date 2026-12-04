@@ -27,15 +27,25 @@ if ($parseOptions -lt 0 -or $callHandoff -le $parseOptions -or
 }
 
 $nativeLauncher = Get-Content -LiteralPath (Join-Path $root 'build/NativeReleasePackaging.ps1') -Raw
+if (-not $nativeLauncher.Contains('if ($isMacHost) { New-MacApplicationLauncher $bundleLauncher $launchArchitecture }')) {
+    Fail 'Native macOS packages must use the app-owned console launcher.'
+}
+$macApplication = Get-Content -LiteralPath (Join-Path $root 'build/assets/MacApplicationLauncher.m') -Raw
 foreach ($required in @(
+    '[self openConsole:product]',
+    'makeKeyAndOrderFront:nil',
+    'environment[@"MAC_APP_CONSOLE"] = @"1"',
+    '[self.serverLauncher terminate]'
+)) {
+    if (-not $macApplication.Contains($required)) { Fail "The native macOS app launcher is missing its visible console or quit handling: $required" }
+}
+foreach ($required in @(
+    '[ "${MAC_APP_CONSOLE:-0}" != "1" ] || return 0',
     '/usr/bin/open -a Terminal "$helper"',
     'if open_startup_terminal; then',
     'exec /usr/bin/tail -n 120 -f'
 )) {
-    if (-not $nativeLauncher.Contains($required)) { Fail "The macOS launcher is missing the visible startup console: $required" }
-}
-if ($nativeLauncher.Contains('PUBLISHERSTUDIO_SHOW_CONSOLE')) {
-    Fail 'The macOS launcher must always open Terminal.'
+    if (-not $nativeLauncher.Contains($required)) { Fail "The macOS shell launcher is missing the console handoff or fallback: $required" }
 }
 
 foreach ($required in @(

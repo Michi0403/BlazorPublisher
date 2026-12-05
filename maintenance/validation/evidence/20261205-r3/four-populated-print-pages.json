@@ -1,0 +1,51 @@
+{
+  "output": "four-populated-print-pages.pdf",
+  "sha256": "4d60408324561a4a9715f0aa523491e517e061ed450e0aca74423b590c2ce5d9",
+  "pageCount": 4,
+  "pages": [
+    {
+      "page": 1,
+      "heading": "Field Station Briefing",
+      "mediaBoxPoints": [
+        841.92,
+        594.96
+      ],
+      "rotation": 0,
+      "exactText": true,
+      "cropMatchesMediaBox": true
+    },
+    {
+      "page": 2,
+      "heading": "Weather Observations",
+      "mediaBoxPoints": [
+        841.92,
+        594.96
+      ],
+      "rotation": 0,
+      "exactText": true,
+      "cropMatchesMediaBox": true
+    },
+    {
+      "page": 3,
+      "heading": "Equipment Checklist",
+      "mediaBoxPoints": [
+        841.92,
+        594.96
+      ],
+      "rotation": 0,
+      "exactText": true,
+      "cropMatchesMediaBox": true
+    },
+    {
+      "page": 4,
+      "heading": "Handover Notes",
+      "mediaBoxPoints": [
+        841.92,
+        594.96
+      ],
+      "rotation": 0,
+      "exactText": true,
+      "cropMatchesMediaBox": true
+    }
+  ]
+}

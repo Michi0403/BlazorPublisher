@@ -1,0 +1,272 @@
+{
+  "id": "346c3486-d839-4399-97a3-613aaade4a54",
+  "name": "Field Station Briefing - four populated pages",
+  "formatVersion": "1.58",
+  "modifiedUtc": "2026-12-05T10:55:54.2602511+01:00",
+  "zoom": 0.8,
+  "view": {
+    "rulerUnit": "Millimeter",
+    "rulersVisible": true,
+    "gridVisible": true,
+    "guidesVisible": true,
+    "snapToGrid": false,
+    "snapToGuides": true,
+    "snapToPage": true,
+    "snapToObjects": true,
+    "snapInObjects": true,
+    "panelLibraryVisible": false,
+    "gridSpacingMm": 2.5,
+    "exportDpi": 150,
+    "rasterJpegQuality": 0.92,
+    "compressPageArchives": true,
+    "canvasZoomMode": "CssLayout"
+  },
+  "pages": [
+    {
+      "id": "f9de2309-4c3b-4183-bea8-6b1137140001",
+      "name": "Overview",
+      "widthMm": 297,
+      "heightMm": 210,
+      "background": "#ffffff",
+      "elements": [
+        {
+          "$type": "text",
+          "kind": "Text",
+          "previewHtml": "<h1 style=\"margin:0;font:700 29pt Segoe UI;color:#17365d\">Field Station Briefing</h1><p style=\"margin:14pt 0 0;font:15pt Segoe UI;color:#334155\">Observatory operations and recorded readings.</p><p style=\"margin:36pt 0 0;font:10pt Segoe UI;color:#475569\">Field Station | Page 1 of 4</p>",
+          "documentContent": "",
+          "storyFormat": "OpenXml",
+          "documentBackground": "transparent",
+          "paddingMm": 2,
+          "background": "transparent",
+          "borderColor": "transparent",
+          "borderWidth": 0,
+          "contentFit": "Clip",
+          "contentOffsetX": 0,
+          "contentOffsetY": 0,
+          "contentScale": 1,
+          "id": "8ade2309-4c3b-4183-bea8-6b1137140001",
+          "name": "Field Station Briefing",
+          "x": 20,
+          "y": 24,
+          "width": 250,
+          "height": 100,
+          "rotation": 0,
+          "zIndex": 2,
+          "visible": true,
+          "locked": false,
+          "hiddenAtPresentationStart": false,
+          "animations": [],
+          "interaction": {
+            "action": "None",
+            "url": "",
+            "openInNewWindow": true
+          },
+          "behaviors": [],
+          "connectorPorts": []
+        }
+      ],
+      "guides": [],
+      "transition": {
+        "kind": "Fade",
+        "direction": "Left",
+        "easing": "EaseInOut",
+        "durationSeconds": 0.55,
+        "advanceOnClick": true,
+        "autoAdvance": false,
+        "autoAdvanceSeconds": 5
+      },
+      "timelineDurationSeconds": 10,
+      "effectLayers": []
+    },
+    {
+      "id": "f9de2309-4c3b-4183-bea8-6b1137140002",
+      "name": "Recorded readings",
+      "widthMm": 297,
+      "heightMm": 210,
+      "background": "#ffffff",
+      "elements": [
+        {
+          "$type": "text",
+          "kind": "Text",
+          "previewHtml": "<h1 style=\"margin:0;font:700 29pt Segoe UI;color:#17365d\">Weather Observations</h1><p style=\"margin:14pt 0 0;font:15pt Segoe UI;color:#334155\">Wind 12, temperature 18, pressure 30.</p><p style=\"margin:36pt 0 0;font:10pt Segoe UI;color:#475569\">Field Station | Page 2 of 4</p>",
+          "documentContent": "",
+          "storyFormat": "OpenXml",
+          "documentBackground": "transparent",
+          "paddingMm": 2,
+          "background": "transparent",
+          "borderColor": "transparent",
+          "borderWidth": 0,
+          "contentFit": "Clip",
+          "contentOffsetX": 0,
+          "contentOffsetY": 0,
+          "contentScale": 1,
+          "id": "8ade2309-4c3b-4183-bea8-6b1137140002",
+          "name": "Weather Observations",
+          "x": 20,
+          "y": 24,
+          "width": 250,
+          "height": 100,
+          "rotation": 0,
+          "zIndex": 2,
+          "visible": true,
+          "locked": false,
+          "hiddenAtPresentationStart": false,
+          "animations": [],
+          "interaction": {
+            "action": "None",
+            "url": "",
+            "openInNewWindow": true
+          },
+          "behaviors": [],
+          "connectorPorts": []
+        }
+      ],
+      "guides": [],
+      "transition": {
+        "kind": "Fade",
+        "direction": "Left",
+        "easing": "EaseInOut",
+        "durationSeconds": 0.55,
+        "advanceOnClick": true,
+        "autoAdvance": false,
+        "autoAdvanceSeconds": 5
+      },
+      "timelineDurationSeconds": 10,
+      "effectLayers": []
+    },
+    {
+      "id": "f9de2309-4c3b-4183-bea8-6b1137140003",
+      "name": "Equipment",
+      "widthMm": 297,
+      "heightMm": 210,
+      "background": "#ffffff",
+      "elements": [
+        {
+          "$type": "text",
+          "kind": "Text",
+          "previewHtml": "<h1 style=\"margin:0;font:700 29pt Segoe UI;color:#17365d\">Equipment Checklist</h1><p style=\"margin:14pt 0 0;font:15pt Segoe UI;color:#334155\">Warm jacket, radio, and 12 survey maps.</p><p style=\"margin:36pt 0 0;font:10pt Segoe UI;color:#475569\">Field Station | Page 3 of 4</p>",
+          "documentContent": "",
+          "storyFormat": "OpenXml",
+          "documentBackground": "transparent",
+          "paddingMm": 2,
+          "background": "transparent",
+          "borderColor": "transparent",
+          "borderWidth": 0,
+          "contentFit": "Clip",
+          "contentOffsetX": 0,
+          "contentOffsetY": 0,
+          "contentScale": 1,
+          "id": "8ade2309-4c3b-4183-bea8-6b1137140003",
+          "name": "Equipment Checklist",
+          "x": 20,
+          "y": 24,
+          "width": 250,
+          "height": 100,
+          "rotation": 0,
+          "zIndex": 2,
+          "visible": true,
+          "locked": false,
+          "hiddenAtPresentationStart": false,
+          "animations": [],
+          "interaction": {
+            "action": "None",
+            "url": "",
+            "openInNewWindow": true
+          },
+          "behaviors": [],
+          "connectorPorts": []
+        }
+      ],
+      "guides": [],
+      "transition": {
+        "kind": "Fade",
+        "direction": "Left",
+        "easing": "EaseInOut",
+        "durationSeconds": 0.55,
+        "advanceOnClick": true,
+        "autoAdvance": false,
+        "autoAdvanceSeconds": 5
+      },
+      "timelineDurationSeconds": 10,
+      "effectLayers": []
+    },
+    {
+      "id": "f9de2309-4c3b-4183-bea8-6b1137140004",
+      "name": "Handover",
+      "widthMm": 297,
+      "heightMm": 210,
+      "background": "#ffffff",
+      "elements": [
+        {
+          "$type": "text",
+          "kind": "Text",
+          "previewHtml": "<h1 style=\"margin:0;font:700 29pt Segoe UI;color:#17365d\">Handover Notes</h1><p style=\"margin:14pt 0 0;font:15pt Segoe UI;color:#334155\">Confirm readings and leave a copy for the next team.</p><p style=\"margin:36pt 0 0;font:10pt Segoe UI;color:#475569\">Field Station | Page 4 of 4</p>",
+          "documentContent": "",
+          "storyFormat": "OpenXml",
+          "documentBackground": "transparent",
+          "paddingMm": 2,
+          "background": "transparent",
+          "borderColor": "transparent",
+          "borderWidth": 0,
+          "contentFit": "Clip",
+          "contentOffsetX": 0,
+          "contentOffsetY": 0,
+          "contentScale": 1,
+          "id": "8ade2309-4c3b-4183-bea8-6b1137140004",
+          "name": "Handover Notes",
+          "x": 20,
+          "y": 24,
+          "width": 250,
+          "height": 100,
+          "rotation": 0,
+          "zIndex": 2,
+          "visible": true,
+          "locked": false,
+          "hiddenAtPresentationStart": false,
+          "animations": [],
+          "interaction": {
+            "action": "None",
+            "url": "",
+            "openInNewWindow": true
+          },
+          "behaviors": [],
+          "connectorPorts": []
+        }
+      ],
+      "guides": [],
+      "transition": {
+        "kind": "Fade",
+        "direction": "Left",
+        "easing": "EaseInOut",
+        "durationSeconds": 0.55,
+        "advanceOnClick": true,
+        "autoAdvance": false,
+        "autoAdvanceSeconds": 5
+      },
+      "timelineDurationSeconds": 10,
+      "effectLayers": []
+    }
+  ],
+  "dataObjects": [],
+  "componentTemplates": [],
+  "playback": {
+    "loopPresentation": false,
+    "startAutomatically": true,
+    "showControls": true
+  },
+  "projectSettings": {
+    "culture": "",
+    "paths": {
+      "images": "",
+      "video": "",
+      "audio": "",
+      "documents": "",
+      "exports": "",
+      "openScad": "",
+      "projects": ""
+    },
+    "defaultRenderFormat": "png",
+    "defaultRenderDpi": 150,
+    "preferRenderedStillExports": true
+  }
+}

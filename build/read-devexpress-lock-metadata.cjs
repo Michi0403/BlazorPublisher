@@ -27,6 +27,7 @@ function readPackage(name) {
 }
 
 process.stdout.write(JSON.stringify({
+  runtime: readPackage("devextreme"),
   devExtreme: readPackage("devextreme-dist"),
   spreadsheet: readPackage("devexpress-aspnetcore-spreadsheet")
 }));

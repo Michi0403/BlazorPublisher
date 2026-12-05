@@ -8,7 +8,6 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $webDirectory = Join-Path $root "src\PublisherStudio.Web"
 $prepareModule = Join-Path $webDirectory "tools\prepare-devexpress-assets.mjs"
-$licenseResolverModule = Join-Path $webDirectory "tools\resolve-devextreme-package-root.mjs"
 $packageJsonPath = Join-Path $webDirectory "package.json"
 $vendorDirectory = Join-Path $webDirectory "wwwroot\vendor"
 $runtimeLicensePath = Join-Path $vendorDirectory "devextreme-license.js"
@@ -149,6 +148,7 @@ if (-not (Test-Path -LiteralPath $packageJsonPath -PathType Leaf)) {
     throw "PublisherStudio package.json was not found: $packageJsonPath"
 }
 $packageJson = Get-Content -LiteralPath $packageJsonPath -Raw | ConvertFrom-Json
+$runtimeVersion = [string]$packageJson.dependencies.devextreme
 $devExtremeVersion = [string]$packageJson.dependencies.'devextreme-dist'
 $spreadsheetVersion = [string]$packageJson.dependencies.'devexpress-aspnetcore-spreadsheet'
 if ([string]::IsNullOrWhiteSpace($devExtremeVersion)) {
@@ -157,8 +157,8 @@ if ([string]::IsNullOrWhiteSpace($devExtremeVersion)) {
 if ([string]::IsNullOrWhiteSpace($spreadsheetVersion)) {
     throw "package.json does not define dependencies.devexpress-aspnetcore-spreadsheet."
 }
-if ($devExtremeVersion -ne $expectedDevExpressVersion -or $spreadsheetVersion -ne $expectedDevExpressVersion) {
-    throw "PublisherStudio dependency versions are inconsistent. DevExpressVersion is $expectedDevExpressVersion, devextreme-dist is $devExtremeVersion, and devexpress-aspnetcore-spreadsheet is $spreadsheetVersion. Align all three before provisioning."
+if ($runtimeVersion -ne $expectedDevExpressVersion -or $devExtremeVersion -ne $expectedDevExpressVersion -or $spreadsheetVersion -ne $expectedDevExpressVersion) {
+    throw "PublisherStudio dependency versions are inconsistent. DevExpressVersion is $expectedDevExpressVersion, devextreme is $runtimeVersion, devextreme-dist is $devExtremeVersion, and devexpress-aspnetcore-spreadsheet is $spreadsheetVersion. Align these versions before provisioning."
 }
 
 if ($EnsureCurrent -and (Test-PreparedDevExpressAssetsCurrent -Version $expectedDevExpressVersion)) {
@@ -267,38 +267,32 @@ $node = [string]$nodeInfo.Path
 $nodeDirectory = Split-Path -Parent $node
 $runningOnWindows = [bool](Get-PublisherStudioNodeHostDescriptor).RunningOnWindows
 $npmAdjacentName = if ($runningOnWindows) { 'npm.cmd' } else { 'npm' }
-$npxAdjacentName = if ($runningOnWindows) { 'npx.cmd' } else { 'npx' }
 
 $npmCandidates = @((Join-Path $nodeDirectory $npmAdjacentName))
-$npxCandidates = @((Join-Path $nodeDirectory $npxAdjacentName))
 if ($runningOnWindows) {
     if ($env:NVM_SYMLINK) {
         $npmCandidates += Join-Path $env:NVM_SYMLINK 'npm.cmd'
-        $npxCandidates += Join-Path $env:NVM_SYMLINK 'npx.cmd'
     }
     if ($env:APPDATA) {
         $npmCandidates += Join-Path $env:APPDATA ([IO.Path]::Combine('npm', 'npm.cmd'))
-        $npxCandidates += Join-Path $env:APPDATA ([IO.Path]::Combine('npm', 'npx.cmd'))
     }
 }
 else {
     $npmCandidates += @('/opt/homebrew/bin/npm', '/usr/local/bin/npm', '/usr/bin/npm')
-    $npxCandidates += @('/opt/homebrew/bin/npx', '/usr/local/bin/npx', '/usr/bin/npx')
 }
 
 $npm = Resolve-Executable -CommandNames @('npm', 'npm.cmd') -CandidatePaths $npmCandidates
-$npx = Resolve-Executable -CommandNames @('npx', 'npx.cmd') -CandidatePaths $npxCandidates
 Write-Host "PublisherStudio DevExpress Node.js preflight: using $($nodeInfo.Version) at '$node'." -ForegroundColor DarkGray
 
-if (-not $node -or -not $npm -or -not $npx) {
+if (-not $node -or -not $npm) {
     throw @"
-Node.js with npm and npx was not found.
+Node.js with npm was not found.
 
 PublisherStudio uses Node.js only on developer/build machines to restore the local DevExpress browser files and generate the public DevExtreme runtime license used by standalone HTML exports. Installed applications remain fully offline and do not require Node.js.
 
-PublisherStudio automatically resolves or provisions a verified Node.js 22 LTS runtime. The resolved Node distribution must also expose npm and npx.
+PublisherStudio automatically resolves or provisions a verified Node.js 22 LTS runtime. The resolved Node distribution must also expose npm.
 
-Re-run the release after verifying that the per-user PublisherStudio DocumentationTools cache is writable. On developer machines with a system Node installation, node/npm/npx on PATH are also accepted.
+Re-run the release after verifying that the per-user PublisherStudio DocumentationTools cache is writable. On developer machines with a system Node installation, node and npm on PATH are also accepted.
 "@
 }
 
@@ -313,7 +307,6 @@ if ([int]$Matches.major -lt 20) {
 
 Write-Host "Node.js: $nodeVersionText" -ForegroundColor DarkGray
 Write-Host "npm: $npm" -ForegroundColor DarkGray
-Write-Host "npx: $npx" -ForegroundColor DarkGray
 Write-Host "DevExtreme: $devExtremeVersion" -ForegroundColor DarkGray
 
 # Keep the currently published browser assets intact until a complete replacement has
@@ -338,9 +331,12 @@ try {
                 throw "Node.js could not parse package-lock.json while validating the DevExpress package pins."
             }
             $lockMetadata = (($lockProbeOutput -join [Environment]::NewLine) | ConvertFrom-Json)
+            $lockedRuntime = $lockMetadata.runtime
             $lockedDevExtreme = $lockMetadata.devExtreme
             $lockedSpreadsheet = $lockMetadata.spreadsheet
             $lockNeedsRefresh = (
+                $lockedRuntime.version -ne $runtimeVersion -or
+                [string]::IsNullOrWhiteSpace([string]$lockedRuntime.integrity) -or
                 $lockedDevExtreme.version -ne $devExtremeVersion -or
                 $lockedSpreadsheet.version -ne $devExtremeVersion -or
                 ([string]::IsNullOrWhiteSpace([string]$lockedDevExtreme.integrity) -and
@@ -368,20 +364,14 @@ try {
     New-Item -ItemType Directory -Path $vendorDirectory -Force | Out-Null
     New-Item -ItemType Directory -Path $licenseTempDirectory -Force | Out-Null
 
-    Write-Host "Resolving the exact DevExtreme package used for browser assets and license generation..." -ForegroundColor Cyan
-    $resolverOutput = @(& $npx --package "devextreme@$devExtremeVersion" --yes node $licenseResolverModule $devExtremeVersion)
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not resolve the exact devextreme@$devExtremeVersion package used by npx."
-    }
-    $devExtremeSourceRoot = $resolverOutput | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and (Test-Path -LiteralPath $_) } | Select-Object -Last 1
-    if ([string]::IsNullOrWhiteSpace($devExtremeSourceRoot)) {
-        throw "npx did not expose a usable devextreme@$devExtremeVersion package root."
-    }
-
+    $devExtremeSourceRoot = Join-Path $webDirectory "node_modules\devextreme"
     $resolvedPackageJsonPath = Join-Path $devExtremeSourceRoot "package.json"
-    $resolvedPackageJson = Get-Content $resolvedPackageJsonPath -Raw | ConvertFrom-Json
-    if ($resolvedPackageJson.version -ne $devExtremeVersion) {
-        throw "Resolved DevExtreme package is $($resolvedPackageJson.version), but PublisherStudio requires $devExtremeVersion."
+    if (-not (Test-Path -LiteralPath $resolvedPackageJsonPath -PathType Leaf)) {
+        throw "The restored devextreme@$runtimeVersion package is missing. Run npm ci or rerun without -SkipPackageRestore."
+    }
+    $resolvedPackageJson = Get-Content -LiteralPath $resolvedPackageJsonPath -Raw | ConvertFrom-Json
+    if ($resolvedPackageJson.name -ne 'devextreme' -or $resolvedPackageJson.version -ne $runtimeVersion) {
+        throw "Restored package is $($resolvedPackageJson.name)@$($resolvedPackageJson.version), but PublisherStudio requires devextreme@$runtimeVersion."
     }
     $licenseGeneratorPath = Join-Path $devExtremeSourceRoot "bin\devextreme-license.js"
     if (-not (Test-Path -LiteralPath $licenseGeneratorPath)) {

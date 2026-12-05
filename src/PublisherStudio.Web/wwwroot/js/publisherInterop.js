@@ -8548,32 +8548,54 @@ function structuredMimeExtension(mimeType) { try {
     })[mime] || 'bin';
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:structuredMimeExtension@7483', __javascriptError); throw __javascriptError; }}
 
+async function canDecodeWebsiteVideo(blob) { try {
+    const video = document.createElement('video');
+    const url = URL.createObjectURL(blob);
+    try {
+        video.preload = 'auto';
+        const firstFrame = waitForStructuredMedia(video, 'loadeddata', 8000);
+        video.src = url;
+        await firstFrame;
+        return video.videoWidth > 0 && video.videoHeight > 0;
+    } catch (error) {
+        publisherStudioDiagnostics.report('js/publisherInterop.js:canDecodeWebsiteVideo:decode', error);
+        return false;
+    } finally {
+        video.removeAttribute('src');
+        video.load();
+        URL.revokeObjectURL(url);
+    }
+} catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:canDecodeWebsiteVideo', __javascriptError); throw __javascriptError; }}
+
 async function selectWebsiteVideo(original, options, warnings) { try {
     const mime = original.type.toLowerCase();
-    const needsConversion = mime.split(';', 1)[0] === 'video/quicktime'
-        || !document.createElement('video').canPlayType(mime);
-
-    if (options.videoMode === 'preserve') {
-        if (needsConversion) warnings.push(`The original ${mime} video was retained. It may be unplayable in some browsers.`);
+    const isQuickTime = mime.split(';', 1)[0] === 'video/quicktime';
+    if (!await canDecodeWebsiteVideo(original)) {
+        warnings.push('This browser could not decode a frame from the source video. The original was retained and may be unplayable.');
         return original;
     }
-    if (options.videoMode === 'compatible' && !needsConversion) return original;
+
+    if (options.videoMode === 'preserve') {
+        if (isQuickTime) warnings.push('The original QuickTime video was retained. It may be unplayable in some browsers.');
+        return original;
+    }
+    if (options.videoMode === 'compatible' && !isQuickTime) return original;
 
     try {
         const converted = await structuredTranscodeVideo(original, options.videoQuality);
-        if (converted && (needsConversion || converted.size < original.size || !options.keepVideoFallback)) {
+        if (!converted || !await canDecodeWebsiteVideo(converted)) {
+            warnings.push('This browser could not produce a decodable WebM video. The original was retained and may be unplayable in some browsers.');
+            return original;
+        }
+        if (isQuickTime || converted.size < original.size || !options.keepVideoFallback) {
             if (converted.size >= original.size)
                 warnings.push('The exported WebM video is larger than its source.');
             return converted;
         }
-        if (converted) {
-            warnings.push('The original video was retained because the WebM result was larger or the same size.');
-        } else {
-            warnings.push(`This browser could not convert the ${mime} video to WebM. The original was retained and may be unplayable in some browsers.`);
-        }
+        warnings.push('The original video was retained because the WebM result was larger or the same size.');
     } catch (error) {
         publisherStudioDiagnostics.report('js/publisherInterop.js:selectWebsiteVideo:transcode', error);
-        warnings.push(`WebM conversion failed for the ${mime} video. The original was retained and may be unplayable in some browsers.`);
+        warnings.push('WebM conversion failed. The original was retained and may be unplayable in some browsers.');
     }
     return original;
 } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:selectWebsiteVideo', __javascriptError); throw __javascriptError; }}

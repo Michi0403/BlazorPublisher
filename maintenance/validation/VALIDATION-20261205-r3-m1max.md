@@ -161,3 +161,15 @@ The shared remote and the Mac checkout agreed on `a806a2ed`. The pull integrates
 - Publish current Pages and Help from the release source, then verify the package on the target platform. Keep the private DevExpress credential on the build host and distribute the licensed runtime assets prepared by the official tooling.
 - The final RX report `99491694` confirms its Windows baseline native save/reopen with media, verified ZIP media bytes and an isolated win-x64 package. It reports offline playback as blocked and reciprocal 1-Wire as disconnected. Those are 5.2.2 baseline results. Retest the 5.2.6 browser and Windows system print paths, the emitted offline MOV and WebM assets, chart and workbook save/reopen, and trusted delivery into the owning editor.
 - Source additions in 5.2.6 leave the Neo's RichEdit reopen and German multiline issues and the RTX selected Council mismatch open for targeted retest. Use the same frozen fixtures and compare editor state with the exact authenticated request and save receipt. Carry forward the shared spaced-path build correction when it is available.
+
+### Completed macOS arm64 candidate
+
+The normal release entry point exited 0 on `a806a2ed`. The output is under `/private/tmp/publisherstudio-review-a806a2ed/native-artifacts/5.2.6`. All 10 entries in the artifact checksum manifest passed. Independent macOS checks verified the disk image checksum and Developer ID signature, and the Installer package's developer certificate and timestamp using the host trust context. This was the local-only packaging lane with Apple notarization disabled. The live installed app stayed on 5.2.2.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| DMG | `bcea0c929e43be47a9b1152d88432463c2dfc324900ebb07ef8494da6f6e2411` |
+| PKG | `92664f8f7bcee52f337b221b04612772ed3312c6e453af6d1bf8dbc632616a41` |
+| TAR.GZ | `21d9e303c5020e59eaee8d1ff47fba4e6625d49fc47b354929e733395426067e` |
+
+The TAR.GZ held the exact licensed JavaScript and public registration digests and valid WOFF2, WOFF and TTF DevExtreme icon data. The normal release also left the npm license generator missing in the warmed source tree, confirming the fixture finding. The final 2,816-page Help PDF rendered the corrected cover. Poppler reported the printer's source cover as tagged and the final merged Help PDF as untagged. Preserve the document's accessibility structure through final assembly and validate the final output separately from HTML accessibility and visual layout.

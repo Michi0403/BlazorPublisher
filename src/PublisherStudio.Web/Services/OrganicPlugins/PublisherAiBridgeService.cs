@@ -89,6 +89,11 @@ public interface IPublisherAiBridgeService
     /// <param name="cancellationToken">Cancellation token that allows the caller to stop the asynchronous operation.</param>
     /// <returns>The publisher AI chat response produced by the operation.</returns>
     Task<PublisherAiChatResponse> ChatAsync(PublisherAiChatRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Validates the final Council receipt before the caller interprets its result.</summary>
+    /// <param name="response">The correlated Council work result.</param>
+    /// <param name="allowLegacyStatus">Accepts older peers that omit status when the caller can verify the returned result.</param>
+    void EnsureCouncilCompleted(OrganicWireEnvelope response, bool allowLegacyStatus = false);
 }
 
 /// <summary>
@@ -216,22 +221,7 @@ public sealed class PublisherAiBridgeService(
                 if (response.MessageType != OrganicWireMessageType.WorkResult)
                     continue;
 
-                // A failed WorkResult is a completed transport exchange, not an empty
-                // successful Council answer. Preserve the receiving host's exact reason.
-                var status = ReadPropertyString(response, "Status");
-                if (status.Equals("Failed", StringComparison.OrdinalIgnoreCase) ||
-                    status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase) ||
-                    status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
-                {
-                    var reason = string.IsNullOrWhiteSpace(response.Error)
-                        ? ReadPropertyString(response, "Error") : response.Error;
-                    throw new InvalidOperationException(string.IsNullOrWhiteSpace(reason)
-                        ? $"LocalGPT Council execution ended with status {status}."
-                        : $"LocalGPT Council execution {status}: {reason}");
-                }
-                if (!string.IsNullOrWhiteSpace(status) &&
-                    !status.Equals("Completed", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException($"LocalGPT Council returned unexpected work status {status}.");
+                EnsureCouncilCompleted(response, allowLegacyStatus: true);
 
                 var resultJson = ReadPropertyString(response, "ResultJson");
                 if (string.IsNullOrWhiteSpace(resultJson))
@@ -251,6 +241,31 @@ public sealed class PublisherAiBridgeService(
         catch (Exception exception)
         {
             logger.LogError(exception, "PublisherStudio AI chat request failed: {Message}", exception.Message);
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public void EnsureCouncilCompleted(OrganicWireEnvelope response, bool allowLegacyStatus = false)
+    {
+        try
+        {
+            var status = ReadPropertyString(response, "Status");
+            var reason = string.IsNullOrWhiteSpace(response.Error) ? ReadPropertyString(response, "Error") : response.Error;
+            if (response.MessageType == OrganicWireMessageType.WorkResult && string.IsNullOrWhiteSpace(reason) &&
+                (status.Equals(nameof(OrganicWorkStatus.Completed), StringComparison.OrdinalIgnoreCase) ||
+                 (allowLegacyStatus && string.IsNullOrWhiteSpace(status))))
+                return;
+
+            if (string.IsNullOrWhiteSpace(status))
+                status = response.MessageType == OrganicWireMessageType.Error ? nameof(OrganicWorkStatus.Failed) : "unreported";
+            var message = $"LocalGPT Council execution status is {status}.";
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(reason) ? message : $"{message} {reason}");
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("A LocalGPT Council receipt of type {MessageType} could not confirm completion ({ErrorType}).",
+                response.MessageType, exception.GetType().Name);
             throw;
         }
     }

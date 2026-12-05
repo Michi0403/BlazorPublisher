@@ -5,6 +5,7 @@
 @inject PublicationDataService DataService
 @inject ILogger<SpreadsheetEditor> Logger
 @inject PublisherStudio.Services.OrganicPlugins.ILocalGptConnectionService LocalGptConnection
+@inject PublisherStudio.Services.OrganicPlugins.IPublisherAiBridgeService AiBridge
 @inject PublisherStudio.Services.OrganicPlugins.PublisherAiDocumentInsertionService AiInsertion
 
 @if (Visible && SessionId != Guid.Empty)
@@ -444,15 +445,10 @@
                     _aiStatus = $"Workbook edit is waiting for approval in LocalGPT ({correlationId}).";
                     StateHasChanged();
                 }
-                else if (response.MessageType == OrganicWireMessageType.Error)
+                else if (response.MessageType is OrganicWireMessageType.Error or OrganicWireMessageType.WorkResult)
                 {
-                    throw new InvalidOperationException(string.IsNullOrWhiteSpace(response.Error)
-                        ? "LocalGPT reported a workbook edit error."
-                        : response.Error);
-                }
-                else if (response.MessageType == OrganicWireMessageType.WorkResult)
-                {
-                    _aiStatus = $"LocalGPT finished ({correlationId}). Review the open workbook before applying changes.";
+                    AiBridge.EnsureCouncilCompleted(response);
+                    _aiStatus = $"LocalGPT Council completed ({correlationId}). Workbook changes are unverified. Review the cells and choose Apply to frame to keep the changes.";
                     break;
                 }
             }

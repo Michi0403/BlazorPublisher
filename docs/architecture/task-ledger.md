@@ -73,3 +73,9 @@
 
 - **Implemented:** Panel Studio can fit an AI Chat to a fixed canvas. The standalone export retains responsive sizing for that view.
 - **Pending acceptance:** Installed phone-canvas and standalone HTML workflows are listed in the five-system acceptance runbook.
+
+## 5.2.3 — Council workbook receipts
+
+- Failed and unreported Council outcomes surface as errors. Completed requests prompt for workbook review and apply.
+- The Windows editor can place a spreadsheet frame, apply its workbook, and reopen Sheet1.
+- Authenticated Council edits and exact cell read-back remain open.

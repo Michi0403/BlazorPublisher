@@ -121,3 +121,25 @@ The retry exited 0 and produced the Developer ID-signed 5.2.4 DMG, PKG and TAR.G
 | `PublisherStudio-5.2.4-osx-arm64-full.tar.gz` | `89a78f135cc186ccb443d61fe05f09d73dbae21c474d7d225e08dd5bfcb9d07c` |
 
 Candidate source fingerprint `b603467804bf2f3c61cd9054b5324c9ae5db2ce24f0a0e6821984744dae7074d`. Files are under `/private/tmp/publisherstudio-release-review-888a415b/native-artifacts`. Installed print, video and workbook candidate checks remain open. The original LocalGPT, PublisherStudio and Ollama PIDs 25590, 25721 and 25276 were still running after both builds.
+
+## Main PC pull review · PublisherStudio 5.2.5
+
+Reviewed `main` and `origin/main` at `bddfabef` against the previously built `888a415b` (5.2.4), the M1 Max fix branches and the MacBook Neo, RTX 3060 and RX 7900 XTX validation branches. The installed PublisherStudio remained at 5.2.2. The 5.2.5 checks ran from a separate clean source snapshot.
+
+### Changes included in main
+
+- The pull incorporates the six changed paths from `f53acb32` byte for byte and increments the app and installer to 5.2.5. The DevExtreme preparation script now uses the npm lockfile and official license tooling. In the clean snapshot, it restored the pinned DevExtreme 26.1.6 assets and regenerated the public runtime registration with npm offline. The `dx.all.js` and public license payload SHA-256 values matched the earlier signed candidate.
+- The installed print layout, export video compatibility, first-frame decode and workbook receipt fixes remain in source in `891a3ed6`, `84131818`, `888a415b` and `b51039f4`. The app Release compile completed with zero warnings and errors, all 53 JavaScript cases passed, and 21 combined NUTS and authenticated-receipt checks with LocalGPT 8.3.4 passed. Documentation generation was disabled for the compile. The actual current-version native packaging and export acceptance still need to run.
+
+### Reproduced release blocker
+
+The current release cleanup recursively removes directories named `bin` under `src`, including `node_modules/devextreme/bin`. That leaves `node_modules/.bin/devextreme-bundler` dangling. I ran the exact 5.2.5 cleanup and source fingerprint functions on a disposable fixture with the real npm link and its target. The fingerprint succeeded before cleanup and failed afterward with a file-not-found error naming the generated link. The function from `c4c76e76` succeeded on the same post-cleanup fixture by excluding generated `node_modules` while keeping the lockfile in the fingerprint. That commit is absent from 5.2.5 main.
+
+Bring in `c4c76e76` and scope the release cleanup to .NET outputs so it preserves the npm generator and bundler. Then run full native packaging from both a clean and a warmed npm checkout. Confirm the packaged runtime and export assets against the licensed inputs and verify offline icons in an exported document.
+
+### Other missing fixes and open acceptance
+
+- Runtime-neutral installer compile preflight `5b188882` is absent. The old macOS-only package retry spent 19.93 minutes restoring Windows and Linux runtime packs. The equivalent portable 5.2.5 preflight restored from the local cache in 189 ms, built with zero warnings and errors, and resolved only `net10.0` with zero runtime packs. The real per-target publish still needs its target runtime packs.
+- Help PDF glyph correction `8cad0026` is absent. The source still contains the two unsupported characters that caused four boxes in the M1 Max candidate's rendered cover. The corrected cover passed the shared Edge/Poppler fixture. Committed docs and the packaged Pages index are still labeled 5.2.1. The pre-existing local documentation edits say 5.2.2 and were preserved. Generate and verify the 5.2.5 Pages and Help PDF from the release source.
+- The shared build wrapper still needs the intermediate-path-with-spaces correction found on the M1 Max. Retest the normal release entry point with a spaced staging path after that fix.
+- Repeat installed Mac and Windows acceptance for print page count and orientation, video in local HTML and ZIP exports including MOV and WebM, offline DevExtreme icons, workbook read-back, charts, and 1-Wire translation and link delivery. Prior installed failures on M1 Max, Neo and RTX require candidate evidence. The verified signed 5.2.4 test package predates the latest pull.

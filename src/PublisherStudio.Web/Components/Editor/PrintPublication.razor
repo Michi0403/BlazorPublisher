@@ -10,6 +10,10 @@
         <Template Context="formItemContext001">
 @* Match each printed sheet to the publication page dimensions, including mixed orientations. *@
 <style media="print">
+    @if (Document.Pages.FirstOrDefault() is { } firstPage)
+    {
+        @((MarkupString)$"@page {{ size: {Mm(firstPage.WidthMm)} {Mm(firstPage.HeightMm)}; }}")
+    }
     @foreach (var page in Document.Pages)
     {
         @((MarkupString)$"@page publisher-{page.Id:N} {{ size: {Mm(page.WidthMm)} {Mm(page.HeightMm)}; }}")

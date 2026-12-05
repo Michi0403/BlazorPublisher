@@ -22,6 +22,7 @@ function Start-LauncherFixture([string]$Launcher, [string]$Fixture, [string]$Hos
     $info.FileName = '/bin/sh'
     $info.Arguments = '"' + $Launcher + '"'
     $info.UseShellExecute = $false
+    $info.EnvironmentVariables.Remove('DOTNET_USE_POLLING_FILE_WATCHER')
     $info.EnvironmentVariables['PUBLISHERSTUDIO_LAUNCHER_TEST_ROOT'] = $Fixture
     $info.EnvironmentVariables['PUBLISHERSTUDIO_LAUNCHER_TEST_HOST'] = $HostPath
     $info.EnvironmentVariables['MAC_APP_CONSOLE'] = if ($NativeConsole) { '1' } else { '0' }
@@ -66,6 +67,7 @@ try {
     $fixtureHost = @'
 #!/bin/sh
 set -eu
+[ "${DOTNET_USE_POLLING_FILE_WATCHER:-}" = "1" ] || exit 78
 root="$PUBLISHERSTUDIO_LAUNCHER_TEST_ROOT"
 trap 'printf "%s\n" stopped >"$root/host-terminated"; exit 0' TERM
 printf '%s\n' "$$" >>"$root/host-pids"

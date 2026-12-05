@@ -99,3 +99,7 @@ The MacBook Neo used the same installed version and OS as the M1 Max. Their inst
 | Print, platform builds and mixed load | Retain the print fixture from RTX and verify the actual PDF and Windows system print paths with unique content per sheet. M1 Max reproduced the same MSBuild temporary-path splitting observed on Neo. The Neo’s incident also warrants a matched mixed workload with independent measurements for Codex, Edge, Ollama and each web host. PublisherStudio kept its listener during the reported Neo LocalGPT host loss. |
 
 Use the source build and fixture results to prepare the candidate artifacts. Installed acceptance still needs fingerprinted packages on both Macs, the exact print/playback and authenticated workbook fixtures, and the peer and low-memory checks recorded in both device reports.
+
+### Native packaging follow-up
+
+The combined arm64 release job reached source fingerprinting after successful licensed asset generation and failed on the generated `node_modules/.bin/devextreme-bundler` link. Fix branch commit `c4c76e76` excludes restored `node_modules` from the source fingerprint. The existing guard now tests that generated dependency files do not affect the fingerprint and that a change to `package-lock.json` still invalidates it. The guard and a direct fingerprint of the original failing checkout passed. A local arm64 packaging retry for the combined candidate advanced past that stage. The installed 5.2.2 remains in use during the benchmark.

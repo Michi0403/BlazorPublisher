@@ -1,0 +1,65 @@
+# PublisherStudio installed acceptance on the M1 Max
+
+Round `20261205-r3`, 5 December 2026, Europe/Berlin. MacBook Pro `MacBookPro18,4`, Apple M1 Max, 32 GB unified memory, macOS 27.2.1 (26B131), native `osx-arm64`, Microsoft Edge 158.0.4370.45.
+
+PublisherStudio **5.2.2** on `http://127.0.0.1:58071`. The launcher announced native executable `/Applications/PublisherStudio.app/Contents/Resources/app/PublisherStudio.Web` and PID **25721** at 10:53:48. Read-only process inspection confirmed ownership. The installed source fingerprint was `f3ea3c4b72b2357b15080749e39a0b246827c770aee567ce9081f31899fadb58`. The separate QA Git base is `005c5a1297572d44c98189f77d39d9ac9f2d3da6`. See the [companion LocalGPT report](</private/tmp/QA 20261205-r3 LocalGPT/maintenance/validation/VALIDATION-20261205-r3-m1max.md>) on `codex/qa/20261205-r3/m1max`.
+
+Application acceptance used the installed UI and read-only installed logs. The first inspection showed neither app listening. They were opened normally and the owner requested both remain running.
+
+## Launcher and build checks
+
+| Case and mode | Status | Expected and observed | Evidence or rerun |
+| --- | --- | --- | --- |
+| A01 installed launch, ribbon and final files | Pass | Launcher console, version and owned listener observed. Saved a scratch publication and reopened it through File → Open publication after Edge refresh. The opening showed the edited title, layered picture and four 16:9 pages. Readings values and trimmed audio still appeared on their pages. | 10:53 launcher and 11:41 installed UI. Bundle icon metadata `AppIcon`; installed HTML help footer showed 5.2.2. |
+| A01 post-reboot launch and both themes | Blocked | The owner requested both apps remain running. The active installed ribbon and canvas rendered. | Revisit post-reboot and both app themes during the approved window. |
+| A02 second launch | Pass | Opened the existing installed Finder icon again with the original instance running. Original tab remained usable. Owned web listener was still 25721 afterward. | Finder Applications and host listener inspection. |
+| A03 Quit, endpoint release and relaunch | Blocked | The owner requested no app interruption. | Run normal Quit against the saved scratch publication and verify reopened profile and transport in the approved window. |
+| A04 supplemental launcher and notarization simulation | Pass | The QA source baseline passed `pwsh -NoProfile -File tests/Test-MacLauncher.ps1` and `pwsh -NoProfile -File tests/Test-MacReleaseNotarization.ps1`. | The available 5.2.2 arm64 DMG passed `hdiutil verify` (exit 0). No live installed update was performed. |
+| B01 supplemental cold and warm restore | Blocked | Cold restore returned NU1301 because sandbox DNS could not resolve the NuGet service index. Approval for a network retry was declined. | Restore again on the separately authorized build lane. |
+| B02 source Debug and Release | Pending | No source compiler result was used for acceptance. | Run the project and supported solution configurations on the QA base. |
+| B03 source scripts and packages | Pending | Production scripts were outside the clarified installed-UI lane. | Run on the native packaging host. |
+| B04 clean, locking and rebuild | Pending | No cleanup or rebuild was done against the active working tree. | Use an isolated build checkout. |
+| B05 installed update or repair | Pending | Native launch and ribbon served. No live repair/update session occurred. | Observe the user-run installer session with saved scratch data. |
+| B06 installed HTML and PDF | Pass | Ribbon Help opened the generated HTML guide and the PDF book at the installed origin. | HTML footer identified PublisherStudio 5.2.2; Help reported 11,237 XML members. |
+| B06 fresh docs build, PDF sizing and visual gates | Pending | Fresh build, long diagram labels and RAM-tier measurements are build-lane work. | Exercise both layout guards and the native browser PDF batch policy. |
+| B07 source delta and older profiles | Pending | Source base and package fingerprint recorded. No older-schema disposable profile supplied. | Complete release delta and migration checks in designated environment. |
+
+## Authoring and exports
+
+| Case and mode | Status | Expected and observed | Evidence or rerun |
+| --- | --- | --- | --- |
+| P01 native scratch round trip | Pass | Created a blank publication with four 320 × 180 mm pages. Saved, refreshed the browser, and reopened the native publication containing the edited title, layered image, workbook, panels and audio. | File in the artifact list. Templates, ODG/ODP and interrupted autosave cases remain open. |
+| P02 Story Editor | Pass | Opened the actual RichEdit canvas, selected the existing contents by keyboard line selection, edited the styled title and subtitle, applied, saved, and reopened. | Field Station Briefing and Observatory operations · 06:30 rendered after reopen. Translation is separately blocked under W01. |
+| P03 spreadsheet execution | Pass | Created a DevExpress workbook through Insert → Objects → Create spreadsheet. Entered 12, 18 and 30 plus `=SUM(B2:B4)` and `=AVERAGE($B$2:$B$4)` directly in the editor and observed 60 and 20. Both appeared in the reopened publication and its interactive export. | Spreadsheet Studio canvas required activating each editor cell before typing. The data-object preview showed Sheet1 A1:B6, correct headers and numeric values. |
+| P03 chart and data binding | Pending | Inserted a chart and reached Chart Studio. Its visible source remained Publication pages during the scratch binding attempt. | Verify a publication data object created from the workbook is selectable and bind Argument and Value, then check saved and exported data. |
+| P04 drawing and layered image | Pass | Imported the 320 × 180 synthetic PNG. Picture Studio adjusted brightness, added a rectangle layer and applied layered output. Field Notes page contained two named shape layers, Observatory and Sensor. | Layered picture reopened and rendered in the exported title slide. Native crop, connector completion and all still export variants remain open. |
+| P05 audio timeline | Pass | WAV inserted as a 6.05-second clip. Set start 0.5 and end 5.0. Timeline showed 4.5-second clip and advanced during playback. Reopened project and exported slide displayed audio and played to approximately 5.22 seconds source position before stopping. | Separate synthetic macOS voice fixture, used as input. This is PublisherStudio timeline and playback evidence. |
+| P05 video editor | Pass | Imported a newly generated 320 × 180 H.264 MOV. The installed Video Studio reported 3.0 s, previewed the selected range, and applied a 0.3–2.4 s trim as a 2.1 s object on page four. | Synthetic fixture and the media-version native publication below. |
+| P05 captions, converter and streaming | Pending | Browser capture permissions were not changed. Video captions, media conversion and selected-source streaming were not exercised. | Use the same synthetic MOV with a caption track in the approved test lane. |
+| P06 ordinary Chat panel | Pass | Inserted a Panel Studio Chat, set numeric dimensions, sent a synthetic preview message, and verified the composer in normal layout and a 390 × 844 phone preset. Both distinct chat components appeared on the reopened page and in the revised presentation. | The preview-only message reset when switching preview viewport. Drag resizing, full alternate viewport geometry measurements and a long-scroll export case remain open. |
+| P07 AI Chat unavailable state | Pass | Separate AI Chat panel accepted a scratch prompt and surfaced “LocalGPT Council could not reply. LocalGPT is not linked or Council execution is unavailable.” | No live provider success counted. Linked and expressly configured alternate provider cases remain open. |
+| P08 animation sample | Pass | Assigned Pulse to the media object, set or observed On click, checked the 0.6-second effect entry and invoked Preview this step. | Barcode, WordArt, broader form/grid AI matrix and exported animation timing were not verified. |
+| P09 HTML and website artifacts | Pass | Revised export downloaded as interactive HTML, single-file website and structured ZIP. Opened interactive export from a local file, checked next navigation, workbook 60/20, both chat composers, title picture and audio. Also opened the earlier single-file website from a local file and saw the title/image. | Revised ZIP feedback reported 82 assets. A PNG was downloaded and JPEG rendering was initiated. |
+| P09 default standalone MOV playback | Fail | The same MOV decoded in Video Studio. The default Preserve export produced a disabled player in Edge when opened from local disk, while the exported WAV played. Edge logged `NotSupportedError: The element has no supported sources` and missing `dxicons.woff2`, `dxicons.woff` and `dxicons.ttf`. | Media HTML below, slide 4. Repeat the default export, then exercise the offered codec conversion separately. |
+| P09 complete reference presentation | Pending | Native sample incorporated title, image, two drawing layers, formulas, chat panels, audio and an animation. Linked translation, completed chart binding, captions and the entire export/playback matrix remain open. | Finish media and linked work in the installed app, rerender all exports, and test separately with browser-scoped offline connectivity and live provider configuration. |
+
+## 1-Wire
+
+| Case | Status | Expected and observed | Evidence or rerun |
+| --- | --- | --- | --- |
+| W01 Story Editor translation | Blocked | PublisherStudio showed “The saved 1-Wire trust has expired” and zero current trusted peers. | Restore reciprocal trust using the user's MFA session, then translate, save and reopen the multiline fixture. |
+| W02 OCR, Spreadsheet AI and Council | Blocked | No authenticated link. | Retry each command after restoring the pairing. |
+| W03 LocalGPT delivery and open | Blocked | No authenticated link. The local file picker and media imports were tested as separate UI actions. | Repeat real delivery and correlated receipt checks. |
+| W04 AI Chat and reconnect | Blocked | Saved reconnect offered and clicked. UDP discovery reached the peer, but no authenticated transport opened. Disconnected AI Chat error was reproduced through Panel Studio. | Expiry confirmed in installed launcher log and Organic Plugins. Do not reset app identity to resume testing. |
+| W05 capability exposure | Pending | Both apps' capability surfaces were opened. PublisherStudio showed the Organic Plugins page and discovery; this did not prove a linked action executed. | Record supported capabilities on both endpoints and correlate real operations after trust renewal. |
+
+## Artifacts
+
+The final files are in the current user's Downloads folder. Browser download confirmation and standalone opening supplied the evidence. macOS denied the shell read needed for byte counts and SHA-256, so checksums are unverified.
+
+- `Field Station Briefing · 20261205-r3 · m1max · UI QA · media.pubstudio.json`
+- `Field Station Briefing · 20261205-r3 · m1max · UI QA · media.html`
+- `Field Station Briefing · 20261205-r3 · m1max · UI QA · media-site.html`
+- `Field Station Briefing · 20261205-r3 · m1max · UI QA · media-website.zip` (export status reported 84 assets)
+
+The preceding UI QA revision was reopened from the native file after browser refresh and confirmed the image, calculated values, panels, and audio. The media revision added the trimmed MOV and is saved and exported. PublisherStudio and LocalGPT retained their original listener PIDs at handoff. No pairing, identity, installer or app processes were restarted.

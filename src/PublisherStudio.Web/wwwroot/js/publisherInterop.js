@@ -8435,8 +8435,8 @@ async function buildPublisherSingleHtml(mode, title, exportOptions = {}) { try {
     publication.dataset.frameWidthPx = String(websiteFrame.width);
     publication.dataset.frameHeightPx = String(websiteFrame.height);
     await inlineLocalMediaSources(publication);
-    const singleMediaStats = await optimizeSingleFileMedia(publication, exportOptions);
-    window.__publisherSingleExportStats = singleMediaStats;
+    if (!exportOptions.deferMediaOptimization)
+        window.__publisherSingleExportStats = await optimizeSingleFileMedia(publication, exportOptions);
     publication.querySelectorAll('img').forEach(image => { try {
         image.draggable = true;
         image.removeAttribute('aria-hidden');
@@ -8524,12 +8524,12 @@ function structuredWebsiteOptions(options = {}) { try {
     const imageMode = ['preserve', 'png', 'webp', 'avif'].includes(String(options.imageMode || '').toLowerCase())
         ? String(options.imageMode).toLowerCase()
         : 'preserve';
-    const videoMode = String(options.videoMode || '').toLowerCase() === 'webm' ? 'webm' : 'preserve';
+    const videoMode = String(options.videoMode || '').toLowerCase();
     return {
         mode: String(options.mode || '').toLowerCase() === 'presentation' ? 'presentation' : 'site',
         imageMode,
         imageQuality: clamp(number(options.imageQuality, .82), .35, 1),
-        videoMode,
+        videoMode: ['preserve', 'webm'].includes(videoMode) ? videoMode : 'compatible',
         videoQuality: clamp(number(options.videoQuality, .78), .35, 1),
         keepVideoFallback: options.keepVideoFallback !== false,
         compressArchive: options.compressArchive !== false
@@ -8547,6 +8547,36 @@ function structuredMimeExtension(mimeType) { try {
         'font/woff2': 'woff2', 'font/woff': 'woff', 'font/ttf': 'ttf', 'application/json': 'json'
     })[mime] || 'bin';
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:structuredMimeExtension@7483', __javascriptError); throw __javascriptError; }}
+
+async function selectWebsiteVideo(original, options, warnings) { try {
+    const mime = original.type.toLowerCase();
+    const needsConversion = mime.split(';', 1)[0] === 'video/quicktime'
+        || !document.createElement('video').canPlayType(mime);
+
+    if (options.videoMode === 'preserve') {
+        if (needsConversion) warnings.push(`The original ${mime} video was retained. It may be unplayable in some browsers.`);
+        return original;
+    }
+    if (options.videoMode === 'compatible' && !needsConversion) return original;
+
+    try {
+        const converted = await structuredTranscodeVideo(original, options.videoQuality);
+        if (converted && (needsConversion || converted.size < original.size || !options.keepVideoFallback)) {
+            if (converted.size >= original.size)
+                warnings.push('The exported WebM video is larger than its source.');
+            return converted;
+        }
+        if (converted) {
+            warnings.push('The original video was retained because the WebM result was larger or the same size.');
+        } else {
+            warnings.push(`This browser could not convert the ${mime} video to WebM. The original was retained and may be unplayable in some browsers.`);
+        }
+    } catch (error) {
+        publisherStudioDiagnostics.report('js/publisherInterop.js:selectWebsiteVideo:transcode', error);
+        warnings.push(`WebM conversion failed for the ${mime} video. The original was retained and may be unplayable in some browsers.`);
+    }
+    return original;
+} catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:selectWebsiteVideo', __javascriptError); throw __javascriptError; }}
 
 async function optimizeSingleFileMedia(root, rawOptions = {}) { try {
     const options = structuredWebsiteOptions({ ...rawOptions, compressArchive: false });
@@ -8578,16 +8608,7 @@ async function optimizeSingleFileMedia(root, rawOptions = {}) { try {
                     } else warnings.push('A picture was preserved because this browser could not encode the selected format.');
                 } catch { warnings.push('A picture was preserved because browser-side conversion failed.'); }
             }
-            if (mime.startsWith('video/') && options.videoMode === 'webm') {
-                try {
-                    const converted = await structuredTranscodeVideo(original, options.videoQuality);
-                    if (converted && (converted.size < original.size || !options.keepVideoFallback)) {
-                        selected = converted;
-                        if (converted.size >= original.size) warnings.push('The requested WebM conversion was used even though it was not smaller than its source.');
-                    } else if (converted) warnings.push('A video was preserved because the WebM result was not smaller than its source.');
-                    else warnings.push('A video was preserved because this browser cannot perform the requested WebM conversion.');
-                } catch { warnings.push('A video was preserved because browser-side WebM conversion failed.'); }
-            }
+            if (mime.startsWith('video/')) selected = await selectWebsiteVideo(original, options, warnings);
             const selectedUrl = selected === original ? dataUrl : await blobAsDataUrl(selected);
             return { dataUrl: selectedUrl, originalSize: original.size || 0, outputSize: selected.size || 0, sourceMime: original.type || '', outputMime: selected.type || original.type || '' };
          } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:optimizeSingleFileMedia:convert', __javascriptError); throw __javascriptError; }})();
@@ -8751,7 +8772,8 @@ async function replaceStructuredDataUrls(value, prefix, resolveAsset) { try {
 async function buildPublisherStructuredSite(title, rawOptions = {}) { try {
     const options = structuredWebsiteOptions(rawOptions);
     const standaloneHtml = await buildPublisherSingleHtml(options.mode, title, {
-        aiChatEndpointPath: rawOptions.aiChatEndpointPath
+        aiChatEndpointPath: rawOptions.aiChatEndpointPath,
+        deferMediaOptimization: true
     });
     const parser = new DOMParser();
     const exportedDocument = parser.parseFromString(standaloneHtml, 'text/html');
@@ -8789,7 +8811,6 @@ async function buildPublisherStructuredSite(title, rawOptions = {}) { try {
             const mime = String(original.type || '').toLowerCase();
             let selected = original;
             let selectedMime = original.type || 'application/octet-stream';
-            let keepOriginalFallback = false;
 
             if (mime.startsWith('image/') && !['image/svg+xml', 'image/gif'].includes(mime) && options.imageMode !== 'preserve') {
                 try {
@@ -8818,30 +8839,13 @@ async function buildPublisherStructuredSite(title, rawOptions = {}) { try {
                 }
             }
 
-            if (mime.startsWith('video/') && options.videoMode === 'webm') {
-                try {
-                    const converted = await structuredTranscodeVideo(original, options.videoQuality);
-                    if (converted && (converted.size < original.size || !options.keepVideoFallback)) {
-                        selected = converted;
-                        selectedMime = converted.type;
-                        // The source is not duplicated after a successful conversion. The checkbox means
-                        // "keep the source when conversion fails or is not smaller", not "embed both".
-                        keepOriginalFallback = false;
-                        if (converted.size >= original.size)
-                            warnings.push('The requested WebM conversion was used even though it was not smaller than its source.');
-                    } else if (converted) {
-                        warnings.push('A video was preserved because the WebM result was not smaller than its source.');
-                    } else {
-                        warnings.push('A video was preserved because this browser cannot perform the requested WebM conversion.');
-                    }
-                } catch {
-                    warnings.push('A video was preserved because browser-side WebM conversion failed.');
-                }
+            if (mime.startsWith('video/')) {
+                selected = await selectWebsiteVideo(original, options, warnings);
+                selectedMime = selected.type || selectedMime;
             }
 
             const selectedPath = await storeAsset(selected);
-            const fallbackPath = keepOriginalFallback && selected !== original ? await storeAsset(original) : '';
-            return { path: selectedPath, originalPath: fallbackPath, mimeType: selectedMime, sourceMimeType: original.type || '' };
+            return { path: selectedPath, mimeType: selectedMime, sourceMimeType: original.type || '' };
          } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:ArrowFunction@7663', __javascriptError); throw __javascriptError; }})();
         assetCache.set(dataUrl, task);
         return task;
@@ -8852,7 +8856,6 @@ async function buildPublisherStructuredSite(title, rawOptions = {}) { try {
         if (!value.startsWith('data:')) continue;
         const asset = await resolveAsset(value);
         node.setAttribute('src', asset.path);
-        if (asset.originalPath) node.setAttribute('data-publisher-original-src', asset.originalPath);
         if (node instanceof HTMLSourceElement || node.tagName.toLowerCase() === 'source') node.setAttribute('type', asset.mimeType);
     }
 

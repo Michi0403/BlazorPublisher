@@ -460,14 +460,13 @@
                         <input type="range" min="0.35" max="1" step="0.01" @bind="_singleWebsiteOptions.ImageQuality" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" />
                     </label>
                 }
-                <label>
-                    <span>Videos</span>
-                    <select @bind="_singleWebsiteOptions.VideoMode">
-                        <option value="preserve">Preserve source — exact/lossless</option>
-                        <option value="webm">WebM VP9/VP8 + Opus — browser conversion</option>
-                    </select>
+                <div>
+                    <label for="single-website-video-mode">Videos</label>
+                    <DxComboBox TData="KeyValuePair<string, string>" TValue="string" InputId="single-website-video-mode"
+                                Data="@WebsiteVideoModes" ValueFieldName="Key" TextFieldName="Value"
+                                @bind-Value="_singleWebsiteOptions.VideoMode" />
                     <small>WebM conversion is local and can take approximately the duration of the video.</small>
-                </label>
+                </div>
                 @if (_singleWebsiteOptions.VideoMode == "webm")
                 {
                     <label>
@@ -476,11 +475,11 @@
                     </label>
                     <label class="publisher-check-row">
                         <input type="checkbox" @bind="_singleWebsiteOptions.KeepVideoFallback" />
-                        <span>Keep source video if conversion fails or is not smaller</span>
+                        <span>Keep browser-compatible sources if WebM is no smaller</span>
                     </label>
                 }
             </div>
-            <aside class="website-export-doctrine">Preserve is the default and changes nothing. Compression only affects media embedded into this exported file; publication source data stays untouched.</aside>
+            <aside class="website-export-doctrine">Export settings apply to the generated HTML.</aside>
             <footer class="publisher-dialog-actions">
                 <button type="button" class="publisher-dialog-button" @onclick="CloseSingleWebsiteExport" disabled="@_singleWebsiteExporting">Cancel</button>
                 <button type="button" class="publisher-dialog-button primary" @onclick="ExportSingleWebsite" disabled="@_singleWebsiteExporting">
@@ -547,14 +546,13 @@
                     </label>
                 }
 
-                <label>
-                    <span>Videos</span>
-                    <select @bind="_structuredWebsiteOptions.VideoMode">
-                        <option value="preserve">Preserve source — exact/lossless</option>
-                        <option value="webm">WebM VP9/VP8 + Opus — optional browser conversion</option>
-                    </select>
+                <div>
+                    <label for="structured-website-video-mode">Videos</label>
+                    <DxComboBox TData="KeyValuePair<string, string>" TValue="string" InputId="structured-website-video-mode"
+                                Data="@WebsiteVideoModes" ValueFieldName="Key" TextFieldName="Value"
+                                @bind-Value="_structuredWebsiteOptions.VideoMode" />
                     <small>WebM conversion runs locally in the browser and can take approximately the video duration.</small>
-                </label>
+                </div>
 
                 @if (_structuredWebsiteOptions.VideoMode == "webm")
                 {
@@ -564,7 +562,7 @@
                     </label>
                     <label class="publisher-check-row">
                         <input type="checkbox" @bind="_structuredWebsiteOptions.KeepVideoFallback" />
-                        <span>Keep the original video as a compatibility fallback</span>
+                        <span>Keep browser-compatible sources if WebM is no smaller</span>
                     </label>
                 }
 
@@ -575,7 +573,7 @@
             </div>
 
             <aside class="website-export-doctrine">
-                Separating media from HTML is already lossless and removes Base64 overhead. PublisherStudio never labels video transcoding as lossless; exact preservation remains the default.
+                Choose Preserve source when the export must retain the original video bytes.
             </aside>
 
             <footer class="publisher-dialog-actions">
@@ -607,6 +605,12 @@
 
 
 @code {
+    private static readonly IReadOnlyList<KeyValuePair<string, string>> WebsiteVideoModes =
+    [
+        new("compatible", "Browser compatibility (convert when needed)"),
+        new("preserve", "Preserve source (exact bytes)"),
+        new("webm", "WebM VP9/VP8 + Opus")
+    ];
 
     /// <summary>
     /// Stores the internal page surface state used by <see cref="Editor"/> while executing its surrounding workflow.
@@ -3367,7 +3371,7 @@
                     ? await JS.InvokeAsync<SingleWebsiteExportResult>("publisherStudio.exportWebsite", fileName, State.Document.Name, _singleWebsiteOptions).ConfigureAwait(true)
                     : await JS.InvokeAsync<SingleWebsiteExportResult>("publisherStudio.exportSite", fileName, State.Document.Name, _singleWebsiteOptions).ConfigureAwait(true);
                 _singleWebsiteExportVisible = false;
-                var warningText = result.Warnings.Count > 0 ? $" · {result.Warnings.Count} warning(s)" : string.Empty;
+                var warningText = EditorText.FormatWebsiteExportWarnings(result.Warnings);
                 var savedText = result.SourceBytes > result.OutputBytes && result.SourceBytes > 0
                     ? $" · {100d - result.OutputBytes * 100d / result.SourceBytes:0.#}% media reduction"
                     : string.Empty;
@@ -3495,8 +3499,8 @@
                 var reduction = result.SourceBytes > 0
                     ? $" · {Math.Max(0, 100d - result.ArchiveBytes * 100d / result.SourceBytes):0.#}% smaller than embedded source data"
                     : string.Empty;
-                var warningText = result.Warnings.Count > 0 ? $" · {result.Warnings.Count} warning(s)" : string.Empty;
-                ShowNotice($"Exported {result.FileName} with {result.AssetCount} asset(s){reduction}{warningText}.");
+                var warningText = EditorText.FormatWebsiteExportWarnings(result.Warnings);
+                ShowNotice($"Exported {result.FileName} with {result.AssetCount} asset(s){reduction}.{warningText}");
             }
             catch (Exception ex)
             {
@@ -5982,7 +5986,7 @@
         /// Gets or sets the video mode value that forms part of the single website export state consumed or produced by the surrounding workflow.
         /// </summary>
         /// <value>The video mode value exposed by <see cref="SingleWebsiteExportOptions"/>.</value>
-        public string VideoMode { get; set; } = "preserve";
+        public string VideoMode { get; set; } = "compatible";
         /// <summary>
         /// Gets or sets the video quality value that forms part of the single website export state consumed or produced by the surrounding workflow.
         /// </summary>
@@ -6050,7 +6054,7 @@
         /// Gets or sets the video mode value that forms part of the structured website export state consumed or produced by the surrounding workflow.
         /// </summary>
         /// <value>The video mode value exposed by <see cref="StructuredWebsiteExportOptions"/>.</value>
-        public string VideoMode { get; set; } = "preserve";
+        public string VideoMode { get; set; } = "compatible";
         /// <summary>
         /// Gets or sets the video quality value that forms part of the structured website export state consumed or produced by the surrounding workflow.
         /// </summary>

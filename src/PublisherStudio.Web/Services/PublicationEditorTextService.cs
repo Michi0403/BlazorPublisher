@@ -65,6 +65,22 @@ public sealed class PublicationEditorTextService
         }
     }
 
+    /// <summary>Formats the individual browser export warnings for the editor notification.</summary>
+    /// <param name="warnings">Warnings received from the export operation.</param>
+    /// <returns>The distinct warning messages, with a separator for appending them to the completion notice.</returns>
+    public string FormatWebsiteExportWarnings(IReadOnlyCollection<string> warnings)
+    {
+        try
+        {
+            return warnings.Count == 0 ? string.Empty : $" · {string.Join(" ", warnings.Distinct())}";
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Formatting browser export warnings failed.");
+            return " · Export warnings could not be displayed.";
+        }
+    }
+
     /// <summary>
     /// Stores the logger used to record failures while deterministic editor text keys are assembled.
     /// </summary>

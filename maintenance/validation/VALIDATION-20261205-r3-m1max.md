@@ -109,3 +109,15 @@ The packaging retry's installer compile preflight restore took 19.93 minutes and
 ### Help PDF visual retest
 
 The RX 7900 XTX team recorded two unsupported ornament characters that printed as boxes in the installed Help PDF. The newly built LocalGPT 8.3.2 cover reproduced the exact fault on the M1 Max. PublisherStudio's print styles used the same U+FF65 and U+FF9F pair. `codex/fix/pdf-cover-glyphs` commit `8cad0026` replaces them with a middle dot and degree sign in both ornaments. A one-page Edge PDF built from both apps' real modified CSS rendered all four ornaments correctly in Poppler. The in-progress native package predates this visual correction. Repeat complete generated Help PDF checks on both platforms after integrating the fix.
+
+### Signed arm64 candidate · local package verification
+
+The retry exited 0 and produced the Developer ID-signed 5.2.4 DMG, PKG and TAR.GZ for local testing. The DMG checksum, Installer-read PKG and independent app signature checks passed. The local packaging run skipped Apple notarization. The candidate combines `888a415b` with the licensed runtime and source-fingerprint changes `f53acb32` and `c4c76e76`. The final TAR.GZ retained the byte-identical public DevExtreme license and `dx.all.js`, and the expected 5.2.4 website export JavaScript. The release generated and validated a 2,816-page Help PDF. Its rendered cover also reproduced the four ornament boxes, as expected from the source used. The runtime-neutral installer preflight and glyph corrections are separate commits for the next build.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `PublisherStudio-5.2.4-osx-arm64-full.dmg` | `fc912c4436b9a4811d40be23cea9f2c41f5186f843d6f830d68e72852543197b` |
+| `PublisherStudio-5.2.4-osx-arm64-full.pkg` | `643f4dc2ebecaaa4a40276c7bfbd3d2813bfafb5cac03e7394b916f0ec63a51c` |
+| `PublisherStudio-5.2.4-osx-arm64-full.tar.gz` | `89a78f135cc186ccb443d61fe05f09d73dbae21c474d7d225e08dd5bfcb9d07c` |
+
+Candidate source fingerprint `b603467804bf2f3c61cd9054b5324c9ae5db2ce24f0a0e6821984744dae7074d`. Files are under `/private/tmp/publisherstudio-release-review-888a415b/native-artifacts`. Installed print, video and workbook candidate checks remain open. The original LocalGPT, PublisherStudio and Ollama PIDs 25590, 25721 and 25276 were still running after both builds.

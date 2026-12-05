@@ -1204,9 +1204,11 @@ Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $artifacts $
 
 # Compile the dependency-light setup before entering the multi-hour documentation/notarization lane.
 # Setup-only compiler regressions must fail while the release is still cheap to restart.
+# The native publishing step restores the runtime packs for its requested target separately.
+$installerPreflightProperties = @('-p:RuntimeIdentifier=', '-p:RuntimeIdentifiers=')
 Write-Host "Preflighting the PublisherStudio installer compile before expensive documentation and native packaging..." -ForegroundColor Cyan
-Invoke-DotNet -Arguments @("restore", $setupProject, "--disable-parallel", "--force-evaluate") -FailureMessage "PublisherStudio installer preflight restore failed."
-Invoke-DotNet -Arguments @("build", $setupProject, "-c", $Configuration, "--no-restore", "-maxcpucount:1") -FailureMessage "PublisherStudio installer preflight compile failed."
+Invoke-DotNet -Arguments (@("restore", $setupProject, "--disable-parallel", "--force-evaluate") + $installerPreflightProperties) -FailureMessage "PublisherStudio installer preflight restore failed."
+Invoke-DotNet -Arguments (@("build", $setupProject, "-c", $Configuration, "--no-restore", "-maxcpucount:1") + $installerPreflightProperties) -FailureMessage "PublisherStudio installer preflight compile failed."
 Write-Host "PublisherStudio installer compile preflight passed." -ForegroundColor Green
 
 Prepare-PublisherStudioClientAssets

@@ -14,13 +14,18 @@ $outputs = @(
     'docs/PublisherStudio-5.0.2.pdf'
     'src/PublisherStudio.Web/wwwroot/help-docs/index.html'
     'src/PublisherStudio.Web/obj/build.asset'
+    'src/PublisherStudio.Web/node_modules/.bin/devextreme-bundler'
+    'src/PublisherStudio.Web/node_modules/devextreme/package.json'
     '.github/pages/publisherstudio-docs.zip'
     'artifacts/release/PublisherStudio.zip'
 )
 $source = Join-Path $fixture 'docs/architecture/diagram.md'
+$packageLock = Join-Path $fixture 'src/PublisherStudio.Web/package-lock.json'
 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($source))
+[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($packageLock))
 try {
     [IO.File]::WriteAllText($source, 'Authored documentation')
+    [IO.File]::WriteAllText($packageLock, '{}')
     $expected = Get-ReleaseSourceFingerprint -RepositoryRoot $fixture
     foreach ($relative in $outputs) {
         $file = Join-Path $fixture $relative
@@ -41,6 +46,11 @@ try {
     if ((Get-ReleaseSourceFingerprint -RepositoryRoot $fixture) -cne $expected) {
         throw 'Removal of a rendered documentation chunk changed the release source fingerprint.'
     }
+    [IO.File]::WriteAllText($packageLock, '{"lockfileVersion":3}')
+    if ((Get-ReleaseSourceFingerprint -RepositoryRoot $fixture) -ceq $expected) {
+        throw 'A package-lock change did not invalidate the release source fingerprint.'
+    }
+    [IO.File]::WriteAllText($packageLock, '{}')
     [IO.File]::AppendAllText($source, ' changed')
     if ((Get-ReleaseSourceFingerprint -RepositoryRoot $fixture) -ceq $expected) {
         throw 'An authored documentation change did not invalidate the release source fingerprint.'

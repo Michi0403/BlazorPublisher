@@ -9,7 +9,7 @@ function Get-ReleaseSourceFingerprint {
     $separator = [IO.Path]::DirectorySeparatorChar
     $rootPrefix = $root.TrimEnd($separator) + $separator
     $excludedNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    $excludedNames.UnionWith([string[]]@('.git', '.vs', 'artifacts', 'bin', 'obj', '__pycache__', '.pytest_cache', 'packages'))
+    $excludedNames.UnionWith([string[]]@('.git', '.vs', 'artifacts', 'bin', 'obj', '__pycache__', '.pytest_cache', 'packages', 'node_modules'))
     $excludedDirectories = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $excludedDirectories.UnionWith([string[]]@(
         'docs/input'

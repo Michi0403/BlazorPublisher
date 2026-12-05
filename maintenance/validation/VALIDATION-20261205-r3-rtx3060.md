@@ -4,6 +4,8 @@ Installed PublisherStudio 5.2.2+005c5a1297572d44c98189f77d39d9ac9f2d3da6, port 5
 
 3 Pass · 6 Fail · 4 Blocked · 0 Not applicable · 12 Pending. Counts include submodes and checks shared by both reports.
 
+See the [QA retrospective](RETROSPECTIVE-20261205-r3.md) for workflow feedback, prioritized fixes, and proposed retests.
+
 | Case or mode | Result | Observation and remaining verification |
 | --- | --- | --- |
 | A01 | Blocked | Warm reopen passed. PublisherStudio reopened the scratch publication, and LocalGPT served the same 20-byte artifact before and after a browser refresh. The owner declined a reboot window. Cold boot remains blocked. Receipt in installed-round4-browser-receipts.md. |

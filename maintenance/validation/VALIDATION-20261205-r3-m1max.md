@@ -66,3 +66,23 @@ The final files are in the current user's Downloads folder. Browser download con
 - `Field Station Briefing · 20261205-r3 · m1max · UI QA · media-website.zip` (export status reported 84 assets)
 
 The preceding UI QA revision was reopened from the native file after browser refresh and confirmed the image, calculated values, panels, and audio. The media revision added the trimmed MOV and is saved and exported. PublisherStudio and LocalGPT retained their original listener PIDs at handoff. No pairing, identity, installer or app processes were restarted.
+
+## Retest after the `main` pull · 5 December 2026
+
+Compared `84131818` with the running PublisherStudio 5.2.2 and the [RTX 3060 round-three evidence](https://github.com/Michi0403/BlazorPublisher/blob/99971c5b/maintenance/validation/VALIDATION-20261205-r3-rtx3060.md). The installed bundle predates the merged print and video changes, although the source project still carries the 5.2.2 version number. The isolated `main` Release build passed with zero warnings and zero errors, including the documentation and PDF build. The seven document and HTML export regression checks passed.
+
+| Finding | Current evidence and remaining check |
+| --- | --- |
+| P09 print pagination and editor chrome | `891a3ed6` supplies default and named sheet dimensions and removes editor wrappers from the print flow. RTX QA recorded four landscape sheets from the patched editor through Edge’s PDF destination. The installed Mac 5.2.2 generated a three-sheet preview for its one-page blank publication through File → Print / Save as PDF. Repeat on the built candidate with four populated pages, mixed orientations, the browser PDF destination, and the system print dialog. The RTX Windows system dialog’s forced portrait output remains open. |
+| P09 offline video in HTML and website ZIP | `84131818` defaults to browser-compatible video and retains a successful WebM conversion for unsupported originals even when it is larger. The existing 5.2.2 default export still showed a disabled video timeline in Edge on page 4 of 4. Repeat native preview and offline playback for interactive HTML, single-file site and extracted ZIP, including explicit Preserve, source fallback and warning behavior. |
+| DevExpress browser asset preparation | The first clean source build restored NuGet and completed `npm ci`, then failed resolving `devextreme@26.1.6` through a separate `npx` registry request. The network-enabled retry generated the license and completed the build. Fix branch `codex/fix/publisherstudio-locked-devextreme` commit `f53acb32` pins the same full DevExtreme package in `package-lock.json`. The official generator and browser payload use the restored package. With the npm cache warmed once, offline regeneration succeeded and `dx.all.js` and the generated public license matched the unmodified build byte-for-byte. The fix branch Release application build passed offline with zero warnings and zero errors, with documentation generation disabled for this second build. |
+
+### Findings the merged changes leave open
+
+| Finding | Required follow-up |
+| --- | --- |
+| P09 missing DevExtreme icon fonts in standalone exports | The video change does not alter icon-font embedding. Verify HTML and ZIP requests offline with icons visible in the editor and export, then check every referenced font resolves locally. |
+| P03 and W02 AI workbook changes not present in the downloaded result | RTX QA saw a Finished outcome while workbook inspection showed the expected edit was missing. Check correlated receipt and browser read-back, then reopen the independent download and publication to confirm the cells, formula caches, filters and chart data. M1 Max chart binding remains unverified. |
+| W01–W05 pairing, translation, OCR and delivery | M1 Max has expired reciprocal trust. RTX QA had authenticated transport and still observed wrong or doubly escaped translation, extra OCR markup, incomplete delivery, and reconnect gaps. Validate paired actions against exact text, placeholders, payloads and receipts. |
+| P05–P09 wider media and presentation coverage | Captions, streaming, full exported animation and presentation sample coverage remain open. Print and video source changes do not cover those cases. |
+| B03/B05 Windows package and installed lifetime | The shared LocalGPT PDFsharp license entry has a source fix and the archived license-byte guard passed. Signed production packaging, first launch, update and recovery still require their own platform runs. The current QA session kept both installed apps running. |

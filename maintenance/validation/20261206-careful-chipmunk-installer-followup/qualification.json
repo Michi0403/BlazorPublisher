@@ -1,0 +1,238 @@
+{
+  "actor": "Codex testing",
+  "verifiedUtc": "2026-12-06T17:54:47.710029+00:00",
+  "sourceCommit": "23065ce96400aa0f121fe8ddf0f1b245f6f42838",
+  "upstreamCommit": "4712bc52e20c4f6f4165a6cc03ff08baddc1b0d9",
+  "sourceFingerprint": "a7b1fe7d21241bfe744c2e62a2c054851420e420311ad99f4d740f03f94f821c",
+  "releaseVersion": "5.2.9",
+  "priorManifestSha256": "b0aa6950a7c0449ca7cbc4923c8522308b7d8f8493eb4f89a0f98facb34aa56a",
+  "hostReleaseProfile": "Windows all, WSL off",
+  "preparedDocumentation": true,
+  "releaseManifestBytes": 1303,
+  "releaseManifestSha256": "37fafc0af8e4149cc1016f161e2a8a3dc95d0ef8048ae65ba00c002a6776d9b3",
+  "manifestEntries": 15,
+  "payloadBytes": 849775811,
+  "files": {
+    "LICENSE.MD": {
+      "bytes": 2131,
+      "sha256": "8a6378765aa2e4debc9fad6f563791891f47204b7dd0acef1ece75bdef9b01d2"
+    },
+    "LocalGPT.ReleasePackaging.1.1.3.nupkg": {
+      "bytes": 992829,
+      "sha256": "75bd0193b121216617ad77fc395cd6d0bbbd393614fed3e4c6cb7499705a8440"
+    },
+    "LocalGPT.WireProtocolVersion.2.1.1.nupkg": {
+      "bytes": 24614,
+      "sha256": "35d0e94af398130e20e564cb9ac18ee162755adfc391bd18a943e7ffe6b546a2"
+    },
+    "PublisherStudio-5.2.9.pdf": {
+      "bytes": 77422790,
+      "sha256": "ec5075f1350fc9dd4a8412cfc2c58f76d7501aa41899e3878033995fc9e901fb"
+    },
+    "PublisherStudio.ico": {
+      "bytes": 35967,
+      "sha256": "2457422c030bf167e27bf6b3c5dacd62583bc40f9cb1b0d94b2a8d1b9dd30c8b"
+    },
+    "PublisherStudio.Setup.exe": {
+      "bytes": 37952301,
+      "sha256": "03edeecd1bf5bb5951f3921980cad4cadd5781c3c4a73dc7406dd8817a4afa56"
+    },
+    "README.md": {
+      "bytes": 6041,
+      "sha256": "df751c6289e5fb6c2f987d451646e0f63b274e6ba0bfc172e0801ebd2fef43b3"
+    },
+    "setupwinarm64.zip": {
+      "bytes": 31308543,
+      "sha256": "fbb9f5940ba559ab435dd3b9fe054e12f74bf82ca9c75d720debe96cfd9fe970"
+    },
+    "setupwinx64.zip": {
+      "bytes": 32681723,
+      "sha256": "3770bf3689d90d49b81c41b347d8c37381679732bee55faece6199a96f51b1ca"
+    },
+    "setupwinx86.zip": {
+      "bytes": 30475249,
+      "sha256": "e3f069a6b79b34263cc37d958f43f2ac702142516e448f4dcd32b4a6ce70ae48"
+    },
+    "SOURCE-SHA256.txt": {
+      "bytes": 65,
+      "sha256": "6f37d6a4fa78a07d82509c3cd1fe193e49e21b3e1a8d61f7f79ac75281d7dca5"
+    },
+    "THIRD-PARTY-NOTICES.md": {
+      "bytes": 3305,
+      "sha256": "42aff295beca8ea44517bcf7e1ca5c50ef26bfe8a0450beceac654bc7e95b8df"
+    },
+    "winarm64.zip": {
+      "bytes": 212554956,
+      "sha256": "03e58d81ddbb030fc1fec54a7983693e763be1ba07e2e65eb4155a5ac4e3a24f"
+    },
+    "winx64.zip": {
+      "bytes": 215461218,
+      "sha256": "e651864e85d999b38c2c6a89a12674d9a69e7af0457c890020309cf4d08bf072"
+    },
+    "winx86.zip": {
+      "bytes": 210854079,
+      "sha256": "be8e35f45001d79bb0947f49730e4a4b12349cbd56b328393190d316346dcada"
+    }
+  },
+  "packagingHelper": {
+    "id": "LocalGPT.ReleasePackaging",
+    "version": "1.1.3",
+    "matchesRepositoryPackageAndPriorStaging": true,
+    "crcAndLicenseEntriesChecked": true,
+    "manifestCommand": "sha256",
+    "commandExitCode": 0,
+    "recomputedManifestEntries": 15,
+    "recomputedManifestSha256": "8d64ab9373ff1de86b50152402afe160759bb3044939b15816ff678cd530f139",
+    "everyRecomputedLineMatched": true,
+    "recomputedManifestByteIdentical": false
+  },
+  "archives": {
+    "winx64.zip": {
+      "entries": 2123,
+      "machine": "0x8664",
+      "crcChecked": true,
+      "version": "5.2.9",
+      "sourceFingerprint": "a7b1fe7d21241bfe744c2e62a2c054851420e420311ad99f4d740f03f94f821c",
+      "applicationDllSha256": "cef21cb740ace9f37eb3611552514c79e526560efe23df6444618aabbf761786",
+      "embeddedPdfIdentical": true
+    },
+    "setupwinx64.zip": {
+      "entries": 9,
+      "machine": "0x8664",
+      "crcChecked": true,
+      "version": "5.2.9",
+      "sourceFingerprint": "a7b1fe7d21241bfe744c2e62a2c054851420e420311ad99f4d740f03f94f821c",
+      "standaloneSetupIdentical": true
+    },
+    "winx86.zip": {
+      "entries": 2122,
+      "machine": "0x14c",
+      "crcChecked": true,
+      "version": "5.2.9",
+      "sourceFingerprint": "a7b1fe7d21241bfe744c2e62a2c054851420e420311ad99f4d740f03f94f821c",
+      "applicationDllSha256": "1dc09c3ed50f0edeaa67cd89ba23ac54e6addb3fa3722c1afdfaa9c0b1fb458e",
+      "embeddedPdfIdentical": true
+    },
+    "setupwinx86.zip": {
+      "entries": 9,
+      "machine": "0x14c",
+      "crcChecked": true,
+      "version": "5.2.9",
+      "sourceFingerprint": "a7b1fe7d21241bfe744c2e62a2c054851420e420311ad99f4d740f03f94f821c"
+    },
+    "winarm64.zip": {
+      "entries": 2123,
+      "machine": "0xaa64",
+      "crcChecked": true,
+      "version": "5.2.9",
+      "sourceFingerprint": "a7b1fe7d21241bfe744c2e62a2c054851420e420311ad99f4d740f03f94f821c",
+      "applicationDllSha256": "6aa4202619e2279b83cf340e65cb3048a09d4693960a1265fadf4f4677932d7e",
+      "embeddedPdfIdentical": true
+    },
+    "setupwinarm64.zip": {
+      "entries": 9,
+      "machine": "0xaa64",
+      "crcChecked": true,
+      "version": "5.2.9",
+      "sourceFingerprint": "a7b1fe7d21241bfe744c2e62a2c054851420e420311ad99f4d740f03f94f821c"
+    }
+  },
+  "runtimeSmoke": {
+    "winx64": {
+      "actor": "Codex testing",
+      "archive": "winx64.zip",
+      "archiveSha256": "e651864e85d999b38c2c6a89a12674d9a69e7af0457c890020309cf4d08bf072",
+      "startedUtc": "2026-12-06T17:43:00.397594+00:00",
+      "privateProfile": true,
+      "version": "5.2.9",
+      "reportedPidAndExecutableMatched": true,
+      "health": "Healthy",
+      "homeHttp": 200,
+      "documentationStatusHttp": 200,
+      "documentationHtmlHttp": 200,
+      "xmlCommentCount": 11253,
+      "pdfHttp": 206,
+      "pdfContentRange": "bytes 0-7/77422790",
+      "applicationDllSha256": "cef21cb740ace9f37eb3611552514c79e526560efe23df6444618aabbf761786",
+      "setupHelp": {
+        "sha256": "03edeecd1bf5bb5951f3921980cad4cadd5781c3c4a73dc7406dd8817a4afa56",
+        "archiveSha256": "3770bf3689d90d49b81c41b347d8c37381679732bee55faece6199a96f51b1ca",
+        "exitCode": 0,
+        "installAndFFmpegSwitchesPresent": true
+      },
+      "ownedListenerClosed": true,
+      "completedUtc": "2026-12-06T17:43:12.508974+00:00"
+    },
+    "winx86": {
+      "actor": "Codex testing",
+      "archive": "winx86.zip",
+      "archiveSha256": "be8e35f45001d79bb0947f49730e4a4b12349cbd56b328393190d316346dcada",
+      "startedUtc": "2026-12-06T17:48:08.099049+00:00",
+      "privateProfile": true,
+      "version": "5.2.9",
+      "reportedPidAndExecutableMatched": true,
+      "health": "Healthy",
+      "homeHttp": 200,
+      "documentationStatusHttp": 200,
+      "documentationHtmlHttp": 200,
+      "xmlCommentCount": 11253,
+      "pdfHttp": 206,
+      "pdfContentRange": "bytes 0-7/77422790",
+      "applicationDllSha256": "1dc09c3ed50f0edeaa67cd89ba23ac54e6addb3fa3722c1afdfaa9c0b1fb458e",
+      "ownedListenerClosed": true,
+      "completedUtc": "2026-12-06T17:48:20.998713+00:00"
+    }
+  },
+  "releaseManifestEncoding": "UTF-8 without BOM, CRLF",
+  "releaseManifestBytesBase64": "OGE2Mzc4NzY1YWEyZTRkZWJjOWZhZDZmNTYzNzkxODkxZjQ3MjA0YjdkZDBhY2VmMWVjZTc1YmRlZjliMDFkMiAgTElDRU5TRS5NRA0KNzViZDAxOTNiMTIxMjE2NjE3YWQ3N2ZjMzk1Y2Q2ZDBiYmJkMzkzNjE0ZmVkM2U0YzZjYjc0OTk3MDVhODQ0MCAgTG9jYWxHUFQuUmVsZWFzZVBhY2thZ2luZy4xLjEuMy5udXBrZw0KMzVkMGU5NGFmMzk4MTMwZTIwZTU2NGNiOWFjMThlZTE2Mjc1NWFkZmMzOTFiZDE4YTk0M2U3ZmZlNmI1NDZhMiAgTG9jYWxHUFQuV2lyZVByb3RvY29sVmVyc2lvbi4yLjEuMS5udXBrZw0KZWM1MDc1ZjEzNTBmYzlkZDRhODQxMmNmYzJjNThmNzZkNzUwMWFhNDE4OTllMzg3ODAzMzk5NWZjOWU5MDFmYiAgUHVibGlzaGVyU3R1ZGlvLTUuMi45LnBkZg0KMjQ1NzQyMmMwMzBiZjE2N2UyN2JmNmIzYzVkYWNkNjI1ODNiYzQwZjljYjFiMGQ5NGIyYThkMWI5ZGQzMGM4YiAgUHVibGlzaGVyU3R1ZGlvLmljbw0KMDNlZGVlY2QxYmY1YmI1OTUxZjM5MjE5ODBjYWQ0Y2FkZDU3ODFjM2M0YTczZGM3NDA2ZGQ4ODE3YTRhZmE1NiAgUHVibGlzaGVyU3R1ZGlvLlNldHVwLmV4ZQ0KZGY3NTFjNjI4OWU1ZmI2YzJmOTg3ZDQ1MTY0NmUwZjYzYjI3NGU2YmEwYmZjMTcyZTA4MDFlYmQyZmVmNDNiMyAgUkVBRE1FLm1kDQpmYmI5ZjU5NDBiYTU1OWFiNDM1ZGQzYjlmZTA1NGUxMmY3NGJmODJjYTljNzVkNzIwZGViZTk2Y2ZkOWZlOTcwICBzZXR1cHdpbmFybTY0LnppcA0KMzc3MGJmMzY4OWQ5MGQ0OWI4MWM0MWIzNDdkOGMzNzM4MTY3OTczMmJlZTU1ZmFlY2U2MTk5YTk2ZjUxYjFjYSAgc2V0dXB3aW54NjQuemlwDQplM2YwNjlhNmI3OWIzNDI2M2NjMzdkOTU4ZjQzZjJhYzcwMjE0MjUxNmU0NDhmNGRjZDMyYjRhNmNlNzBhZTQ4ICBzZXR1cHdpbng4Ni56aXANCjZmMzdkNmE0ZmE3OGEwN2Q4MjUwOWMzY2QxZmUxOTNlNDllMjFiM2UxYThkNjFmN2Y3OWFjNzUyODFkN2RjYTUgIFNPVVJDRS1TSEEyNTYudHh0DQo0MmFmZjI5NWJlY2E4ZWE0NDUxN2JjZjdlMWNhNWM1MGVmMjZiZmU4YTA0NTBiZWNlYWM2NTRiYzdlOTViOGRmICBUSElSRC1QQVJUWS1OT1RJQ0VTLm1kDQowM2U1OGQ4MWRkYmIwMzBmYzFmZWM1NGE3OTgzNjkzZTc2M2JlMWJhMDdlMmU2NWViNDE1NWE1YWM0ZTNhMjRmICB3aW5hcm02NC56aXANCmU2NTE4NjRlODVkOTk5YjM4YzJjNmE4OWExMjY3NGQ5YTY5ZTdhZjA0NTdjODkwMDIwMzA5Y2Y0ZDA4YmYwNzIgIHdpbng2NC56aXANCmJlOGUzNWY0NTAwMWQ3OWJiMDk0N2Y0OTczMGU0YTRiMTIzNDljYmQ1NmIzMjgzOTMxOTBkMzE2MzQ2ZGNhZGEgIHdpbng4Ni56aXANCg==",
+  "productionValidator": {
+    "prior": {
+      "candidate": "prior",
+      "sourceFingerprint": "e21788069d6473ba9951128d4896d2a5bfbd651f94d3f3500ee65be562df1e06",
+      "releaseValidatorAccepted": false,
+      "helperIncludedInVersionDirectory": false,
+      "windowsRequiredRuntimeAssets": [
+        "winx64.zip",
+        "setupwinx64.zip",
+        "PublisherStudio.Setup.exe",
+        "winx86.zip",
+        "setupwinx86.zip",
+        "winarm64.zip",
+        "setupwinarm64.zip"
+      ]
+    },
+    "merged": {
+      "candidate": "merged",
+      "sourceFingerprint": "a7b1fe7d21241bfe744c2e62a2c054851420e420311ad99f4d740f03f94f821c",
+      "releaseValidatorAccepted": true,
+      "helperIncludedInVersionDirectory": true,
+      "windowsRequiredRuntimeAssets": [
+        "winx64.zip",
+        "setupwinx64.zip",
+        "PublisherStudio.Setup.exe",
+        "winx86.zip",
+        "setupwinx86.zip",
+        "winarm64.zip",
+        "setupwinarm64.zip"
+      ]
+    }
+  },
+  "regressions": {
+    "pwsh": {
+      "test": "tests/static/Assert-ReleaseBundleCompleteness.ps1",
+      "result": "pass",
+      "stdoutSha256": "d28436ba47157659d5b44f1ff1aee968b749c5396f257514b95af38f2b8d41e8"
+    },
+    "ps51": {
+      "test": "tests/static/Assert-ReleaseBundleCompleteness.ps1",
+      "result": "pass",
+      "stdoutSha256": "d28436ba47157659d5b44f1ff1aee968b749c5396f257514b95af38f2b8d41e8"
+    }
+  },
+  "releaseBuilderLogSha256": "c28ef63a55cbdc53a57075715291d56dd58040c3f028c421d04ae67615729648",
+  "documentation": {
+    "pages": 2833,
+    "apiHtmlPages": 791,
+    "embeddedPdfMatchesStandaloneInAllRids": true
+  }
+}

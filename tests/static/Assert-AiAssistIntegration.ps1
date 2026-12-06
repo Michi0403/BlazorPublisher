@@ -24,6 +24,6 @@ $keys = @($base.PSObject.Properties.Name | Sort-Object)
 foreach ($culture in @('de-DE','es-ES','fr-FR','ja-JP','uk-UA')) {
     $catalog = Get-Content -LiteralPath (Join-Path $root "$culture.json") -Raw | ConvertFrom-Json
     $other = @($catalog.PSObject.Properties.Name | Sort-Object)
-    if ((Compare-Object $keys $other).Count -gt 0) { throw "AI context localization catalog mismatch: $culture" }
+    if (@(Compare-Object $keys $other).Count -gt 0) { throw "AI context localization catalog mismatch: $culture" }
 }
 Write-Output 'PublisherStudio AI Assist context, native insertion, and localization source contract passed.'

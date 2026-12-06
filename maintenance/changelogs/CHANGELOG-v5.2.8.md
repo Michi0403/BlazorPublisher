@@ -18,6 +18,7 @@ Changes since the public [PublisherStudio 5.2.2 release](https://github.com/Mich
 - Keep the installer compile preflight portable and resolve native runtime packs during the target publish.
 - Use polling for configuration changes in the macOS launcher to avoid startup stalls observed on some Macs.
 - Merge and verify the complete offline handbook with the shared managed release-packaging helper. Release builds skip external PDF rewriting even when Ghostscript or qpdf is installed. Standalone builds can bootstrap the helper anonymously from pinned public source, and sibling checkouts can build it locally.
+- Include the shared release-packaging helper and 1-Wire NuGet packages alongside the installer and platform downloads.
 - Use an installed RPM builder when available. Homebrew RPM tooling is installed only with `-ProvisionNativePackagingTools`.
 
 [Full source comparison from v522](https://github.com/Michi0403/BlazorPublisher/compare/v522...663125a92e9e1857eea7e3d73e26b3bee4832b4b)

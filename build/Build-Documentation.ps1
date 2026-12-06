@@ -7,6 +7,7 @@
     [string]$DocumentationCacheRoot = "",
     [string]$PackagingTool = "",
     [switch]$RequirePdf,
+    # Compatibility with existing build invocations. Documentation uses the managed PDF tool.
     [switch]$DisablePdfToolProvisioning
 )
 
@@ -313,7 +314,6 @@ $documentationSerializeHeavyStages = $documentationLowMemoryMode -or
 if ($documentationSystemMemoryGiB -gt 0) {
     Write-Host ("PublisherStudio documentation memory policy: {0:n1} GiB system RAM -> {1} PDF page(s)/chunk, Chromium JS heap {2} MiB, Node heap {3} MiB, DocFX max parallelism {4}, browser timeout {5} ms, chunk retries {6}. Low-memory mode={7}; monolithic fallback={8}." -f $documentationSystemMemoryGiB,$browserPdfChunkPages,$browserJavaScriptHeapMb,$documentationNodeHeapMb,$docfxBuildMaxParallelism,$browserPdfTimeoutMilliseconds,$browserPdfChunkRetries,$documentationLowMemoryMode,$allowMonolithicPdfFallback) -ForegroundColor DarkCyan
 }
-$pdfCompressionTriggerBytes = 134217728L
 # A standalone handbook larger than 256 MiB is already too large for a sane desktop-app release.
 # The PDF is embedded for offline help, so a pathological handbook would directly bloat every self-contained package.
 $maximumSanePdfBytes = 268435456L
@@ -2555,237 +2555,6 @@ function Invoke-PublisherStudioChunkedBrowserPdf {
     finally { Remove-PublisherStudioTemporaryPath -Path $chunkRoot }
 }
 
-function Resolve-PublisherStudioHomebrew {
-    $candidates = [System.Collections.Generic.List[string]]::new()
-    $command = Get-Command brew -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($null -ne $command) {
-        $commandPath = if (-not [string]::IsNullOrWhiteSpace([string]$command.Source)) { [string]$command.Source } else { [string]$command.Path }
-        if (-not [string]::IsNullOrWhiteSpace($commandPath)) { $candidates.Add($commandPath) }
-    }
-    # VS Code and non-login PowerShell shells on macOS do not always inherit the Homebrew PATH.
-    # Probe both canonical Apple-Silicon and Intel Homebrew locations explicitly.
-    if ([Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::OSX)) {
-        $candidates.Add('/opt/homebrew/bin/brew')
-        $candidates.Add('/usr/local/bin/brew')
-    }
-    foreach ($candidate in $candidates) {
-        if ([string]::IsNullOrWhiteSpace($candidate)) { continue }
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return [IO.Path]::GetFullPath($candidate) }
-    }
-    return $null
-}
-
-
-function Find-PublisherStudioQpdf {
-    $candidates = [System.Collections.Generic.List[string]]::new()
-    if (-not [string]::IsNullOrWhiteSpace($env:FUTURE2_DOCUMENTATION_QPDF)) { $candidates.Add($env:FUTURE2_DOCUMENTATION_QPDF) }
-    $command = Get-Command qpdf -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($null -ne $command) {
-        $commandPath = if (-not [string]::IsNullOrWhiteSpace([string]$command.Source)) { [string]$command.Source } else { [string]$command.Path }
-        if (-not [string]::IsNullOrWhiteSpace($commandPath)) { $candidates.Add($commandPath) }
-    }
-    if ([Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::OSX)) {
-        foreach ($candidate in @('/opt/homebrew/bin/qpdf', '/usr/local/bin/qpdf')) { $candidates.Add($candidate) }
-        $brewPath = Resolve-PublisherStudioHomebrew
-        if (-not [string]::IsNullOrWhiteSpace($brewPath)) {
-            $prefixOutput = @(& $brewPath --prefix qpdf 2>$null | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
-            if ($LASTEXITCODE -eq 0 -and $prefixOutput.Count -gt 0) { $candidates.Add((Join-Path ([string]$prefixOutput[-1]) 'bin/qpdf')) }
-        }
-    }
-    foreach ($candidate in $candidates) {
-        if ([string]::IsNullOrWhiteSpace($candidate)) { continue }
-        try { $fullPath = [IO.Path]::GetFullPath($candidate) } catch { continue }
-        if (Test-Path -LiteralPath $fullPath -PathType Leaf) { return $fullPath }
-    }
-    return $null
-}
-
-function Ensure-PublisherStudioQpdf {
-    $existing = Find-PublisherStudioQpdf
-    if (-not [string]::IsNullOrWhiteSpace($existing)) { return $existing }
-    if ($DisablePdfToolProvisioning) { return $null }
-    if (-not [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::OSX)) { return $null }
-    $brewPath = Resolve-PublisherStudioHomebrew
-    if ([string]::IsNullOrWhiteSpace($brewPath)) { return $null }
-    Write-Host "Provisioning Apache-2.0 qpdf through Homebrew for optional documentation-PDF optimization..." -ForegroundColor DarkCyan
-    & $brewPath install qpdf | Out-Host
-    if ($LASTEXITCODE -ne 0) { return $null }
-    return Find-PublisherStudioQpdf
-}
-
-function Find-PublisherStudioGhostscript {
-    $candidates = [System.Collections.Generic.List[string]]::new()
-    if (-not [string]::IsNullOrWhiteSpace($env:PUBLISHERSTUDIO_DOCUMENTATION_PDF_COMPRESSOR)) {
-        $candidates.Add($env:PUBLISHERSTUDIO_DOCUMENTATION_PDF_COMPRESSOR)
-    }
-
-    foreach ($commandName in @("gswin64c", "gswin32c", "gs")) {
-        $command = Get-Command $commandName -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($null -ne $command) {
-            $commandPath = if (-not [string]::IsNullOrWhiteSpace([string]$command.Source)) { [string]$command.Source } else { [string]$command.Path }
-            if (-not [string]::IsNullOrWhiteSpace($commandPath)) { $candidates.Add($commandPath) }
-        }
-    }
-
-    if ([Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::OSX)) {
-        $brewPath = Resolve-PublisherStudioHomebrew
-        if (-not [string]::IsNullOrWhiteSpace($brewPath)) {
-            $prefixOutput = @(& $brewPath --prefix ghostscript 2>$null | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
-            if ($LASTEXITCODE -eq 0 -and $prefixOutput.Count -gt 0) {
-                $candidates.Add((Join-Path ([string]$prefixOutput[-1]) 'bin/gs'))
-            }
-        }
-    }
-
-    foreach ($programRoot in @($env:ProgramFiles, [Environment]::GetEnvironmentVariable("ProgramFiles(x86)"))) {
-        if ([string]::IsNullOrWhiteSpace($programRoot)) { continue }
-        $ghostscriptRoot = Join-Path $programRoot "gs"
-        if (-not (Test-Path -LiteralPath $ghostscriptRoot -PathType Container)) { continue }
-        Get-ChildItem -LiteralPath $ghostscriptRoot -Directory -ErrorAction SilentlyContinue |
-            Sort-Object Name -Descending |
-            ForEach-Object {
-                $candidates.Add((Join-Path $_.FullName "bin/gswin64c.exe"))
-                $candidates.Add((Join-Path $_.FullName "bin/gswin32c.exe"))
-            }
-    }
-
-    $visited = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($candidate in $candidates) {
-        if ([string]::IsNullOrWhiteSpace($candidate)) { continue }
-        try { $fullPath = [IO.Path]::GetFullPath($candidate) }
-        catch { continue }
-        if (-not $visited.Add($fullPath)) { continue }
-        if (Test-Path -LiteralPath $fullPath -PathType Leaf) { return $fullPath }
-    }
-    return $null
-}
-
-function Ensure-PublisherStudioGhostscript {
-    $existing = Find-PublisherStudioGhostscript
-    if (-not [string]::IsNullOrWhiteSpace($existing)) { return $existing }
-    if ($DisablePdfToolProvisioning) { return $null }
-    if (-not [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::OSX)) { return $null }
-
-    $brewPath = Resolve-PublisherStudioHomebrew
-    if ([string]::IsNullOrWhiteSpace($brewPath)) {
-        Write-Warning "Homebrew was not found. Automatic Ghostscript provisioning cannot continue. Install Homebrew once, install Ghostscript manually, or set PUBLISHERSTUDIO_DOCUMENTATION_PDF_COMPRESSOR to a compatible gs executable."
-        return $null
-    }
-    Write-Host "Ghostscript is required to keep documentation PDFs compact; provisioning Homebrew ghostscript with $brewPath ..." -ForegroundColor Cyan
-    & $brewPath install ghostscript | Out-Host
-    if ($LASTEXITCODE -ne 0) {
-        Write-Warning "Homebrew failed to install Ghostscript. Run '$brewPath install ghostscript' manually for full diagnostics."
-        return $null
-    }
-    $installed = Find-PublisherStudioGhostscript
-    if ([string]::IsNullOrWhiteSpace($installed)) {
-        Write-Warning "Homebrew reported success but the Ghostscript executable could not be located."
-        return $null
-    }
-    Write-Host "Documentation PDF compressor ready: $installed" -ForegroundColor Green
-    return $installed
-}
-
-
-function Optimize-PublisherStudioPdf {
-    param(
-        [Parameter(Mandatory)][string]$Path,
-        [long]$MinimumBytes = 65536
-    )
-
-    $source = Get-Item -LiteralPath $Path -ErrorAction SilentlyContinue
-    if ($null -eq $source) {
-        return [pscustomobject]@{ Applied = $false; Mode = "none"; BeforeBytes = 0L; AfterBytes = 0L; SavedBytes = 0L; Diagnostic = "PDF was not found." }
-    }
-
-    # First let the shared cross-platform packaging helper choose the best available optimizer.
-    # It can use qpdf (loss-minimizing structural/image optimization) and Ghostscript when present,
-    # while the browser-chunk path normally needs neither tool at all.
-    if (-not [string]::IsNullOrWhiteSpace($PackagingTool)) {
-        $qpdf = Ensure-PublisherStudioQpdf
-        $existingGhostscript = Find-PublisherStudioGhostscript
-        $managedTemporary = Join-Path $source.DirectoryName ("." + $source.Name + ".packaging-optimized.pdf")
-        Remove-Item -LiteralPath $managedTemporary -Force -ErrorAction SilentlyContinue
-        $managedArguments = [System.Collections.Generic.List[string]]::new()
-        $managedArguments.Add('pdf-optimize'); $managedArguments.Add('--input'); $managedArguments.Add($source.FullName); $managedArguments.Add('--output'); $managedArguments.Add($managedTemporary)
-        if (-not [string]::IsNullOrWhiteSpace($qpdf)) { $managedArguments.Add('--qpdf'); $managedArguments.Add($qpdf) }
-        if (-not [string]::IsNullOrWhiteSpace($existingGhostscript)) { $managedArguments.Add('--ghostscript'); $managedArguments.Add($existingGhostscript) }
-        $previousErrorActionPreference = $ErrorActionPreference
-        try {
-            $ErrorActionPreference = 'Continue'
-            $managedOutput = if ([IO.Path]::GetExtension($PackagingTool) -eq '.dll') { @(& dotnet $PackagingTool @($managedArguments) 2>&1) } else { @(& $PackagingTool @($managedArguments) 2>&1) }
-            $managedExitCode = [int]$LASTEXITCODE
-        }
-        finally { $ErrorActionPreference = $previousErrorActionPreference }
-        $managedOptimized = Get-Item -LiteralPath $managedTemporary -ErrorAction SilentlyContinue
-        if ($managedExitCode -eq 0 -and $null -ne $managedOptimized -and $managedOptimized.Length -lt $source.Length -and (Test-PublisherStudioCompletePdf -Path $managedTemporary -MinimumBytes $MinimumBytes)) {
-            $before = [long]$source.Length
-            $after = [long]$managedOptimized.Length
-            Move-Item -LiteralPath $managedTemporary -Destination $source.FullName -Force
-            return [pscustomobject]@{ Applied = $true; Mode = 'release-packaging-adaptive'; BeforeBytes = $before; AfterBytes = $after; SavedBytes = ($before - $after); Diagnostic = (@($managedOutput | Select-Object -Last 4) -join ' | ') }
-        }
-        Remove-Item -LiteralPath $managedTemporary -Force -ErrorAction SilentlyContinue
-    }
-
-    $ghostscript = Ensure-PublisherStudioGhostscript
-    if ([string]::IsNullOrWhiteSpace($ghostscript)) {
-        return [pscustomobject]@{ Applied = $false; Mode = "none"; BeforeBytes = [long]$source.Length; AfterBytes = [long]$source.Length; SavedBytes = 0L; Diagnostic = "Ghostscript is required for oversized documentation-PDF compression. On macOS install Homebrew ghostscript (`brew install ghostscript`) or provide the compressor override." }
-    }
-
-    $temporary = Join-Path $source.DirectoryName ("." + $source.Name + ".optimized.pdf")
-    Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
-    $arguments = @(
-        "-dNOPAUSE",
-        "-dBATCH",
-        "-dSAFER",
-        "-sDEVICE=pdfwrite",
-        "-dCompatibilityLevel=1.7",
-        "-dAutoRotatePages=/None",
-        "-dDetectDuplicateImages=true",
-        "-dCompressFonts=true",
-        "-dSubsetFonts=true",
-        "-dCompressPages=true",
-        "-dEmbedAllFonts=true",
-        "-dPDFSETTINGS=/ebook",
-        "-dDownsampleColorImages=true",
-        "-dColorImageResolution=150",
-        "-dAutoFilterColorImages=false",
-        "-dColorImageFilter=/DCTEncode",
-        "-dJPEGQ=85",
-        "-dDownsampleGrayImages=true",
-        "-dGrayImageResolution=150",
-        "-dAutoFilterGrayImages=false",
-        "-dGrayImageFilter=/DCTEncode",
-        "-dDownsampleMonoImages=true",
-        "-dMonoImageResolution=300",
-        "-sOutputFile=$temporary",
-        $source.FullName
-    )
-
-    $previousErrorActionPreference = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = "Continue"
-        $output = @(& $ghostscript @arguments 2>&1)
-        $exitCode = [int]$LASTEXITCODE
-    }
-    finally {
-        $ErrorActionPreference = $previousErrorActionPreference
-    }
-
-    $optimized = Get-Item -LiteralPath $temporary -ErrorAction SilentlyContinue
-    if ($exitCode -eq 0 -and $null -ne $optimized -and $optimized.Length -lt $source.Length -and (Test-PublisherStudioCompletePdf -Path $temporary -MinimumBytes $MinimumBytes)) {
-        $before = [long]$source.Length
-        $after = [long]$optimized.Length
-        Move-Item -LiteralPath $temporary -Destination $source.FullName -Force
-        return [pscustomobject]@{ Applied = $true; Mode = "ghostscript-screen-optimized"; BeforeBytes = $before; AfterBytes = $after; SavedBytes = ($before - $after); Diagnostic = "Optimized with $ghostscript" }
-    }
-
-    Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
-    $tail = @($output | Select-Object -Last 10) -join " | "
-    if ([string]::IsNullOrWhiteSpace($tail)) { $tail = "No additional compressor diagnostic was emitted." }
-    return [pscustomobject]@{ Applied = $false; Mode = "none"; BeforeBytes = [long]$source.Length; AfterBytes = [long]$source.Length; SavedBytes = 0L; Diagnostic = "Ghostscript exit code $exitCode; $tail" }
-}
-
 function Resolve-PublisherStudioNode {
     param(
         [switch]$AllowProvisioning,
@@ -3513,62 +3282,36 @@ Use the grouped API navigation to browse namespaces, types, properties, methods,
         }
 
         if ($pdfGenerated) {
-            $pdfBytesBeforeCompression = (Get-Item -LiteralPath $pdfPath).Length
-            $pdfFileSize = $pdfBytesBeforeCompression
-            $shouldCompress = $pdfMode -eq "docfx-pdf-plugin" -or $pdfBytesBeforeCompression -ge $pdfCompressionTriggerBytes
-            if ($shouldCompress) {
-                $compression = Optimize-PublisherStudioPdf -Path $pdfPath -MinimumBytes $minimumCompletePdfBytes
-                $pdfCompressionMode = [string]$compression.Mode
-                $pdfBytesBeforeCompression = [long]$compression.BeforeBytes
-                $pdfCompressionSavedBytes = [long]$compression.SavedBytes
-                if ($compression.Applied) {
-                    $pdfFileSize = [long]$compression.AfterBytes
-                    if ($pdfMode -in @("html-browser-print", "html-browser-print-compatibility", "html-browser-chunked")) {
-                        # Ghostscript rewrites the PDF. Keep HTML as the accessibility fallback instead of
-                        # claiming that browser-native PDF tagging necessarily survived post-processing.
-                        $pdfAccessibilityMode = "html-accessibility-fallback"
-                    }
-                    Write-Host "Compressed the documentation PDF from $pdfBytesBeforeCompression to $pdfFileSize bytes; vector text is retained and raster assets are screen-optimized." -ForegroundColor Green
-                }
-                elseif (-not [string]::IsNullOrWhiteSpace([string]$compression.Diagnostic)) {
-                    $warnings.Add([string]$compression.Diagnostic)
-                    $pdfFileSize = (Get-Item -LiteralPath $pdfPath).Length
-                }
-            }
-            else {
-                $pdfCompressionMode = "browser-native"
-                $pdfCompressionSavedBytes = 0
-            }
-            if ($pdfFileSize -gt $maximumSanePdfBytes) {
-                throw "Documentation PDF remained $pdfFileSize bytes after the compression stage, above the sane release limit of $maximumSanePdfBytes bytes. Refusing to publish a multi-gigabyte documentation payload."
+            $pdfFileSize = (Get-Item -LiteralPath $pdfPath).Length
+            $pdfBytesBeforeCompression = $pdfFileSize
+            $pdfCompressionMode = switch ($pdfMode) {
+                'html-browser-chunked' { 'pdfsharp-merge' }
+                'docfx-pdf-plugin' { 'docfx-native' }
+                default { 'browser-native' }
             }
         }
     }
-    # A durable cache entry can have been produced by an older build policy. Re-apply the
-    # current size policy before trusting it so a historic multi-gigabyte DocFX PDF cannot
-    # bypass compression simply because its HTML cache key still matches.
-    if ($pdfGenerated -and $RequirePdf -and [string]::Equals($pdfCompressionMode, "cached-validated-pdf", [StringComparison]::Ordinal)) {
-        $pdfFileSize = (Get-Item -LiteralPath $pdfPath).Length
-        $pdfBytesBeforeCompression = $pdfFileSize
-        if ($pdfFileSize -ge $pdfCompressionTriggerBytes) {
-            $compression = Optimize-PublisherStudioPdf -Path $pdfPath -MinimumBytes $minimumCompletePdfBytes
-            $pdfBytesBeforeCompression = [long]$compression.BeforeBytes
-            $pdfCompressionSavedBytes = [long]$compression.SavedBytes
-            if ($compression.Applied) {
-                $pdfFileSize = [long]$compression.AfterBytes
-                $pdfCompressionMode = "cached-$([string]$compression.Mode)"
-                $pdfAccessibilityMode = "html-accessibility-fallback"
-                Write-Host "Re-compressed the cached documentation PDF from $pdfBytesBeforeCompression to $pdfFileSize bytes under the current release policy." -ForegroundColor Green
-            }
-            else {
-                $pdfCompressionMode = "cached-validated-pdf"
-                if (-not [string]::IsNullOrWhiteSpace([string]$compression.Diagnostic)) { $warnings.Add([string]$compression.Diagnostic) }
-                $pdfFileSize = (Get-Item -LiteralPath $pdfPath).Length
-            }
-        }
+
+    if ($pdfGenerated -and $RequirePdf) {
         if ($pdfFileSize -gt $maximumSanePdfBytes) {
-            throw "Cached documentation PDF is $pdfFileSize bytes after the compression stage, above the sane release limit of $maximumSanePdfBytes bytes. Delete the stale cache entry or install Ghostscript; the build will not publish a giant handbook."
+            throw "Documentation PDF is $pdfFileSize bytes, above the configured release limit of $maximumSanePdfBytes bytes. Use the chunked browser renderer or review FUTURE2_DOCUMENTATION_PDF_MAX_BYTES for an intentionally large handbook."
         }
+        # Check the PDF page tree for both new renders and cached output.
+        $previousErrorActionPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $pdfVerificationOutput = if ([IO.Path]::GetExtension($PackagingTool) -eq '.dll') {
+                @(& dotnet $PackagingTool 'pdf-verify' '--input' $pdfPath 2>&1)
+            }
+            else { @(& $PackagingTool 'pdf-verify' '--input' $pdfPath 2>&1) }
+            $pdfVerificationExitCode = [int]$LASTEXITCODE
+        }
+        finally { $ErrorActionPreference = $previousErrorActionPreference }
+        $pdfVerificationSummary = @($pdfVerificationOutput | Select-Object -Last 8) -join ' | '
+        if ($pdfVerificationExitCode -ne 0) {
+            throw "PublisherStudio documentation PDF failed managed structural validation (exit $pdfVerificationExitCode): $pdfVerificationSummary"
+        }
+        Write-Host "PublisherStudio PDF structural verification: $pdfVerificationSummary" -ForegroundColor DarkGreen
     }
 
     if ($pdfGenerated -and $RequirePdf -and -not [string]::Equals($pdfCompressionMode, "cached-validated-pdf", [StringComparison]::Ordinal)) {

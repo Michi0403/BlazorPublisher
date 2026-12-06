@@ -31,5 +31,13 @@ The production completeness check accepted this directory. With the earlier cand
 - All six application and setup ZIPs passed entry CRC, path, version, source fingerprint and embedded wire package checks. Their executable headers matched x64, x86 and ARM64. The x64 setup executable matched the standalone download byte for byte.
 - All three application ZIPs contained the same 2,833-page PDF as the standalone download. Their documentation manifests each reported 791 API HTML pages.
 - The x64 and x86 applications started from the released archive bytes in separate disposable Windows profiles. Each reported 5.2.9 from the expected executable and process, returned `Healthy`, served the home page and DocFX HTML with HTTP 200, and returned bytes 0–7 of the 77,422,790-byte PDF with HTTP 206. The x64 setup help command exited 0. Both QA listeners closed and the profiles were removed. The installed PublisherStudio 5.2.2 retained its original endpoint.
+- Codex testing also ran the released x64 Setup against the released app and setup ZIPs in a disposable profile. A fresh install and a same-version update each exited 0. The installed app assembly and setup matched the archive and standalone download. After each action a new process served healthy, home and help responses, including an HTTP 206 range from the handbook. The update preserved the QA runtime marker. The listener closed and the user's existing installed endpoint retained identical bytes. [Installer and readback receipt](installer-runtime.json)
 
-Native Windows ARM64 execution, an installation or upgrade through setup, and macOS and Linux packaging remain open for this merge. This build used the Windows host's three default architectures with WSL disabled. The earlier paired receiver tests retain their original package identities. [Receiver evidence](../20261206-careful-chipmunk-receiver-restart/README.md)
+For the x64 installer check, set `USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `TEMP` and `TMP` to an isolated profile before starting setup. Verify in a new child process that `Environment.GetFolderPath` resolves the application folders inside that profile. Start from the release directory and run the two commands in order, starting and checking the installed app after each.
+
+```powershell
+./PublisherStudio.Setup.exe --install-publisherstudio --skip-ffmpeg --no-browser --publisherstudio-zip ./winx64.zip --publisherstudio-setup-zip ./setupwinx64.zip
+./PublisherStudio.Setup.exe --update-publisherstudio --skip-ffmpeg --no-browser --publisherstudio-zip ./winx64.zip --publisherstudio-setup-zip ./setupwinx64.zip
+```
+
+Native Windows ARM64 execution, upgrade from an earlier version, and macOS and Linux packaging remain open for this merge. This build used the Windows host's three default architectures with WSL disabled. The earlier paired receiver tests retain their original package identities. [Receiver evidence](../20261206-careful-chipmunk-receiver-restart/README.md)

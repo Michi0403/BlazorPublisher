@@ -17,4 +17,4 @@ PublisherStudio keeps more of the original publication intact in print and offli
 - Restore the licensed DevExtreme browser assets from the pinned npm lockfile. Release cleanup preserves restored npm tools, and source fingerprints use the lockfile while excluding the generated dependency tree.
 - Keep the installer’s compile preflight portable and resolve native runtime packs during the target publish.
 - Use polling for configuration changes in the macOS launcher to avoid the filesystem-watcher startup stall observed on some Macs.
-- Use the independently versioned LocalGPT release-packaging helper 1.1.3 for help generation and native packaging.
+- Use the independently versioned LocalGPT release-packaging helper 1.1.3 for help generation and native packaging. Standalone builds can bootstrap the helper anonymously from pinned public source, and sibling checkouts can build it locally.

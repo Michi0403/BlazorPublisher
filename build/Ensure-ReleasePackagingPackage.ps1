@@ -60,6 +60,68 @@ function Test-ReleasePackagingPackage {
     catch { return $false }
 }
 
+function Build-LocalGptPackagingPackage([string]$SourceRepository) {
+    $project = Join-Path $SourceRepository 'src/LocalGPT.ReleasePackaging/LocalGPT.ReleasePackaging.csproj'
+    if (-not (Test-Path -LiteralPath $project -PathType Leaf)) { return $false }
+    [xml]$xml = Get-Content -LiteralPath $project -Raw
+    $sourceVersion = [string](@($xml.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)[0])
+    if ($sourceVersion -ne $Version) { return $false }
+
+    Write-Host "Building LocalGPT.ReleasePackaging $Version from $SourceRepository."
+    & dotnet pack $project -c Release -o $PackageDirectory | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "LocalGPT $Version packaging source failed to produce its NuGet tool." }
+    if (-not (Test-ReleasePackagingPackage $packagePath)) { throw 'LocalGPT source pack completed without required license and tool entries.' }
+    $sourceGuard = Join-Path $SourceRepository 'build/Assert-ReleasePackagingPackageNotices.ps1'
+    if (Test-Path -LiteralPath $sourceGuard -PathType Leaf) {
+        & $sourceGuard -PackagePath $packagePath -RepositoryRoot $SourceRepository
+    }
+    return $true
+}
+
+function Build-PinnedLocalGptPackagingPackage {
+    # The companion helper is independently versioned. Pin its public source until a matching
+    # application release is available, so a standalone clone can bootstrap it without GitHub credentials.
+    $revision = '2bf972f0f4971a8494050343e04264a78e0198a2'
+    $sha256 = 'bff065b51740d8a75693abd125ed30835968f6d1beff88b7bcbf731ca9ab31aa'
+    $source = Join-Path $PackageDirectory ('.release-packaging-source-' + [guid]::NewGuid().ToString('N'))
+    $archive = "$source.zip"
+    try {
+        $url = "https://codeload.github.com/Michi0403/LocalGPT/zip/$revision"
+        Write-Host "Fetching the pinned public source for LocalGPT.ReleasePackaging $Version."
+        $protocol = [Net.ServicePointManager]::SecurityProtocol
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = $protocol -bor [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -Uri $url -OutFile $archive -TimeoutSec 180 -UseBasicParsing
+        } finally { [Net.ServicePointManager]::SecurityProtocol = $protocol }
+        if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $sha256) {
+            throw 'The downloaded LocalGPT packaging source has a different SHA-256.'
+        }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+        $root = "LocalGPT-$revision/"
+        $rootFiles = @('Directory.Build.props', 'Directory.Build.targets', 'global.json', 'NuGet.Config', 'THIRD-PARTY-NOTICES.txt', 'build/Assert-ReleasePackagingPackageNotices.ps1')
+        try {
+            foreach ($entry in $zip.Entries) {
+                $name = $entry.FullName
+                if (!$name.StartsWith($root, [StringComparison]::Ordinal)) { throw 'Unexpected root in the pinned LocalGPT source archive.' }
+                $relative = $name.Substring($root.Length)
+                if ($relative -match '[\x00-\x1f\\:]|^/|(?:^|/)\.\.(?:/|$)') { throw "Unsafe LocalGPT source archive member: $name" }
+                if (!$entry.Name) { continue }
+                if ($relative -cnotin $rootFiles -and $relative -cnotmatch '^(?:src/LocalGPT\.ReleasePackaging/|third_party/PDFsharp/)') { continue }
+                $fileType = ($entry.ExternalAttributes -shr 16) -band 0xf000
+                if ($fileType -ne 0 -and $fileType -ne 0x8000) { throw "Non-regular LocalGPT source archive member: $name" }
+                $file = Join-Path $source $relative
+                $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $file))
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $file, $false)
+            }
+        } finally { $zip.Dispose() }
+        if (!(Build-LocalGptPackagingPackage $source)) { throw "The pinned LocalGPT source does not contain helper version $Version." }
+    } finally {
+        if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
+        if (Test-Path -LiteralPath $source) { Remove-Item -LiteralPath $source -Force -Recurse }
+    }
+}
+
 function Add-RepositoryCandidates {
     param(
         [string]$Repository,
@@ -141,22 +203,11 @@ try {
                 $sourceRepositories += Join-Path (Split-Path -Parent $repositoryRoot) $sibling
             }
             foreach ($sourceRepository in @($sourceRepositories | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)) {
-                $sourceProject = Join-Path $sourceRepository 'src/LocalGPT.ReleasePackaging/LocalGPT.ReleasePackaging.csproj'
-                if (-not (Test-Path -LiteralPath $sourceProject -PathType Leaf)) { continue }
-                [xml]$helperProjectXml = Get-Content -LiteralPath $sourceProject -Raw
-                $helperVersion = [string](@($helperProjectXml.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)[0])
-                if ($helperVersion -ne $Version) { continue }
-                Write-Host "Building authoritative LocalGPT.ReleasePackaging $Version from adjacent source..." -ForegroundColor Cyan
-                & dotnet pack $sourceProject -c Release -o $PackageDirectory
-                if ($LASTEXITCODE -ne 0) { throw "The adjacent LocalGPT $Version packaging source failed to produce its NuGet tool. Fix the build failure rather than using an unverified package." }
-                if (-not (Test-ReleasePackagingPackage $packagePath)) { throw 'LocalGPT source pack completed without required license and tool entries.' }
-                $sourceGuard = Join-Path $sourceRepository 'build/Assert-ReleasePackagingPackageNotices.ps1'
-                if (Test-Path -LiteralPath $sourceGuard -PathType Leaf) {
-                    & $sourceGuard -PackagePath $packagePath -RepositoryRoot $sourceRepository
-                }
-                Write-Host "Built authoritative helper package from local LocalGPT source: $packagePath" -ForegroundColor Green
-                break
+                if (Build-LocalGptPackagingPackage $sourceRepository) { break }
             }
+        }
+        if (!(Test-ReleasePackagingPackage $packagePath) -and !$PackageUrl -and $Version -eq '1.1.3') {
+            Build-PinnedLocalGptPackagingPackage
         }
         if (-not (Test-ReleasePackagingPackage $packagePath)) {
             if ([string]::IsNullOrWhiteSpace($PackageUrl)) {

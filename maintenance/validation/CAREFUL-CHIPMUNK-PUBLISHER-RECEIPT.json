@@ -1,0 +1,85 @@
+{
+  "runUtc": "2026-12-06T14:07:27.5570554+00:00",
+  "actor": "Codex testing",
+  "productVersion": "5.2.9",
+  "mode": "isolated receiver services, scripted peer transport, real native serialization and FFprobe",
+  "approvalsExercised": false,
+  "liveTransportExercised": false,
+  "applicationRestartExercised": false,
+  "trainingInput": false,
+  "council": {
+    "stage": "outbound serialization",
+    "selected": 172,
+    "serialized": 172,
+    "exactOrder": true
+  },
+  "publicationId": "30e3cd3f-5d3a-4b8d-a1b5-2e40fa3e27fe",
+  "pageId": "6ecdcf86-9f1a-48ae-8339-1215f319aea6",
+  "documents": [
+    {
+      "kind": "DOCX",
+      "Id": "77adca40-454d-4d0f-8743-ec64f3fe3b5d",
+      "length": 1941,
+      "sha256": "CF5862C7BF33F1D1ADA97FE2467EAB42CF901D205178CDBC16ED5898F47B2958",
+      "readback": "Codex testing native Word content"
+    },
+    {
+      "kind": "XLSX",
+      "Id": "d4d0d2d7-4542-433f-aca1-858c73f259b9",
+      "length": 3324,
+      "sha256": "A08166B8D3AFBAED84B7B39DCA6F47A8ECADC0749180D595DF75E693FB6E9F51",
+      "readback": "A2=Acorn, B2=42"
+    }
+  ],
+  "reopenedMedia": [
+    {
+      "DeliveryId": "3324ce51-fc8f-6ee5-919c-af1eb1702bb4",
+      "PublicationId": "30e3cd3f-5d3a-4b8d-a1b5-2e40fa3e27fe",
+      "PageId": "6ecdcf86-9f1a-48ae-8339-1215f319aea6",
+      "ElementId": "4872b376-6995-4c53-a94a-f9753c3fcca7",
+      "ContentType": "image/png",
+      "ByteLength": 179,
+      "Sha256": "CD5211DC818B3D00C900DC265C84F278400EBFF796BEE8D930C1A72B0BCA1EC1",
+      "PeerChecksumVerified": true,
+      "ImageSize": {
+        "Width": 64,
+        "Height": 48
+      },
+      "DurationSeconds": null
+    },
+    {
+      "DeliveryId": "cea52086-2780-688e-82d1-25eb235efa58",
+      "PublicationId": "30e3cd3f-5d3a-4b8d-a1b5-2e40fa3e27fe",
+      "PageId": "6ecdcf86-9f1a-48ae-8339-1215f319aea6",
+      "ElementId": "ee194717-22a1-48cf-9fe4-3a7fbdefa49e",
+      "ContentType": "audio/wav",
+      "ByteLength": 88278,
+      "Sha256": "D74A5BC0D070B17330BC5D14643C33FD8FEB5326638C0DDF161DC32C362E6F7B",
+      "PeerChecksumVerified": true,
+      "ImageSize": null,
+      "DurationSeconds": 1
+    },
+    {
+      "DeliveryId": "a6a7acc3-b132-8085-7f8d-8c27dd20c3a5",
+      "PublicationId": "30e3cd3f-5d3a-4b8d-a1b5-2e40fa3e27fe",
+      "PageId": "6ecdcf86-9f1a-48ae-8339-1215f319aea6",
+      "ElementId": "d8bc97f0-137b-4f2d-bfd2-29103889f230",
+      "ContentType": "video/mp4",
+      "ByteLength": 1713,
+      "Sha256": "970EAC2B24C1688168E49CD260F30A5FFB8D161F4438FC4BAC923B883D14710C",
+      "PeerChecksumVerified": true,
+      "ImageSize": {
+        "Width": 64,
+        "Height": 48
+      },
+      "DurationSeconds": 1
+    }
+  ],
+  "nativeObjectCount": 7,
+  "rejected": [
+    "invalid selected route",
+    "chunk digest mismatch",
+    "replay with conflicting digest",
+    "replay to different page"
+  ]
+}

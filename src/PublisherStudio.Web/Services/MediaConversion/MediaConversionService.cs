@@ -153,6 +153,7 @@ public sealed class MediaConversionService : IMediaConversionService, IDisposabl
     /// Stores the internal capabilities state used by <see cref="MediaConversionService"/> while executing its surrounding workflow.
     /// </summary>
     private MediaConversionCapabilities? _capabilities;
+    private (long Length, DateTime CreatedUtc, DateTime WrittenUtc) _probedFile;
     /// <summary>
     /// Stores the in-memory user profiles collection maintained internally by <see cref="MediaConversionService"/> for its current workflow state.
     /// </summary>
@@ -224,11 +225,40 @@ public sealed class MediaConversionService : IMediaConversionService, IDisposabl
                                 "Install FFmpeg with your operating-system package manager or vendor package, then refresh. PublisherStudio checks an explicit PublisherStudio:FFmpegPath / PUBLISHERSTUDIO_FFMPEG override first, bundled portable tools/ffmpeg paths next, platform-owned user/system locations (including ~/.local/bin and Homebrew/Linuxbrew/Nix locations on Unix), and finally PATH.");
                         }
 
-                        if (_capabilities is { } cached && string.Equals(cached.Executable, executable, StringComparison.Ordinal))
+                        var file = new FileInfo(executable);
+                        if (!file.Exists)
+                        {
+                            _capabilities = null;
+                            return ProbeUnavailable(executable, "The FFmpeg executable disappeared during discovery.");
+                        }
+                        var stamp = (file.Length, file.CreationTimeUtc, file.LastWriteTimeUtc);
+                        if (_capabilities is { } cached && string.Equals(cached.Executable, executable, StringComparison.Ordinal) &&
+                            _probedFile == stamp)
                             return cached;
 
-                        var version = await _ffmpegLocator.ReadVersionAsync(executable, cancellationToken).ConfigureAwait(false) ?? "FFmpeg detected";
-                        var encoders = await ReadEncodersAsync(executable, cancellationToken).ConfigureAwait(false);
+                        _capabilities = null;
+                        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_publisherConfiguration.FFmpegProbeTimeoutSeconds, 1, 86400)));
+                        string? version;
+                        IReadOnlyList<string> encoders;
+                        try
+                        {
+                            version = await _ffmpegLocator.ReadVersionAsync(executable, timeout.Token).ConfigureAwait(false);
+                            if (version?.StartsWith("ffmpeg version ", StringComparison.OrdinalIgnoreCase) != true)
+                                throw new InvalidDataException("FFmpeg did not return a version.");
+                            encoders = await ReadEncodersAsync(executable, timeout.Token).ConfigureAwait(false);
+                            file.Refresh();
+                            if (!file.Exists || stamp != (file.Length, file.CreationTimeUtc, file.LastWriteTimeUtc))
+                                throw new IOException("FFmpeg changed during discovery.");
+                        }
+                        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeout.IsCancellationRequested)
+                        {
+                            return ProbeUnavailable(executable, "The FFmpeg capability probe timed out.");
+                        }
+                        catch (Exception exception) when (exception is IOException or InvalidDataException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+                        {
+                            return ProbeUnavailable(executable, "The installed FFmpeg executable failed its capability probe.");
+                        }
                         var encoderSet = encoders.ToHashSet(StringComparer.OrdinalIgnoreCase);
                         var presets = _runtimePolicy.MediaConversionPresets.Select(definition =>
                         {
@@ -245,6 +275,7 @@ public sealed class MediaConversionService : IMediaConversionService, IDisposabl
                             presets,
                             "FFmpeg is normally LGPL 2.1-or-later, but optional GPL components can make a particular build GPL. PublisherStudio invokes the separately installed executable and does not redistribute it.",
                             "Use an FFmpeg build whose codec and license configuration matches your intended distribution.");
+                        _probedFile = stamp;
                         return _capabilities;
                     }
                     finally
@@ -256,6 +287,23 @@ public sealed class MediaConversionService : IMediaConversionService, IDisposabl
         catch (Exception exception)
         {
             logger.LogError(exception, $"MediaConversionService.GetCapabilitiesAsync failed: {exception.Message}");
+            throw;
+        }
+    }
+
+    /// <summary>Keeps failed probes retryable and reports the prerequisite to local and 1-Wire consumers.</summary>
+    private MediaConversionCapabilities ProbeUnavailable(string executable, string reason)
+    {
+        try
+        {
+            logger.LogWarning("FFmpeg capability discovery is unavailable. {Reason}", reason);
+            return new(false, executable, string.Empty, [],
+                _runtimePolicy.MediaConversionPresets.Select(preset => preset with { Available = false, UnavailableReason = reason }).ToArray(),
+                "FFmpeg is a separately installed executable.", reason);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Could not report FFmpeg capability discovery failure.");
             throw;
         }
     }
@@ -1229,25 +1277,14 @@ public sealed class MediaConversionService : IMediaConversionService, IDisposabl
         try
         {
             logger.LogTrace($"Entering MediaConversionService.ReadEncodersAsync.");
-                    using var process = Process.Start(new ProcessStartInfo
-                    {
-                        FileName = executable,
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError = true,
-                        ArgumentList = { "-hide_banner", "-encoders" }
-                    });
-                    if (process is null) return [];
-                    var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-                    var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-                    await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-                    var output = await outputTask.ConfigureAwait(false);
-                    _ = await errorTask.ConfigureAwait(false);
+                    var output = await _ffmpegLocator.ReadProbeOutputAsync(executable, ["-hide_banner", "-encoders"], cancellationToken).ConfigureAwait(false);
+                    if (!output.Contains("Encoders:", StringComparison.Ordinal))
+                        throw new InvalidDataException("FFmpeg did not return an encoder inventory.");
                     return output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
                         .Select(line => Regex.Match(line, @"^\s*[A-Z\.]{6}\s+(?<name>\S+)", RegexOptions.CultureInvariant))
                         .Where(match => match.Success)
                         .Select(match => match.Groups["name"].Value)
+                        .Where(name => name != "=")
                         .Distinct(StringComparer.OrdinalIgnoreCase)
                         .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
                         .ToArray();

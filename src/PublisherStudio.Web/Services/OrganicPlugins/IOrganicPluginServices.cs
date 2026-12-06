@@ -156,6 +156,9 @@ public interface IOrganicConnectionRuntimeState
 /// </summary>
 public interface IOrganicWireEnvelopeFactory
 {
+    /// <summary>Validates an explicit Council selection and serializes the request for the connected peer.</summary>
+    OrganicWireEnvelope CreateCouncilEnvelope(OrganicCouncilPromptRequest request, string sourcePeerId, string targetPeerId);
+
     /// <summary>
     /// Creates work envelope using the configuration and dependencies owned by <see cref="IOrganicWireEnvelopeFactory"/>.
     /// </summary>

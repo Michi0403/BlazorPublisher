@@ -91,26 +91,52 @@ public sealed class FfmpegLocator(
         {
             var executable = Resolve(configuredPath);
             if (executable is null) return null;
-            using var process = Process.Start(new ProcessStartInfo
-            {
-                FileName = executable,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                ArgumentList = { "-version" }
-            });
-            if (process is null) return null;
-            var firstLine = await process.StandardOutput.ReadLineAsync(cancellationToken).ConfigureAwait(false);
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            var result = string.IsNullOrWhiteSpace(firstLine) ? null : firstLine.Trim();
-            logger.LogTrace($"Read the FFmpeg version from '{executable}'.");
-            return result;
+            var output = await ReadProbeOutputAsync(executable, ["-version"], cancellationToken).ConfigureAwait(false);
+            using var reader = new StringReader(output);
+            return reader.ReadLine()?.Trim();
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception exception)
         {
             logger.LogError(exception, $"Could not read the FFmpeg version.");
             return null;
+        }
+    }
+
+    /// <summary>Drains both process pipes and stops the application-owned probe when cancelled.</summary>
+    internal async Task<string> ReadProbeOutputAsync(string executable, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var start = new ProcessStartInfo(executable)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        using var process = Process.Start(start) ?? throw new IOException("FFmpeg probe could not start.");
+        var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var error = process.StandardError.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            await Task.WhenAll(output, error).ConfigureAwait(false);
+            if (process.ExitCode != 0)
+                throw new IOException($"FFmpeg probe exited with code {process.ExitCode}.");
+            return await output.ConfigureAwait(false);
+        }
+        finally
+        {
+            try
+            {
+                if (!process.HasExited)
+                {
+                    logger.LogDebug("Stopping the unfinished FFmpeg capability probe.");
+                    process.Kill(entireProcessTree: true);
+                }
+            }
+            catch (InvalidOperationException) when (process.HasExited) { }
         }
     }
 

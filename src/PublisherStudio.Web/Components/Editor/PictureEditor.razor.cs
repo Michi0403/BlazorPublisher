@@ -7689,24 +7689,4 @@ public partial class PictureEditor
         public bool NeedsHumanReview { get; set; } = true;
     }
 
-    /// <summary>
-    /// Renders the picture image size Razor component and coordinates the component-local state, commands, and presentation behavior used by the surrounding PublisherStudio interface.
-    /// </summary>
-    private sealed class PictureImageSize
-    {
-        /// <summary>
-        /// Initializes a new <see cref="PictureImageSize"/> instance and captures the dependencies or initial state required by its picture image size workflow.
-        /// </summary>
-        public PictureImageSize() { }
-        /// <summary>
-        /// Gets or sets the width value that forms part of the picture image size state consumed or produced by the surrounding workflow.
-        /// </summary>
-        /// <value>The width value exposed by <see cref="PictureImageSize"/>.</value>
-        public int Width { get; set; }
-        /// <summary>
-        /// Gets or sets the height value that forms part of the picture image size state consumed or produced by the surrounding workflow.
-        /// </summary>
-        /// <value>The height value exposed by <see cref="PictureImageSize"/>.</value>
-        public int Height { get; set; }
-    }
 }

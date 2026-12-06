@@ -169,7 +169,7 @@ public sealed class PublisherAiBridgeService(
             var councilRequest = new OrganicCouncilPromptRequest
             {
                 TeamKey = teamKey,
-                ModelNames = request.ModelNames.Where(name => !string.IsNullOrWhiteSpace(name) && name.Length <= 256)
+                ModelNames = request.ModelNames.Where(name => !string.IsNullOrWhiteSpace(name))
                     .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
                 RequestedOrganicCapabilities = request.RequiredCapabilities
                     .Where(value => !string.IsNullOrWhiteSpace(value))

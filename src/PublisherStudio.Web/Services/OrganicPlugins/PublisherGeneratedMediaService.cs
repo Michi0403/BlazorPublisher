@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using PublisherStudio.BusinessObjects;
@@ -88,8 +89,8 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
         } while (stream.Length < length);
 
         var bytes = stream.ToArray();
-        if (expectedDigest is not null &&
-            !string.Equals(expectedDigest, Convert.ToHexString(SHA256.HashData(bytes)), StringComparison.OrdinalIgnoreCase))
+        var digest = Convert.ToHexString(SHA256.HashData(bytes));
+        if (expectedDigest is not null && !string.Equals(expectedDigest, digest, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("The generated media did not match the checksum published by LocalGPT.");
 
         var valid = kind switch
@@ -100,7 +101,13 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
             _ => false
         };
         if (!valid) throw new InvalidDataException("The generated media does not match its file format.");
-        return new(fileName, expectedType, bytes);
+        var deliveryKey = Encoding.UTF8.GetBytes($"{peerId.ToUpperInvariant()}:{councilCorrelationId:N}");
+        return new(fileName, expectedType, bytes)
+        {
+            DeliveryId = new Guid(SHA256.HashData(deliveryKey).AsSpan(0, 16)),
+            Sha256 = digest,
+            PeerChecksumVerified = expectedDigest is not null
+        };
         }
         catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested)
         {

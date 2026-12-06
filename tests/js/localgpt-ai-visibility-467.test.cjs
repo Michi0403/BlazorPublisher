@@ -40,5 +40,6 @@ test('LocalGPT shortcuts require the link while the AI Chat catalog remains avai
     assert.match(ribbon, /@if \(CanShowAiCouncil\)\s*\{\s*<DxRibbonTab Text='@LT\("LocalGPT AI"\)'>(?:(?!<\/DxRibbonTab>)[\s\S])*?DxRibbonItem Text='@LT\("AI Chat"\)'[^>]*Click="AddAiChat"/);
     assert.match(editor, /@if \(ShowLocalGptAi\)\s*\{[^{}]*@onclick="InsertAiChatQuick"[^{}]*\}/);
     assert.doesNotMatch(editor, /if \(!ShowLocalGptAi && !DirectAi\.IsAvailable\(\)\) return;/);
-    assert.match(source('src/PublisherStudio.Web/Services/OrganicPlugins/LocalGptConnectionService.cs'), /CapabilityKey = "council\.run"/);
+    assert.match(source('src/PublisherStudio.Web/Services/OrganicPlugins/LocalGptConnectionService.cs'), /envelopeFactory\.CreateCouncilEnvelope\(/);
+    assert.match(source('src/PublisherStudio.Web/Services/OrganicPlugins/OrganicWireEnvelopeFactory.cs'), /CapabilityKey = "council\.run"/);
 });

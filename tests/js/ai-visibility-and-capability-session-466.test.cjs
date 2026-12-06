@@ -30,7 +30,8 @@ test('Story, spreadsheet and media assistance stay accessible but sending retain
     assert.match(sheet, /@if \(OpenAiOnShow\)/);
     assert.match(sheet, /if \(!LocalGptConnection\.State\.HasCapability\("council\.run"\)\)/);
     assert.match(editor, /_mediaAiBusy \|\| !_mediaAiVisible \|\| !CanUseAiCouncil/);
-    assert.match(source('src/PublisherStudio.Web/Services/OrganicPlugins/LocalGptConnectionService.cs'), /CapabilityKey = "council\.run"/);
+    assert.match(source('src/PublisherStudio.Web/Services/OrganicPlugins/LocalGptConnectionService.cs'), /envelopeFactory\.CreateCouncilEnvelope\(/);
+    assert.match(source('src/PublisherStudio.Web/Services/OrganicPlugins/OrganicWireEnvelopeFactory.cs'), /CapabilityKey = "council\.run"/);
 });
 
 test('Authenticated capability response updates current session without relying on UDP discovery', () => {

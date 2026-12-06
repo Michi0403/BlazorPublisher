@@ -7,7 +7,7 @@ param(
     [string]$WireProtocolVersion = "2.1.1",
     [string]$WireProtocolPackageUrl = "",
     [string]$LocalGptRepository = "",
-    [string]$ReleasePackagingVersion = "1.1.2",
+    [string]$ReleasePackagingVersion = "1.1.3",
     [string]$ReleasePackagingPackageUrl = "",
     [switch]$UseBundledWireProtocolPackage,
     [switch]$RefreshWireProtocolPackage,
@@ -112,7 +112,9 @@ function Clear-RepositoryReleaseBuildState {
     param([switch]$BestEffort)
     $directories = @(
         Get-ChildItem (Join-Path $root "src") -Directory -Recurse -Force -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -in @("bin", "obj") } |
+            Where-Object {
+                $_.Name -in @("bin", "obj") -and $_.FullName -notmatch '[/\\]node_modules[/\\]'
+            } |
             Sort-Object FullName -Descending
     )
     foreach ($directory in $directories) {

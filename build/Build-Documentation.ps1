@@ -63,7 +63,7 @@ if ($RequirePdf -and [string]::IsNullOrWhiteSpace($PackagingTool)) {
     # documentation entrypoint instead of requiring a user-run preparation command.
     $ensureHelper = Join-Path $PSScriptRoot 'Ensure-ReleasePackagingPackage.ps1'
     if (-not (Test-Path -LiteralPath $ensureHelper -PathType Leaf)) { throw "Documentation helper resolver is missing: $ensureHelper" }
-    $resolved = @(& $ensureHelper -Version '1.1.2' -Configuration Release -PackageDirectory (Join-Path $RepositoryRoot 'packages'))
+    $resolved = @(& $ensureHelper -Version '1.1.3' -Configuration Release -PackageDirectory (Join-Path $RepositoryRoot 'packages'))
     if ($resolved.Count -ne 1 -or [string]::IsNullOrWhiteSpace([string]$resolved[0])) {
         throw "Documentation helper resolver returned $($resolved.Count) result(s); expected one verified DLL path."
     }

@@ -574,7 +574,7 @@ function Test-ExistingReleaseBundleComplete {
         if (-not [string]::Equals($expectedHash, $actualHash, [StringComparison]::Ordinal)) { return $false }
         [void]$manifestNames.Add($name)
     }
-    foreach ($required in @($wireProtocolPackageName, "PublisherStudio-$Version.pdf", 'THIRD-PARTY-NOTICES.md', 'SOURCE-SHA256.txt') + $RequiredArtifacts) {
+    foreach ($required in @($wireProtocolPackageName, $releasePackagingPackageName, "PublisherStudio-$Version.pdf", 'THIRD-PARTY-NOTICES.md', 'SOURCE-SHA256.txt') + $RequiredArtifacts) {
         if (-not $manifestNames.Contains($required)) { return $false }
     }
     $payloadFiles = @(Get-ChildItem -LiteralPath $versionDirectory -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' })
@@ -623,6 +623,7 @@ function Complete-ReleaseBundle {
         [Parameter(Mandatory)][string]$ReadmePath,
         [Parameter(Mandatory)][string]$LicensePath,
         [Parameter(Mandatory)][string]$WireProtocolPackagePath,
+        [Parameter(Mandatory)][string]$ReleasePackagingPackagePath,
         [Parameter(Mandatory)][string]$SetupIconPath,
         [Parameter(Mandatory)][bool]$RequireWindowsX64Setup,
         [Parameter(Mandatory)][string[]]$RequiredArtifacts
@@ -656,7 +657,7 @@ function Complete-ReleaseBundle {
         Move-OrReuseReleaseFile -SourcePath $zipPath -DestinationDirectory $versionDirectory -Move | Out-Null
     }
     Move-OrReuseReleaseFile -SourcePath $DocumentationPdfPath -DestinationDirectory $versionDirectory -Move | Out-Null
-    foreach ($supportFile in @($ReadmePath, $LicensePath, (Join-Path $root 'THIRD-PARTY-NOTICES.md'), $WireProtocolPackagePath, $SetupIconPath)) {
+    foreach ($supportFile in @($ReadmePath, $LicensePath, (Join-Path $root 'THIRD-PARTY-NOTICES.md'), $WireProtocolPackagePath, $ReleasePackagingPackagePath, $SetupIconPath)) {
         if (-not (Test-Path -LiteralPath $supportFile -PathType Leaf)) { throw "Required upload-ready release file is missing: $supportFile" }
         Move-OrReuseReleaseFile -SourcePath $supportFile -DestinationDirectory $versionDirectory | Out-Null
     }
@@ -1276,6 +1277,7 @@ try {
             -ReadmePath (Join-Path $root "README.md") `
             -LicensePath $licensePath `
             -WireProtocolPackagePath $wireProtocolPackage `
+            -ReleasePackagingPackagePath $releasePackagingPackage `
             -SetupIconPath (Join-Path $root "assets/PublisherStudio.ico") `
             -RequireWindowsX64Setup $requireWinX64Setup `
             -RequiredArtifacts $requiredReleaseArtifacts

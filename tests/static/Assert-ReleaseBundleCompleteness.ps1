@@ -24,6 +24,7 @@ $artifacts = Join-Path ([IO.Path]::GetTempPath()) ('PublisherStudioBundle-' + [g
 $version = '5.0.4'
 $directory = Join-Path $artifacts $version
 $wireProtocolPackageName = 'LocalGPT.WireProtocolVersion.2.1.1.nupkg'
+$releasePackagingPackageName = 'LocalGPT.ReleasePackaging.1.1.3.nupkg'
 $script:releaseSourceFingerprint = '1' * 64
 $mac = @(Get-RequiredRuntimeArtifactNames 'osx-arm64' $version)
 $full = $mac + @(Get-RequiredRuntimeArtifactNames 'linux-x64' $version) + @(Get-RequiredRuntimeArtifactNames 'win-x64' $version)
@@ -45,6 +46,11 @@ try {
         [IO.File]::WriteAllLines((Join-Path $directory 'SHA256SUMS.txt'), [string[]]$lines)
     }
 
+    Write-Checksums
+    if (Test-ExistingReleaseBundleComplete -Version $version -RequiredArtifacts $mac) {
+        throw 'A release bundle without the packaging-helper NuGet was accepted.'
+    }
+    [IO.File]::WriteAllText((Join-Path $directory $releasePackagingPackageName), $releasePackagingPackageName)
     Write-Checksums
     if (-not (Test-ExistingReleaseBundleComplete -Version $version -RequiredArtifacts $mac)) {
         throw 'A complete macOS runtime bundle was rejected.'

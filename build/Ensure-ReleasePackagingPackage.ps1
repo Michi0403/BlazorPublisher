@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = "1.1.2",
+    [string]$Version = "1.1.3",
     [ValidateSet("Release", "Debug")][string]$Configuration = "Release",
     [string]$PackageDirectory = "",
     [string]$PackageUrl = "",

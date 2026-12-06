@@ -40,4 +40,8 @@ For the x64 installer check, set `USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `TEMP
 ./PublisherStudio.Setup.exe --update-publisherstudio --skip-ffmpeg --no-browser --publisherstudio-zip ./winx64.zip --publisherstudio-setup-zip ./setupwinx64.zip
 ```
 
-Native Windows ARM64 execution, upgrade from an earlier version, and macOS and Linux packaging remain open for this merge. This build used the Windows host's three default architectures with WSL disabled. The earlier paired receiver tests retain their original package identities. [Receiver evidence](../20261206-careful-chipmunk-receiver-restart/README.md)
+## Upgrade from published 5.2.7
+
+Codex testing checked the published Windows x64 app ZIP, Setup ZIP and standalone Setup against both the GitHub release digests and the 5.2.7 release manifest. The offline 5.2.7 install and the 5.2.9 update each exited 0 in the same disposable profile. Both installed app assemblies and Setup executables matched their corresponding release bytes. Each installed app served health, home and DocFX HTML with HTTP 200 and returned an HTTP 206 range from its bundled PDF. The update retained the QA runtime marker. The test listener closed and the original installed endpoint record matched its original bytes. [Published 5.2.7 release](https://github.com/Michi0403/BlazorPublisher/releases/tag/v527) · [Upgrade receipt](installer-upgrade-v527.json)
+
+Native Windows ARM64 execution and macOS and Linux packaging remain open for this merge. This build used the Windows host's three default architectures with WSL disabled. The earlier paired receiver tests retain their original package identities. [Receiver evidence](../20261206-careful-chipmunk-receiver-restart/README.md)

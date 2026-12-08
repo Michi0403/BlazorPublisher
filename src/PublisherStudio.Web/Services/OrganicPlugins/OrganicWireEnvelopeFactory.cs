@@ -12,6 +12,34 @@ public sealed class OrganicWireEnvelopeFactory(
     IOrganicPluginProtocolCodec codec,
     ILogger<OrganicWireEnvelopeFactory> logger) : IOrganicWireEnvelopeFactory
 {
+    /// <inheritdoc/>
+    public OrganicWireEnvelope CreateCouncilEnvelope(OrganicCouncilPromptRequest request, string sourcePeerId, string targetPeerId)
+    {
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            if (string.IsNullOrWhiteSpace(request.Prompt)) throw new ArgumentException("A Council prompt is required.", nameof(request));
+            if (request.ModelNames.Any(name => string.IsNullOrWhiteSpace(name) || name.Length > 256))
+                throw new ArgumentException("Each selected model route must contain between 1 and 256 characters. Edit the selection before submitting.", nameof(request));
+            return new OrganicWireEnvelope
+            {
+                MessageType = OrganicWireMessageType.CouncilRequest,
+                SourcePeerId = sourcePeerId,
+                TargetPeerId = targetPeerId,
+                CapabilityKey = "council.run",
+                Organs = ["brain"],
+                Skills = [request.TeamKey],
+                UserConfirmed = true,
+                Properties = new() { ["CouncilRequest"] = JsonSerializer.SerializeToElement(request, codec.JsonOptions) }
+            };
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Could not prepare the selected Council routes for dispatch.");
+            throw;
+        }
+    }
+
     /// <summary>
     /// Creates work envelope using the configuration and dependencies owned by <see cref="OrganicWireEnvelopeFactory"/>.
     /// </summary>

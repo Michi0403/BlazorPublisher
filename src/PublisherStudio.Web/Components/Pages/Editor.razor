@@ -1411,7 +1411,10 @@
             };
             _mediaAiPrompt = string.Empty;
             _mediaAiResponse = string.Empty;
-            _generatedMediaRequest = Guid.Empty;
+            _generatedMediaPeer = LocalGptConnection.State.PeerId;
+            _generatedMediaDocument = State.Document.Id;
+            _generatedMediaPage = State.CurrentPage.Id;
+            _generatedMediaRequest = _pendingMedia.GetValueOrDefault((_generatedMediaPeer.ToUpperInvariant(), _generatedMediaDocument, _generatedMediaPage, kind)).Request;
             _generatedMediaStatus = string.Empty;
             _mediaAiVisible = true;
             State.SetPanelLibraryVisible(false);
@@ -1562,8 +1565,12 @@
                     PublisherMediaKind = canRetrieveMedia ? kind : string.Empty,
                     RequestSentAsync = canRetrieveMedia ? correlationId => InvokeAsync(() =>
                     {
-                        if (generation != _mediaAiGeneration || !_mediaAiVisible ||
-                            !LocalGptConnection.State.HasCapability("localgpt.media.delivery.read")) return;
+                        if (!LocalGptConnection.State.HasCapability("localgpt.media.delivery.read")) return;
+                        var target = (peerId.ToUpperInvariant(), documentId, pageId, kind);
+                        if (_pendingMedia.TryGetValue(target, out var newer) && newer.Generation > generation) return;
+                        _pendingMedia[target] = (generation, correlationId);
+                        if (!_mediaAiVisible || _mediaAiKind != kind || State.Document.Id != documentId || State.CurrentPage.Id != pageId ||
+                            !string.Equals(LocalGptConnection.State.PeerId, peerId, StringComparison.OrdinalIgnoreCase)) return;
                         _generatedMediaRequest = correlationId;
                         _generatedMediaPeer = peerId;
                         _generatedMediaDocument = documentId;

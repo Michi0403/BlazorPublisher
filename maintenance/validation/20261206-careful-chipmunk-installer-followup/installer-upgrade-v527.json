@@ -1,0 +1,45 @@
+{
+  "actor": "Codex testing",
+  "version": "5.2.9",
+  "sourceFingerprint": "a7b1fe7d21241bfe744c2e62a2c054851420e420311ad99f4d740f03f94f821c",
+  "passes": [
+    {
+      "action": "install",
+      "exit": 0,
+      "pid": 20092,
+      "version": "5.2.7",
+      "archiveSha256": "7b4575d1287b5b1608922fea71f9e1a496328eabc6f9e6bc6bea83a4603f0ecb",
+      "setupArchiveSha256": "277d78001ffc6d309e1de4c120493c0bce616b6d0bfbc129cd061e7bd09c9a57",
+      "setupSha256": "bfc22eb38ac4131320308d3c97fcbadc5444951532b626af05408b3068146e16",
+      "matchesInstalledExecutable": true,
+      "applicationDllSha256": "d5b1a9d9ba12625cc21115ae03adad0af6237170e93ccd8062a067f5496225d3",
+      "healthHttp": 200,
+      "homeHttp": 200,
+      "documentationHtmlHttp": 200,
+      "pdfHttp": 206,
+      "pdfRange": "bytes 0-7/63207601"
+    },
+    {
+      "action": "update",
+      "exit": 0,
+      "pid": 22484,
+      "version": "5.2.9",
+      "archiveSha256": "e651864e85d999b38c2c6a89a12674d9a69e7af0457c890020309cf4d08bf072",
+      "setupArchiveSha256": "3770bf3689d90d49b81c41b347d8c37381679732bee55faece6199a96f51b1ca",
+      "setupSha256": "03edeecd1bf5bb5951f3921980cad4cadd5781c3c4a73dc7406dd8817a4afa56",
+      "matchesInstalledExecutable": true,
+      "applicationDllSha256": "cef21cb740ace9f37eb3611552514c79e526560efe23df6444618aabbf761786",
+      "healthHttp": 200,
+      "homeHttp": 200,
+      "documentationHtmlHttp": 200,
+      "pdfHttp": 206,
+      "pdfRange": "bytes 0-7/77422790"
+    }
+  ],
+  "publishedRelease": "https://github.com/Michi0403/BlazorPublisher/releases/tag/v527",
+  "publishedManifestSha256": "f653fffa2315a927bd3a6c802bada36685559003c25ab1d51be832263d509a3a",
+  "earlierInstalledEndpointUnchanged": true,
+  "ownedListenerClosed": true,
+  "updateRetainedMarker": true,
+  "completedUtc": "2026-12-06T18:26:29.117499+00:00"
+}

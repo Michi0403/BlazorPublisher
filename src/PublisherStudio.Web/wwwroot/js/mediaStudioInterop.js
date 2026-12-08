@@ -1659,7 +1659,8 @@ async function inspectElement(element, dataUrl, kind, metadataOptions = null) { 
     } catch (__caughtJavaScriptError) {
         publisherStudioDiagnostics.report('js/mediaStudioInterop.js:inspectElement:reset-currentTime', __caughtJavaScriptError);
     }
-    return { durationSeconds, waveformSamples, posterDataUrl };
+    const imageSize = kind === 'video' ? { width: element.videoWidth, height: element.videoHeight } : null;
+    return { durationSeconds, waveformSamples, posterDataUrl, imageSize };
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/mediaStudioInterop.js:inspectElement@1224', __javascriptError); throw __javascriptError; }}
 
 export async function inspectMediaSource(id, dataUrl, kind) { try {

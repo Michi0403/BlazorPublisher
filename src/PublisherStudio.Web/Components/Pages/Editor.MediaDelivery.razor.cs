@@ -11,6 +11,7 @@ public partial class Editor
     private Guid _generatedMediaDocument;
     private Guid _generatedMediaPage;
     private string _generatedMediaStatus = string.Empty;
+    private readonly Dictionary<(string Peer, Guid Document, Guid Page, string Kind), (int Generation, Guid Request)> _pendingMedia = [];
 
     private async Task InsertGeneratedMediaAsync()
     {
@@ -37,14 +38,27 @@ public partial class Editor
                 return;
             }
 
+            var receipt = new PublisherMediaInsertionReceipt(asset.DeliveryId, _generatedMediaDocument, _generatedMediaPage,
+                Guid.Empty, asset.ContentType, asset.Bytes.LongLength, asset.Sha256, asset.PeerChecksumVerified);
             var dataUrl = $"data:{asset.ContentType};base64,{Convert.ToBase64String(asset.Bytes)}";
-            if (kind == "picture")
+            if (State.FindGeneratedMedia<PublicationElement>(receipt) is { } existing)
             {
-                State.AddImage(dataUrl, asset.FileName);
+                State.SelectElement(existing.Id);
+            }
+            else if (kind == "picture")
+            {
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", cancellation.Token, "./js/pictureStudioInterop.js?v=4.3.7").ConfigureAwait(true);
+                await using (module.ConfigureAwait(true))
+                {
+                    var size = await module.InvokeAsync<PictureImageSize>("getPictureImageSize", cancellation.Token, dataUrl).ConfigureAwait(true);
+                    if (!IsMediaInsertionTarget(generation)) return;
+                    if (size is not { Width: > 0, Height: > 0 }) throw new InvalidDataException("The generated picture could not be decoded.");
+                    State.AddImage(dataUrl, asset.FileName, pixelWidth: size.Width, pixelHeight: size.Height, delivery: receipt with { ImageSize = size });
+                }
             }
             else
             {
-                var module = await JS.InvokeAsync<IJSObjectReference>("import", cancellation.Token, "./js/mediaStudioInterop.js?v=4.3.0").ConfigureAwait(true);
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", cancellation.Token, "./js/mediaStudioInterop.js?v=5.2.9").ConfigureAwait(true);
                 await using (module.ConfigureAwait(true))
                 {
                     var temporaryAssetId = Guid.NewGuid();
@@ -53,15 +67,20 @@ public partial class Editor
                     {
                         var info = await module.InvokeAsync<MediaSourceInfo>("inspectMediaDataUrl", cancellation.Token, inspectionUrl, kind).ConfigureAwait(true);
                         if (!IsMediaInsertionTarget(generation)) return;
+                        if (!double.IsFinite(info.DurationSeconds) || info.DurationSeconds <= 0)
+                            throw new InvalidDataException("The generated media has no readable playback duration.");
+                        if (kind == "video" && info.ImageSize is not { Width: > 0, Height: > 0 })
+                            throw new InvalidDataException("The generated video has no readable frame dimensions.");
+                        receipt = receipt with { DurationSeconds = info.DurationSeconds, ImageSize = info.ImageSize };
                         PublicationMediaElement media;
                         if (kind == "audio")
                         {
-                            media = State.AddAudio(dataUrl, asset.ContentType, asset.FileName, info.DurationSeconds, info.WaveformSamples);
+                            media = State.AddAudio(dataUrl, asset.ContentType, asset.FileName, info.DurationSeconds, info.WaveformSamples, delivery: receipt);
                         }
                         else
                         {
-                            media = State.AddVideo(dataUrl, asset.ContentType, asset.FileName, info.DurationSeconds, info.PosterDataUrl);
-                            State.UpdateMedia(media.Id, item => item.WaveformSamples = info.WaveformSamples ?? [], capture: false);
+                            media = State.AddVideo(dataUrl, asset.ContentType, asset.FileName, info.DurationSeconds, info.PosterDataUrl,
+                                delivery: receipt, waveformSamples: info.WaveformSamples);
                         }
                         MediaAssets.Copy(temporaryAssetId, media.Id);
                         State.SelectElement(media.Id);
@@ -74,6 +93,7 @@ public partial class Editor
                 }
             }
 
+            _pendingMedia.Remove((_generatedMediaPeer.ToUpperInvariant(), _generatedMediaDocument, _generatedMediaPage, kind));
             _generatedMediaRequest = Guid.Empty;
             await CloseMediaAiAsync().ConfigureAwait(true);
             ShowNotice($"{LT("Inserted generated media")} {asset.FileName}");
@@ -103,5 +123,6 @@ public partial class Editor
     }
 
     private bool IsMediaInsertionTarget(int generation) => _mediaAiVisible && generation == _mediaAiGeneration &&
-        State.Document.Id == _generatedMediaDocument && State.CurrentPage.Id == _generatedMediaPage;
+        State.Document.Id == _generatedMediaDocument && State.CurrentPage.Id == _generatedMediaPage &&
+        string.Equals(LocalGptConnection.State.PeerId, _generatedMediaPeer, StringComparison.OrdinalIgnoreCase);
 }

@@ -368,22 +368,7 @@ public sealed class LocalGptConnectionService(
         try
         {
             logger.LogTrace($"Entering LocalGptConnectionService.SendCouncilRequestAsync.");
-                    ArgumentNullException.ThrowIfNull(request);
-                    if (string.IsNullOrWhiteSpace(request.Prompt)) throw new ArgumentException("A council prompt is required.", nameof(request));
-                    var envelope = new OrganicWireEnvelope
-                    {
-                        MessageType = OrganicWireMessageType.CouncilRequest,
-                        SourcePeerId = localPeerId,
-                        TargetPeerId = peerId,
-                        CapabilityKey = "council.run",
-                        Organs = ["brain"],
-                        Skills = [request.TeamKey],
-                        UserConfirmed = true,
-                        Properties = new Dictionary<string, JsonElement>
-                        {
-                            ["CouncilRequest"] = JsonSerializer.SerializeToElement(request, codec.JsonOptions)
-                        }
-                    };
+                    var envelope = envelopeFactory.CreateCouncilEnvelope(request, localPeerId, peerId);
                     return await SendEnvelopeAsync(envelope, cancellationToken).ConfigureAwait(false);
     
         }

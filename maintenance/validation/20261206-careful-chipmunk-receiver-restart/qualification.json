@@ -1,0 +1,1225 @@
+{
+  "schema": 1,
+  "capturedUtc": "2026-12-06T17:19:45.008216+00:00",
+  "publisher": {
+    "version": "5.2.9",
+    "source": "9285c6c2185ecd3f50b9571e951970c4f299211f",
+    "zipSha256": "7FE6D4BECF66B4FE24BD1A3DCB38E17FF239AD7EDEDF4062D839A2069C238B51",
+    "loadedDllSha256": "85BC98EA94A9EDD5C65B6A5FC70D83C999E0BF81F19784AA27236A666BA71A22",
+    "firstPid": 18756,
+    "secondPid": 19240,
+    "webPort": 58162,
+    "workRowsAtRestart": 0,
+    "fingerprintAfterRestart": "F1AE3E5B6403E7624ACB03575051CBC0941B658B778D55153CC9B5BDE759B088"
+  },
+  "localGpt": {
+    "buildClass": "source Release containing 05de8d81",
+    "loadedDllSha256": "60DB446B7D9A45B51AAD33CA1C0043E54B8F908510C7113C7A4D64F7184D7FB9",
+    "pid": 27812,
+    "webPort": 58161
+  },
+  "pair": {
+    "time": "2026-12-06T17:01:36.513Z",
+    "localFingerprint": "3E8B3E1B55C0A72CFAAA2BF626F7CFB253A2A41FB80BF79ADAEFAD226291DA71",
+    "publisherFingerprint": "F1AE3E5B6403E7624ACB03575051CBC0941B658B778D55153CC9B5BDE759B088",
+    "localTrustedCount": 1
+  },
+  "operations": [
+    {
+      "name": "no-editor-before",
+      "time": "2026-12-06T17:04:05.237592+00:00",
+      "capability": "publisher.document.create",
+      "requestMessageId": "ff32bcc9-3c33-44b8-afc9-2813aa1d101b",
+      "correlation": "f5ed3640-eecb-4e02-ac99-d2d248e1f157",
+      "canonicalOperatorInputSha256": "2106EB9F5BE91C1CE094FB06664E57E9FCB59CC33E03B98213092FB929ADDE4B",
+      "approval": "83d80ec6-b740-4c25-9f41-f590578dcf6a",
+      "senderHttp": 202,
+      "senderWorkId": "35d42a8f-76cc-4aee-831e-a3c6a3dc7004",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Failed",
+      "receiverWorkId": "c5c00c1d-f393-4bde-b3de-d607cd764c33",
+      "receiverFinal": "Failed",
+      "receiverError": "No PublisherStudio editor is open. Ask the user to open PublisherStudio in the browser (a publication must be loaded in the editor), then retry.",
+      "receiverUpdatedUtc": "2026-12-06T17:04:05.6389025+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:04:05.2319765Z",
+          "MessageType": "Invoke",
+          "MessageId": "ff32bcc9-3c33-44b8-afc9-2813aa1d101b",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:04:05.2812635Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "368709fa-8451-4986-85bb-c2a991e0b2a6",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:04:05.6523402Z",
+          "MessageType": "WorkResult",
+          "MessageId": "95d7369f-b296-4704-bca4-afdbdb4b6bd3",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "inventory-before",
+      "time": "2026-12-06T17:04:55.015657+00:00",
+      "capability": "publisher.sessions.list",
+      "requestMessageId": "570f0756-b5fc-447e-93ee-fc770281a811",
+      "correlation": "7c856a1d-383a-49ed-990d-8cc01ec42031",
+      "canonicalOperatorInputSha256": "8DBDD609DC3D283495DB042D8F892A0111A9325C70EB47DEDC0BDB8B3E177024",
+      "approval": "a52f5fd6-ff37-437f-88d5-fc0dfcb1da14",
+      "senderHttp": 202,
+      "senderWorkId": "8f841d4e-84af-40f4-bf0c-14b933477a5e",
+      "receiverInitialState": "Running",
+      "senderFinal": "Completed",
+      "receiverWorkId": "9e09906a-a920-4106-aed0-3e28fadcff52",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:04:55.0362382+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:04:55.0138237Z",
+          "MessageType": "Invoke",
+          "MessageId": "570f0756-b5fc-447e-93ee-fc770281a811",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:04:55.0473762Z",
+          "MessageType": "WorkResult",
+          "MessageId": "b0caec6d-32d3-4de4-baa2-b66b198fc308",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "target-denial",
+      "time": "2026-12-06T17:05:17.635396+00:00",
+      "capability": "publisher.document.create",
+      "requestMessageId": "c513ca7e-4905-483e-9f5b-ecbf05d830b0",
+      "correlation": "c98b3800-0942-4cec-a8aa-0de1c63741e8",
+      "canonicalOperatorInputSha256": "0327B8FA9DDD63241431E7AD801ED1BB6198AFC758DB18FE50300A746E967873",
+      "approval": "14e4432d-2a06-4368-a352-616ceaac746b",
+      "senderHttp": 202,
+      "senderWorkId": "6af6e6c0-ccb9-4a28-ac40-34f88cefd70e",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "decline",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Declined",
+      "receiverWorkId": "ca90203f-16e0-42c9-95ab-92947ca08925",
+      "receiverFinal": "Declined",
+      "receiverError": "Codex testing QA b27e receiver decline target-denial",
+      "receiverUpdatedUtc": "2026-12-06T17:05:17.9224465+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:05:17.6334002Z",
+          "MessageType": "Invoke",
+          "MessageId": "c513ca7e-4905-483e-9f5b-ecbf05d830b0",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:05:17.6545885Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "13afd7db-fc1d-4960-a380-87d06051c2ce",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:05:17.9310582Z",
+          "MessageType": "WorkResult",
+          "MessageId": "b6977883-06bb-4e59-acf8-0d6ac0e63fdf",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "original",
+      "time": "2026-12-06T17:05:21.508762+00:00",
+      "capability": "publisher.document.create",
+      "requestMessageId": "5fa046b2-a6e7-4fcb-b0db-558b20229d49",
+      "correlation": "a63d01db-c5f6-437a-a1d9-615fbd586d0e",
+      "canonicalOperatorInputSha256": "98683BB3783E845A29E6661288557B474646D550C30522E58311885BBCB4379D",
+      "approval": "f6f02080-5831-4924-b364-dc6ca56d6b52",
+      "senderHttp": 202,
+      "senderWorkId": "6936c7e1-aec2-40a4-b72c-a8742caa5c64",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Completed",
+      "receiverWorkId": "9a894e8f-aad5-4b91-98b4-87739b924d46",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:05:22.2790857+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:05:21.5073414Z",
+          "MessageType": "Invoke",
+          "MessageId": "5fa046b2-a6e7-4fcb-b0db-558b20229d49",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:05:21.5357028Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "ad6726e8-8d2e-40da-b401-d843a48be90f",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:05:22.2889909Z",
+          "MessageType": "WorkResult",
+          "MessageId": "d6714598-82e0-430b-9af3-c82fad7d7c2c",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "inventory-after",
+      "time": "2026-12-06T17:05:25.621571+00:00",
+      "capability": "publisher.sessions.list",
+      "requestMessageId": "ed6f2a6a-8c42-4796-a342-d1dd6ea8721b",
+      "correlation": "beb48eef-bc3e-48ae-b1a6-8e06da8d822e",
+      "canonicalOperatorInputSha256": "0EC71A4596690961A55C842ECBD55F3075381824020C24B22336BB9D6326E456",
+      "approval": "0320d8d7-92fb-4859-a7ca-3b9bee055aaf",
+      "senderHttp": 202,
+      "senderWorkId": "dcc8207b-2e47-41ea-8504-0397258f747c",
+      "receiverInitialState": "Completed",
+      "senderFinal": "Completed",
+      "receiverWorkId": "6e53558b-eac3-4392-8752-be217cb685f4",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:05:25.6397675+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:05:25.6196323Z",
+          "MessageType": "Invoke",
+          "MessageId": "ed6f2a6a-8c42-4796-a342-d1dd6ea8721b",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:05:25.6495696Z",
+          "MessageType": "WorkResult",
+          "MessageId": "4d75bb92-9192-46c8-9850-67483fd87357",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "receiver-offline",
+      "time": "2026-12-06T17:09:41.870567+00:00",
+      "capability": "publisher.document.create",
+      "requestMessageId": "f50531c1-6819-4677-8fae-dd801043a5d4",
+      "correlation": "f665cb0f-e015-4c64-a3b9-5ebf5443df68",
+      "canonicalOperatorInputSha256": "A0A7DC2FFD7B7715356B3687CE844ED129DBE3AF4E68EFFBC4B1317CEEB2D85B",
+      "approval": "b8ae5cfc-946d-43d4-b485-6e76ef13d6de",
+      "senderHttp": 409,
+      "message": "The selected organic application is not linked by both frontends.",
+      "localGptTransport": []
+    },
+    {
+      "name": "reopen-before-replay",
+      "time": "2026-12-06T17:11:42.911442+00:00",
+      "capability": "publisher.sessions.list",
+      "requestMessageId": "4b3214d4-573d-4382-983f-5710239262fe",
+      "correlation": "444ce465-6b56-48f4-aa6f-889c6a7f518a",
+      "canonicalOperatorInputSha256": "58DA9CC5A7D5636217D1FF92130CB7ACF88300E032C8F39B6EDE47CD182548B9",
+      "approval": "b95c2661-c280-4a40-a826-f9469c51531a",
+      "senderHttp": 202,
+      "senderWorkId": "4081766e-3b07-47a3-97b6-a51e578effb5",
+      "receiverInitialState": "Completed",
+      "senderFinal": "Completed",
+      "receiverWorkId": "5f33db6d-5d6a-4491-8d17-63671f5da3c2",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:11:42.9871424+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:11:42.909977Z",
+          "MessageType": "Invoke",
+          "MessageId": "4b3214d4-573d-4382-983f-5710239262fe",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:11:42.9978145Z",
+          "MessageType": "WorkResult",
+          "MessageId": "e9a7f304-abb0-4490-af9f-89c267631005",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "replay",
+      "time": "2026-12-06T17:11:48.989168+00:00",
+      "capability": "publisher.document.create",
+      "requestMessageId": "5fa046b2-a6e7-4fcb-b0db-558b20229d49",
+      "correlation": "a63d01db-c5f6-437a-a1d9-615fbd586d0e",
+      "canonicalOperatorInputSha256": "98683BB3783E845A29E6661288557B474646D550C30522E58311885BBCB4379D",
+      "approval": "bd809405-c2d2-4667-bf12-9062bdb0ba9c",
+      "senderHttp": 202,
+      "senderWorkId": "0275a17e-9bed-43d1-9309-a697ddaa75b5",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Completed",
+      "receiverWorkId": "3dd3c3b2-487a-4216-886e-f823fdaf04a3",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:11:49.293092+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:11:48.9876175Z",
+          "MessageType": "Invoke",
+          "MessageId": "5fa046b2-a6e7-4fcb-b0db-558b20229d49",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:11:49.0563136Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "1b371878-2858-4d22-a540-97077b388c58",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:11:49.3082871Z",
+          "MessageType": "WorkResult",
+          "MessageId": "8650bac4-e8af-4252-8d67-cbf3025110cc",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "reopen-after-replay",
+      "time": "2026-12-06T17:11:54.049846+00:00",
+      "capability": "publisher.sessions.list",
+      "requestMessageId": "1081388e-9ba9-4f57-bc48-4fd8f2a21d50",
+      "correlation": "2f4cfb66-d1b5-4dea-8390-dfcce60e5bfe",
+      "canonicalOperatorInputSha256": "21FABA8F6285E2586ACD17CD9D23EA17063801652ED7CAF8B6B3D0637132D321",
+      "approval": "55ee3621-930f-4034-a055-e7b2ad755298",
+      "senderHttp": 202,
+      "senderWorkId": "729340f6-dfe3-4272-9f8c-8ef9db8a0c00",
+      "receiverInitialState": "Completed",
+      "senderFinal": "Completed",
+      "receiverWorkId": "cac21b00-0061-4995-ae7e-2571af80cc33",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:11:54.0730897+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:11:54.046698Z",
+          "MessageType": "Invoke",
+          "MessageId": "1081388e-9ba9-4f57-bc48-4fd8f2a21d50",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:11:54.085549Z",
+          "MessageType": "WorkResult",
+          "MessageId": "c70e4d55-5ec0-445e-913a-dea758d36fcb",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "cancel-source",
+      "time": "2026-12-06T17:13:32.233164+00:00",
+      "capability": "publisher.media.convert",
+      "requestMessageId": "fa4f201b-adb4-46c6-81c4-28261b358880",
+      "correlation": "aac2d3e3-f191-4a20-8fa1-c1a45f8f452e",
+      "canonicalOperatorInputSha256": "F9CAA2A4C4B5FF2924B2BBC36BA84A0007993ED1CDD378B110E41921A75338AD",
+      "approval": "efaabc88-884b-449f-8f65-71efe9e90a56",
+      "senderHttp": 202,
+      "senderWorkId": "976d12af-2764-4643-a6ec-e12336c161a5",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Completed",
+      "receiverWorkId": "0ad558a4-b70c-4acc-990a-db201e358e8c",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:13:32.5668048+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:13:32.2284608Z",
+          "MessageType": "Invoke",
+          "MessageId": "fa4f201b-adb4-46c6-81c4-28261b358880",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:13:32.2716235Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "ced4a63c-9042-494d-9a57-cc9f042f0a05",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:13:32.5901761Z",
+          "MessageType": "WorkResult",
+          "MessageId": "59fbb31d-d512-45d0-9d98-a3b36a378336",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "cancel-live",
+      "time": "2026-12-06T17:13:42.116250+00:00",
+      "capability": "publisher.media.cancel",
+      "requestMessageId": "5d3b9635-adce-458e-8405-68630898b75a",
+      "correlation": "6f44d25e-e7a9-434f-9ecb-d3e042c6687a",
+      "canonicalOperatorInputSha256": "DBA0C7DB7F77A61D524BE9E29D9C685730C19DA911D408D8BD53899525C4AF8E",
+      "approval": "92eeb2c2-83a1-4b85-8624-711d2568e5ef",
+      "senderHttp": 202,
+      "senderWorkId": "0b5bb3a0-ff4e-4851-9634-0854880106c8",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Completed",
+      "receiverWorkId": "b88dd90d-f21f-42ae-af59-da39b647ac05",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:13:42.3856961+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:13:42.1146846Z",
+          "MessageType": "Invoke",
+          "MessageId": "5d3b9635-adce-458e-8405-68630898b75a",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:13:42.1379366Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "9799b39a-8cdc-4e21-a978-0bf1c86d4c0a",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:13:42.3948409Z",
+          "MessageType": "WorkResult",
+          "MessageId": "ab4888a6-528b-41a6-9667-3c0e19082f78",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "cancel-source-long",
+      "time": "2026-12-06T17:14:18.808053+00:00",
+      "capability": "publisher.media.convert",
+      "requestMessageId": "4fc97bab-370c-4a99-a7e6-50b389279ef8",
+      "correlation": "c5048c13-231c-49d6-8edd-b00fe58456c8",
+      "canonicalOperatorInputSha256": "E4D3AC60BE22584A57BFE2DD9B45F79BDFA48D4ED1F0FA2CCDF4D5D4F5B87E1C",
+      "approval": "2796e029-fcb9-4e87-ba1f-834bb17a50dd",
+      "senderHttp": 202,
+      "senderWorkId": "2c9430d9-4945-4a48-8f59-a45d8ec4734f",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Completed",
+      "receiverWorkId": "a5e57005-370a-40e4-bad2-b3949e686597",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:14:19.0832907+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:14:18.8040942Z",
+          "MessageType": "Invoke",
+          "MessageId": "4fc97bab-370c-4a99-a7e6-50b389279ef8",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:14:18.8404309Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "4327e3fa-f44d-435f-91d5-992aaff4d476",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:14:19.0950562Z",
+          "MessageType": "WorkResult",
+          "MessageId": "bb4479f3-a54d-4caa-a18d-20297314d791",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "cancel-live-long",
+      "time": "2026-12-06T17:14:48.742252+00:00",
+      "capability": "publisher.media.cancel",
+      "requestMessageId": "1ad46748-9939-49b4-9322-0b7dcde58b11",
+      "correlation": "518cd779-5756-49a3-b598-bdebf0804234",
+      "canonicalOperatorInputSha256": "21F0FC33C8E7775748049E05A987C9357B097E1B94DE67DB2834888945D081BD",
+      "approval": "f06e4517-8ce9-467a-800b-a75b86beeddb",
+      "senderHttp": 202,
+      "senderWorkId": "2d9173d6-f342-43ff-a044-bfa6e3d6034d",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Completed",
+      "receiverWorkId": "e6f6a86d-1a7a-42fe-a39f-aaf7ad0f1322",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:14:49.0094602+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:14:48.7404077Z",
+          "MessageType": "Invoke",
+          "MessageId": "1ad46748-9939-49b4-9322-0b7dcde58b11",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:14:48.7750534Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "945ba2f7-8743-4906-935e-8714c7a870a9",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:14:49.0156224Z",
+          "MessageType": "WorkResult",
+          "MessageId": "fb20bbe3-c93c-4591-a958-03635b905ed2",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "cancel-readback-long",
+      "time": "2026-12-06T17:14:53.032689+00:00",
+      "capability": "publisher.media.job",
+      "requestMessageId": "9269bc3e-eda3-42a9-a688-d34bcf7b9680",
+      "correlation": "50ee5235-da8b-4fda-bd75-b6f2968d3a3c",
+      "canonicalOperatorInputSha256": "0A7ED877C407870337693102404EB9CD5F8DBDB03D45757B98286A1E96467C49",
+      "approval": "3b24a6a3-2596-40b8-8bf3-adb8100ff014",
+      "senderHttp": 202,
+      "senderWorkId": "b25545ed-798e-4973-99ba-8d467cf1df21",
+      "receiverInitialState": "Completed",
+      "senderFinal": "Completed",
+      "receiverWorkId": "ad00e3ec-3e1b-4059-b623-6a669df0aef6",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:14:53.0471876+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:14:53.0308171Z",
+          "MessageType": "Invoke",
+          "MessageId": "9269bc3e-eda3-42a9-a688-d34bcf7b9680",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:14:53.0543492Z",
+          "MessageType": "WorkResult",
+          "MessageId": "ee8b96df-25b6-48e0-984d-d14497348b47",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "cancel-source-bounded",
+      "time": "2026-12-06T17:15:28.776616+00:00",
+      "capability": "publisher.media.convert",
+      "requestMessageId": "b146222c-0452-48c2-8cd4-08a7f70600d5",
+      "correlation": "d4ebd967-6ade-46e1-ba55-dd7e3b06c39c",
+      "canonicalOperatorInputSha256": "4743EB343B5EA9447957C032C9573760ACEDAD6611369EE40B08BA882BF27BD4",
+      "approval": "e38b10dd-5dd7-4d6e-bbf0-12452b413ee8",
+      "senderHttp": 202,
+      "senderWorkId": "3e9b0b58-d1e9-4f7c-9f2b-4c1002ce5fc6",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Completed",
+      "receiverWorkId": "ffada5dc-7b71-4f26-b7c4-6f1e6e17ec50",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:15:29.1043189+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:15:28.7727135Z",
+          "MessageType": "Invoke",
+          "MessageId": "b146222c-0452-48c2-8cd4-08a7f70600d5",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:15:28.8209104Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "ec4baf97-658c-46ac-87b6-bc4d1f12765a",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:15:29.1162786Z",
+          "MessageType": "WorkResult",
+          "MessageId": "df3d8846-004f-4061-a444-ae9aeae33c7e",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "cancel-live-bounded",
+      "time": "2026-12-06T17:15:36.214106+00:00",
+      "capability": "publisher.media.cancel",
+      "requestMessageId": "6f143282-2581-454b-98e3-fe3141f5f62d",
+      "correlation": "3c430697-bb96-45dd-9e11-de5c0f554aef",
+      "canonicalOperatorInputSha256": "CA72092828013D7E030BC9090BC929D83110A9C95F2EAE1C4BB16BC005E2C2DF",
+      "approval": "26a70a23-523e-4a28-b05c-9d2028383dce",
+      "senderHttp": 202,
+      "senderWorkId": "a06c14a3-7816-415c-a6df-766e1b9f845d",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Completed",
+      "receiverWorkId": "0c121c70-9a8e-495a-902d-ce39d14e0c57",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:15:36.5680985+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:15:36.2123869Z",
+          "MessageType": "Invoke",
+          "MessageId": "6f143282-2581-454b-98e3-fe3141f5f62d",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:15:36.2538674Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "057f9c35-8e73-49e8-9645-8032f27228cd",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:15:36.5747614Z",
+          "MessageType": "WorkResult",
+          "MessageId": "59db0656-b23f-40a8-9c5b-f12dcef99a55",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "cancel-readback-bounded",
+      "time": "2026-12-06T17:15:40.832532+00:00",
+      "capability": "publisher.media.job",
+      "requestMessageId": "3eb614ac-fda4-4b93-800f-70a839048b73",
+      "correlation": "1b84826d-d7b9-452c-88a5-f220bb1afb00",
+      "canonicalOperatorInputSha256": "2BCFAC1BCD0CD78A83433341075C4FBF47C0FFC882E5446706E6D6B465183ADF",
+      "approval": "4c9832b2-815c-4ecd-be9b-b547c3442dbe",
+      "senderHttp": 202,
+      "senderWorkId": "efee0b75-0f25-4fd4-b36d-6f37069e283f",
+      "receiverInitialState": "Completed",
+      "senderFinal": "Completed",
+      "receiverWorkId": "a6827efe-88be-45d1-92a4-4f9b4a84b3de",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:15:40.9461672+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:15:40.8309611Z",
+          "MessageType": "Invoke",
+          "MessageId": "3eb614ac-fda4-4b93-800f-70a839048b73",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:15:40.9745107Z",
+          "MessageType": "WorkResult",
+          "MessageId": "22c863f7-3f48-4256-a988-e83b1c728ad6",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "unavailable",
+      "time": "2026-12-06T17:19:07.031245+00:00",
+      "capability": "publisher.qa-b27e.unavailable",
+      "requestMessageId": "98f60456-8a5f-4802-90b8-316957f202bf",
+      "correlation": "cdbb61a2-b595-4024-a2f6-34ac7f97ce57",
+      "canonicalOperatorInputSha256": "5382FC9482546FDF05C899BC2AD59BCCADA5C673139AA051EC8EDAEC9F663DBA",
+      "approval": "980ea381-1878-4382-9191-9ec02d6982a9",
+      "senderHttp": 202,
+      "senderWorkId": "c763c2ea-19d5-465f-96c6-97b8e5af6396",
+      "receiverInitialState": "Declined",
+      "senderFinal": "Declined",
+      "receiverWorkId": "5ee9293e-4df0-411c-aab5-d1536fe8a64d",
+      "receiverFinal": "Declined",
+      "receiverError": "The requested capability is not registered in PublisherStudio.",
+      "receiverUpdatedUtc": "2026-12-06T17:19:07.07627+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:19:07.0256741Z",
+          "MessageType": "Invoke",
+          "MessageId": "98f60456-8a5f-4802-90b8-316957f202bf",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:19:07.0973977Z",
+          "MessageType": "WorkResult",
+          "MessageId": "3117e4dc-5c38-4256-89af-ae6c9fbb6339",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "decode-failure",
+      "time": "2026-12-06T17:19:11.009023+00:00",
+      "capability": "publisher.media.convert",
+      "requestMessageId": "db44abae-bb2c-4741-a055-2fd4a995821f",
+      "correlation": "fe9dc5a0-4323-4c81-90b7-79652ea322ae",
+      "canonicalOperatorInputSha256": "0BA6B0D5BCB3DB4E0A1433BDF2D779987D6519A6623AE69DAE1E50E029C2CDD9",
+      "approval": "89f7a5c8-93ac-4c06-b34a-572707d4f012",
+      "senderHttp": 202,
+      "senderWorkId": "a8c33120-fa26-4931-85e6-fae767197ad3",
+      "receiverInitialState": "PendingApproval",
+      "receiverDecision": "approve",
+      "receiverDecisionHttp": 200,
+      "senderFinal": "Completed",
+      "receiverWorkId": "79f3d92b-f353-43e5-a85e-d7eb61ccc005",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:19:11.2808787+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:19:11.005311Z",
+          "MessageType": "Invoke",
+          "MessageId": "db44abae-bb2c-4741-a055-2fd4a995821f",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:19:11.0405336Z",
+          "MessageType": "ApprovalRequired",
+          "MessageId": "a218521c-f6bb-4d00-8bb4-80836ec5e389",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:19:11.2874062Z",
+          "MessageType": "WorkResult",
+          "MessageId": "00af66d4-d52f-4840-91e0-cd3d91fe94e6",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    },
+    {
+      "name": "decode-failure-readback",
+      "time": "2026-12-06T17:19:16.433025+00:00",
+      "capability": "publisher.media.job",
+      "requestMessageId": "577a83c9-abbc-45a0-a7c8-356c5d4ac61f",
+      "correlation": "7add7a4b-fb77-4eb1-83c9-12d2fd157cb1",
+      "canonicalOperatorInputSha256": "099A45B5021C4A0CDB49C4688F2E864CE9EDAA58635751066E98CA045B647922",
+      "approval": "27db6d8e-4db3-44b0-9150-a2cf56f5cb73",
+      "senderHttp": 202,
+      "senderWorkId": "9e54bc16-b079-4d45-b402-be6e49362b26",
+      "receiverInitialState": "Completed",
+      "senderFinal": "Completed",
+      "receiverWorkId": "18925037-a806-404f-b7a4-16a8fdbd47f4",
+      "receiverFinal": "Completed",
+      "receiverError": "",
+      "receiverUpdatedUtc": "2026-12-06T17:19:16.4772334+00:00",
+      "receivedSecurity": "EncryptedAndSigned",
+      "localGptTransport": [
+        {
+          "TimestampUtc": "2026-12-06T17:19:16.4316473Z",
+          "MessageType": "Invoke",
+          "MessageId": "577a83c9-abbc-45a0-a7c8-356c5d4ac61f",
+          "Direction": "Sent",
+          "Outcome": "Delivered",
+          "SecurityMode": "EncryptedAndSigned"
+        },
+        {
+          "TimestampUtc": "2026-12-06T17:19:16.4864113Z",
+          "MessageType": "WorkResult",
+          "MessageId": "c7f22a0f-4b4a-4f2b-afc9-6c4eebcb9020",
+          "Direction": "Received",
+          "Outcome": "Accepted",
+          "SecurityMode": "EncryptedAndSigned"
+        }
+      ]
+    }
+  ],
+  "oneUseApprovals": [
+    {
+      "id": "0e1388c8-6d1f-4442-ad59-630d277157e1",
+      "label": "link the two isolated test applications for receiver checks",
+      "note": "Codex testing QA b27e link the two isolated test applications for receiver checks",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:02:29.923Z"
+    },
+    {
+      "id": "83d80ec6-b740-4c25-9f41-f590578dcf6a",
+      "label": "no-editor-before publisher.document.create",
+      "note": "Codex testing QA b27e no-editor-before publisher.document.create",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:04:04.882Z"
+    },
+    {
+      "id": "a52f5fd6-ff37-437f-88d5-fc0dfcb1da14",
+      "label": "inventory-before publisher.sessions.list",
+      "note": "Codex testing QA b27e inventory-before publisher.sessions.list",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:04:54.785Z"
+    },
+    {
+      "id": "14e4432d-2a06-4368-a352-616ceaac746b",
+      "label": "target-denial publisher.document.create",
+      "note": "Codex testing QA b27e target-denial publisher.document.create",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:05:16.476Z"
+    },
+    {
+      "id": "f6f02080-5831-4924-b364-dc6ca56d6b52",
+      "label": "original publisher.document.create",
+      "note": "Codex testing QA b27e original publisher.document.create",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:05:20.882Z"
+    },
+    {
+      "id": "0320d8d7-92fb-4859-a7ca-3b9bee055aaf",
+      "label": "inventory-after publisher.sessions.list",
+      "note": "Codex testing QA b27e inventory-after publisher.sessions.list",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:05:25.263Z"
+    },
+    {
+      "id": "b8ae5cfc-946d-43d4-b485-6e76ef13d6de",
+      "label": "receiver-offline publisher.document.create",
+      "note": "Codex testing QA b27e receiver-offline publisher.document.create",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:09:41.304Z"
+    },
+    {
+      "id": "13140349-7bf9-4324-b6ef-450f15678fdb",
+      "label": "receiver reconnect after restart",
+      "note": "Codex testing QA b27e receiver reconnect after restart",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:11:03.487Z"
+    },
+    {
+      "id": "b95c2661-c280-4a40-a826-f9469c51531a",
+      "label": "reopen-before-replay publisher.sessions.list",
+      "note": "Codex testing QA b27e reopen-before-replay publisher.sessions.list",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:11:40.784Z"
+    },
+    {
+      "id": "bd809405-c2d2-4667-bf12-9062bdb0ba9c",
+      "label": "replay publisher.document.create",
+      "note": "Codex testing QA b27e replay publisher.document.create",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:11:46.335Z"
+    },
+    {
+      "id": "55ee3621-930f-4034-a055-e7b2ad755298",
+      "label": "reopen-after-replay publisher.sessions.list",
+      "note": "Codex testing QA b27e reopen-after-replay publisher.sessions.list",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:11:53.431Z"
+    },
+    {
+      "id": "efaabc88-884b-449f-8f65-71efe9e90a56",
+      "label": "cancel-source publisher.media.convert",
+      "note": "Codex testing QA b27e cancel-source publisher.media.convert",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:13:31.646Z"
+    },
+    {
+      "id": "92eeb2c2-83a1-4b85-8624-711d2568e5ef",
+      "label": "cancel-live publisher.media.cancel",
+      "note": "Codex testing QA b27e cancel-live publisher.media.cancel",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:13:38.436Z"
+    },
+    {
+      "id": "2796e029-fcb9-4e87-ba1f-834bb17a50dd",
+      "label": "cancel-source-long publisher.media.convert",
+      "note": "Codex testing QA b27e cancel-source-long publisher.media.convert",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:14:16.868Z"
+    },
+    {
+      "id": "f06e4517-8ce9-467a-800b-a75b86beeddb",
+      "label": "cancel-live-long publisher.media.cancel",
+      "note": "Codex testing QA b27e cancel-live-long publisher.media.cancel",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:14:23.576Z"
+    },
+    {
+      "id": "3b24a6a3-2596-40b8-8bf3-adb8100ff014",
+      "label": "cancel-readback-long publisher.media.job",
+      "note": "Codex testing QA b27e cancel-readback-long publisher.media.job",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:14:52.152Z"
+    },
+    {
+      "id": "e38b10dd-5dd7-4d6e-bbf0-12452b413ee8",
+      "label": "cancel-source-bounded publisher.media.convert",
+      "note": "Codex testing QA b27e cancel-source-bounded publisher.media.convert",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:15:27.142Z"
+    },
+    {
+      "id": "26a70a23-523e-4a28-b05c-9d2028383dce",
+      "label": "cancel-live-bounded publisher.media.cancel",
+      "note": "Codex testing QA b27e cancel-live-bounded publisher.media.cancel",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:15:33.150Z"
+    },
+    {
+      "id": "4c9832b2-815c-4ecd-be9b-b547c3442dbe",
+      "label": "cancel-readback-bounded publisher.media.job",
+      "note": "Codex testing QA b27e cancel-readback-bounded publisher.media.job",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:15:40.034Z"
+    },
+    {
+      "id": "980ea381-1878-4382-9191-9ec02d6982a9",
+      "label": "unavailable publisher.qa-b27e.unavailable",
+      "note": "Codex testing QA b27e unavailable publisher.qa-b27e.unavailable",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:19:06.479Z"
+    },
+    {
+      "id": "89f7a5c8-93ac-4c06-b34a-572707d4f012",
+      "label": "decode-failure publisher.media.convert",
+      "note": "Codex testing QA b27e decode-failure publisher.media.convert",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:19:10.339Z"
+    },
+    {
+      "id": "27db6d8e-4db3-44b0-9150-a2cf56f5cb73",
+      "label": "decode-failure-readback publisher.media.job",
+      "note": "Codex testing QA b27e decode-failure-readback publisher.media.job",
+      "scope": "Exact request once",
+      "time": "2026-12-06T17:19:15.424Z"
+    }
+  ],
+  "native": {
+    "documentCreationBinding": {
+      "RequestMessageId": "5fa046b2-a6e7-4fcb-b0db-558b20229d49",
+      "CorrelationId": "a63d01db-c5f6-437a-a1d9-615fbd586d0e",
+      "RequestedSessionId": "50bd4e04-8c4e-417a-8ff6-bfedabdf52a9",
+      "SessionId": "50bd4e04-8c4e-417a-8ff6-bfedabdf52a9",
+      "PublicationId": "1d77c168-f965-4808-9649-ab42841dba94",
+      "PageId": "78efc9bd-fc07-421c-80cb-b53092cb1a4c",
+      "ObjectId": "c9eccd15-e02a-46fc-adb0-fa2b719cd3dd",
+      "Kind": "text",
+      "Page": 1,
+      "Presentation": "visible"
+    },
+    "operatorRequestSha256": "98683BB3783E845A29E6661288557B474646D550C30522E58311885BBCB4379D",
+    "receiverVerifiedBusinessFieldsSha256": "7AA77E786F3828759F365AB5352B9D6FA9C3C72D26DFE1DE12C5378908E7726B",
+    "outerProtectionFieldsDiffering": [
+      "authenticationTag",
+      "encryptedPayload",
+      "encryptionNonce",
+      "errorCheck",
+      "hash",
+      "signature"
+    ],
+    "replayMessage": "The original document creation is confirmed. The original file download is available only from its initial result.",
+    "replayIncludedDocumentBytes": false,
+    "originalEqualsReopenedFrameBytes": true,
+    "inventories": {
+      "inventory-before": {
+        "sessionId": "50bd4e04-8c4e-417a-8ff6-bfedabdf52a9",
+        "publicationId": "1d77c168-f965-4808-9649-ab42841dba94",
+        "listedTextAndSpreadsheetObjects": [
+          {
+            "Id": "0289e32d-7378-4e34-9966-cd9fea874391",
+            "Kind": "text",
+            "Title": "Title",
+            "Page": 1
+          }
+        ],
+        "matchingObjectCount": 0
+      },
+      "inventory-after": {
+        "sessionId": "50bd4e04-8c4e-417a-8ff6-bfedabdf52a9",
+        "publicationId": "1d77c168-f965-4808-9649-ab42841dba94",
+        "listedTextAndSpreadsheetObjects": [
+          {
+            "Id": "0289e32d-7378-4e34-9966-cd9fea874391",
+            "Kind": "text",
+            "Title": "Title",
+            "Page": 1
+          },
+          {
+            "Id": "c9eccd15-e02a-46fc-adb0-fa2b719cd3dd",
+            "Kind": "text",
+            "Title": "Codex testing QA b27e original",
+            "Page": 1
+          }
+        ],
+        "matchingObjectCount": 1
+      },
+      "reopen-before-replay": {
+        "sessionId": "cb448e29-f469-44c5-aecd-c0adcea3ce82",
+        "publicationId": "1d77c168-f965-4808-9649-ab42841dba94",
+        "listedTextAndSpreadsheetObjects": [
+          {
+            "Id": "0289e32d-7378-4e34-9966-cd9fea874391",
+            "Kind": "text",
+            "Title": "Title",
+            "Page": 1
+          },
+          {
+            "Id": "c9eccd15-e02a-46fc-adb0-fa2b719cd3dd",
+            "Kind": "text",
+            "Title": "Codex testing QA b27e original",
+            "Page": 1
+          }
+        ],
+        "matchingObjectCount": 1
+      },
+      "reopen-after-replay": {
+        "sessionId": "cb448e29-f469-44c5-aecd-c0adcea3ce82",
+        "publicationId": "1d77c168-f965-4808-9649-ab42841dba94",
+        "listedTextAndSpreadsheetObjects": [
+          {
+            "Id": "0289e32d-7378-4e34-9966-cd9fea874391",
+            "Kind": "text",
+            "Title": "Title",
+            "Page": 1
+          },
+          {
+            "Id": "c9eccd15-e02a-46fc-adb0-fa2b719cd3dd",
+            "Kind": "text",
+            "Title": "Codex testing QA b27e original",
+            "Page": 1
+          }
+        ],
+        "matchingObjectCount": 1
+      }
+    },
+    "nativePublicationElementCount": 3,
+    "nativePublicationMatchingElementCount": 1,
+    "nativePublicationBytes": 10482,
+    "docxBytes": 1956,
+    "originalDigest": {
+      "snapshot": "1917FCF95E5E98B017D8554F530400EFBC2B9F6EF9F97768510F807C0E45D707",
+      "docx": "03B796302CDD0EF4CCCCB9375892124348DC7D7C34D756E4089AB7762D81238E",
+      "receipt": "BC98287DF4103B35D90CEB54EC71975BB380D4372B70505A35F8053054B99B06"
+    },
+    "protectedReceiptBytes": 820,
+    "protectedReceiptSha256After": "BC98287DF4103B35D90CEB54EC71975BB380D4372B70505A35F8053054B99B06",
+    "fixtureZipSha256": "DCDF28A9B3BC525251136650C9B7E5D241034BA3130BAC7FAC775BD523E42473"
+  },
+  "media": {
+    "completedBeforeFirstCancel": {
+      "queuedState": "Queued",
+      "nativeBeforeCancel": null,
+      "cancelResult": {
+        "JobId": "17b436c3-2575-4697-bba2-f0d797758e01",
+        "Cancelled": false
+      },
+      "nativeFinal": {
+        "Id": "17b436c3-2575-4697-bba2-f0d797758e01",
+        "PresetId": "mp4-h264",
+        "Status": "Completed",
+        "OutputSize": 1508816,
+        "CreatedUtc": "2026-12-06T17:13:32.5531817+00:00",
+        "CompletedUtc": "2026-12-06T17:13:41.1537134+00:00",
+        "Progress": 1
+      },
+      "fileHttp": 200,
+      "signedJobReadback": null,
+      "inputBytes": 29988,
+      "inputSha256": "FE09E65A9D6DB876B9827B24714BF21D28605F1F1B4CE6B4674543606D005F48"
+    },
+    "completedBeforeSecondCancel": {
+      "queuedState": "Queued",
+      "nativeBeforeCancel": {
+        "Id": "01ed72f6-a26e-4bbe-94a5-5f7a1deb97a0",
+        "Status": "Running",
+        "OutputSize": 0,
+        "CreatedUtc": "2026-12-06T17:14:19.0780312+00:00",
+        "CompletedUtc": null,
+        "Progress": 0
+      },
+      "cancelResult": {
+        "JobId": "01ed72f6-a26e-4bbe-94a5-5f7a1deb97a0",
+        "Cancelled": false
+      },
+      "nativeFinal": {
+        "Id": "01ed72f6-a26e-4bbe-94a5-5f7a1deb97a0",
+        "PresetId": "mp4-h264",
+        "Status": "Completed",
+        "OutputSize": 4523344,
+        "CreatedUtc": "2026-12-06T17:14:19.0780312+00:00",
+        "CompletedUtc": "2026-12-06T17:14:45.5923517+00:00",
+        "Progress": 1
+      },
+      "fileHttp": 200,
+      "signedJobReadback": {
+        "JobId": "01ed72f6-a26e-4bbe-94a5-5f7a1deb97a0",
+        "Status": "Completed",
+        "OutputSize": 4523344,
+        "Progress": 1
+      },
+      "inputBytes": 86690,
+      "inputSha256": "CE216FD7CA51CEC6FC63E71328ECC68235014D1CCE3B5332A10DACBFEA993373"
+    },
+    "cancelledWhileRunning": {
+      "queuedState": "Queued",
+      "nativeBeforeCancel": {
+        "Id": "eb08ad5c-6883-4ebf-9a5e-3e0ce5190232",
+        "Status": "Running",
+        "OutputSize": 0,
+        "CreatedUtc": "2026-12-06T17:15:29.1039696+00:00",
+        "CompletedUtc": null,
+        "Progress": 0
+      },
+      "cancelResult": {
+        "JobId": "eb08ad5c-6883-4ebf-9a5e-3e0ce5190232",
+        "Cancelled": true
+      },
+      "nativeFinal": {
+        "Id": "eb08ad5c-6883-4ebf-9a5e-3e0ce5190232",
+        "PresetId": "mp4-h264",
+        "Status": "Cancelled",
+        "OutputSize": 0,
+        "CreatedUtc": "2026-12-06T17:15:29.1039696+00:00",
+        "CompletedUtc": "2026-12-06T17:15:36.5778392+00:00",
+        "Progress": 0.059703703703703696
+      },
+      "fileHttp": 409,
+      "signedJobReadback": {
+        "JobId": "eb08ad5c-6883-4ebf-9a5e-3e0ce5190232",
+        "Status": "Cancelled",
+        "OutputSize": 0,
+        "Progress": 0.059703703703703696
+      },
+      "inputBytes": 86690,
+      "inputSha256": "CE216FD7CA51CEC6FC63E71328ECC68235014D1CCE3B5332A10DACBFEA993373"
+    }
+  },
+  "queues": {
+    "qaHumanCards": {
+      "time": "2026-12-06T17:19:44.232Z",
+      "requestCardCount": 0,
+      "emptyQueueText": []
+    },
+    "qaPublisherPending": 0,
+    "installedPublisher": {
+      "version": "5.2.2",
+      "pid": 11648,
+      "port": 58071,
+      "outcomeHttp": 200,
+      "workCount": 0,
+      "pendingCount": 0,
+      "responseSha256": "4F53CDA18C2BAA0C0354BB5F9A3ECBE5ED12AB4D8E11BA873C2F11161202B945"
+    }
+  },
+  "failedExecution": {
+    "queuedState": "Queued",
+    "job": "cc8e96dd-a69c-445c-8398-139c6910080b",
+    "inputBytes": 64,
+    "inputSha256": "93345DD18EB79DDAB9388AE308D9A6939612E72F469A57B3B5FFB9902356E325",
+    "final": "Failed",
+    "outputBytes": 0,
+    "fileHttp": 409,
+    "advertisedCapabilityCount": 32,
+    "testCapabilityAdvertised": false,
+    "diagnosticClass": "media decoder rejected plain-text input",
+    "nativeDiagnosticExcerpts": [
+      "FFmpeg exited with code -1094995529",
+      "moov atom not found",
+      "Invalid data found when processing input"
+    ]
+  }
+}

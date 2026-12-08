@@ -1313,6 +1313,8 @@ public sealed record PublisherStudioConfigurationNode
     /// </summary>
     /// <value>The f fmpeg path value exposed by <see cref="PublisherStudioConfigurationNode"/>.</value>
     public string FFmpegPath { get; init; } = string.Empty;
+    /// <summary>Maximum combined time for probing the FFmpeg version and available encoders.</summary>
+    public int FFmpegProbeTimeoutSeconds { get; init; } = 15;
     /// <summary>
     /// Gets or sets the paths used by this PublisherStudio configuration node instance to locate the associated file-system resource.
     /// </summary>

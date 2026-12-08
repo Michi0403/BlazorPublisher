@@ -816,6 +816,8 @@ public sealed class MediaSourceInfo
     /// </summary>
     /// <value>The duration seconds value exposed by <see cref="MediaSourceInfo"/>.</value>
     public double DurationSeconds { get; set; }
+    /// <summary>Natural frame size reported by the browser for a video track.</summary>
+    public PictureImageSize? ImageSize { get; set; }
     /// <summary>
     /// Gets or sets the poster data URL that identifies the network or application endpoint associated with this media source info state.
     /// </summary>

@@ -45,6 +45,9 @@ public sealed class PublicationDocument
     /// </summary>
     /// <value>The pages value exposed by <see cref="PublicationDocument"/>.</value>
     public List<PublicationPage> Pages { get; set; } = [];
+    /// <summary>Records completed 1-Wire media insertions in the same native snapshot as their objects.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<PublisherMediaInsertionReceipt>? GeneratedMediaInsertions { get; set; }
     /// <summary>
     /// Gets or sets the data objects collection maintained or exposed by this publication instance for downstream processing.
     /// </summary>

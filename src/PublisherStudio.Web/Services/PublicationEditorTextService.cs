@@ -12,21 +12,20 @@ public sealed class PublicationEditorTextService
 {
     /// <summary>Parses saved LocalGPT model identifiers into an ordered, deduplicated selection.</summary>
     /// <param name="configuredModels">Browser-stored newline- or semicolon-separated model identifiers.</param>
-    /// <returns>Distinct model identifiers, each no longer than 256 characters.</returns>
+    /// <returns>Distinct model identifiers in the user's order, for validation before dispatch.</returns>
     public List<string> ParsePreferredAiModels(string? configuredModels)
     {
         try
         {
             return (configuredModels ?? string.Empty)
                 .Split(['\r', '\n', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Where(name => name.Length <= 256)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "Parsing saved LocalGPT AI model preferences failed; no model selections were forwarded.");
-            return [];
+            throw;
         }
     }
 

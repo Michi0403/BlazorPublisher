@@ -1054,12 +1054,14 @@ public sealed class EditorStateService : IDisposable
     /// <param name="centerY">Center y value supplied to the editor state operation and used when producing its result.</param>
     /// <param name="pixelWidth">Pixel width value supplied to the editor state operation and used when producing its result.</param>
     /// <param name="pixelHeight">Pixel height value supplied to the editor state operation and used when producing its result.</param>
+    /// <param name="delivery">Optional verified 1-Wire delivery for this page.</param>
     /// <returns>The image frame element produced by the operation.</returns>
-    public ImageFrameElement AddImage(string dataUrl, string name, PictureDocument? pictureSource = null, double? centerX = null, double? centerY = null, int pixelWidth = 0, int pixelHeight = 0)
+    public ImageFrameElement AddImage(string dataUrl, string name, PictureDocument? pictureSource = null, double? centerX = null, double? centerY = null, int pixelWidth = 0, int pixelHeight = 0, PublisherMediaInsertionReceipt? delivery = null)
     {
         try
         {
             logger.LogTrace($"Entering EditorStateService.AddImage.");
+                    if (FindGeneratedMedia<ImageFrameElement>(delivery) is { } existing) return existing;
                     Capture();
                     var element = new ImageFrameElement
                     {
@@ -1080,6 +1082,7 @@ public sealed class EditorStateService : IDisposable
                     };
                     PlaceAt(element, centerX, centerY);
                     CurrentPage.Elements.Add(element);
+                    RecordGeneratedMedia(delivery, element);
                     SetSelectionCore([element.Id], element.Id);
                     Notify();
                     return element;
@@ -1102,12 +1105,15 @@ public sealed class EditorStateService : IDisposable
     /// <param name="posterDataUrl">Poster data url value supplied to the editor state operation and used when producing its result.</param>
     /// <param name="centerX">Center x value supplied to the editor state operation and used when producing its result.</param>
     /// <param name="centerY">Center y value supplied to the editor state operation and used when producing its result.</param>
+    /// <param name="delivery">Verified 1-Wire delivery for this page, if applicable.</param>
+    /// <param name="waveformSamples">Audio waveform from the inspected source video.</param>
     /// <returns>The video element produced by the operation.</returns>
-    public VideoElement AddVideo(string dataUrl, string mimeType, string name, double durationSeconds, string posterDataUrl = "", double? centerX = null, double? centerY = null)
+    public VideoElement AddVideo(string dataUrl, string mimeType, string name, double durationSeconds, string posterDataUrl = "", double? centerX = null, double? centerY = null, PublisherMediaInsertionReceipt? delivery = null, IReadOnlyList<double>? waveformSamples = null)
     {
         try
         {
             logger.LogTrace($"Entering EditorStateService.AddVideo.");
+                    if (FindGeneratedMedia<VideoElement>(delivery) is { } existing) return existing;
                     Capture();
                     mimeType = _mediaData.NormalizeMimeType(mimeType, "video/webm");
                     dataUrl = _mediaData.NormalizeDataUrl(dataUrl, mimeType);
@@ -1119,6 +1125,7 @@ public sealed class EditorStateService : IDisposable
                         DurationSeconds = Math.Max(0, durationSeconds),
                         TrimEndSeconds = Math.Max(0, durationSeconds),
                         PosterDataUrl = posterDataUrl,
+                        WaveformSamples = waveformSamples?.Select(value => Math.Clamp(value, 0, 1)).Take(256).ToList() ?? [],
                         AltText = string.IsNullOrWhiteSpace(name) ? "Video" : name,
                         X = 28,
                         Y = 32,
@@ -1128,6 +1135,7 @@ public sealed class EditorStateService : IDisposable
                     };
                     PlaceAt(element, centerX, centerY);
                     CurrentPage.Elements.Add(element);
+                    RecordGeneratedMedia(delivery, element);
                     SetSelectionCore([element.Id], element.Id);
                     EnsureTimelineDuration();
                     Notify();
@@ -1151,12 +1159,14 @@ public sealed class EditorStateService : IDisposable
     /// <param name="waveformSamples">Double dependency used by the editor state workflow to provide the corresponding application capability.</param>
     /// <param name="centerX">Center x value supplied to the editor state operation and used when producing its result.</param>
     /// <param name="centerY">Center y value supplied to the editor state operation and used when producing its result.</param>
+    /// <param name="delivery">Verified 1-Wire delivery for this page, if applicable.</param>
     /// <returns>The audio element produced by the operation.</returns>
-    public AudioElement AddAudio(string dataUrl, string mimeType, string name, double durationSeconds, IReadOnlyList<double>? waveformSamples = null, double? centerX = null, double? centerY = null)
+    public AudioElement AddAudio(string dataUrl, string mimeType, string name, double durationSeconds, IReadOnlyList<double>? waveformSamples = null, double? centerX = null, double? centerY = null, PublisherMediaInsertionReceipt? delivery = null)
     {
         try
         {
             logger.LogTrace($"Entering EditorStateService.AddAudio.");
+                    if (FindGeneratedMedia<AudioElement>(delivery) is { } existing) return existing;
                     Capture();
                     mimeType = _mediaData.NormalizeMimeType(mimeType, "audio/webm");
                     dataUrl = _mediaData.NormalizeDataUrl(dataUrl, mimeType);
@@ -1176,6 +1186,7 @@ public sealed class EditorStateService : IDisposable
                     };
                     PlaceAt(element, centerX, centerY);
                     CurrentPage.Elements.Add(element);
+                    RecordGeneratedMedia(delivery, element);
                     SetSelectionCore([element.Id], element.Id);
                     EnsureTimelineDuration();
                     Notify();
@@ -1185,6 +1196,36 @@ public sealed class EditorStateService : IDisposable
         catch (Exception exception)
         {
             logger.LogError(exception, $"EditorStateService.AddAudio failed: {exception.Message}");
+            throw;
+        }
+    }
+
+    /// <summary>Checks an approved delivery against the native document on the owning editor circuit.</summary>
+    internal T? FindGeneratedMedia<T>(PublisherMediaInsertionReceipt? delivery) where T : PublicationElement
+    {
+        if (delivery is null) return null;
+        if (delivery.DeliveryId == Guid.Empty || delivery.PublicationId != Document.Id || delivery.PageId != CurrentPage.Id)
+            throw new InvalidOperationException("The generated media belongs to a different publication or page.");
+        var existing = Document.GeneratedMediaInsertions?.FirstOrDefault(item => item.DeliveryId == delivery.DeliveryId);
+        if (existing is null) return null;
+        if (existing.PublicationId != delivery.PublicationId || existing.PageId != delivery.PageId ||
+            existing.ContentType != delivery.ContentType || existing.ByteLength != delivery.ByteLength || existing.Sha256 != delivery.Sha256)
+            throw new InvalidOperationException("The original media delivery identifies different content or a different destination.");
+        return CurrentPage.Elements.OfType<T>().FirstOrDefault(item => item.Id == existing.ElementId)
+            ?? throw new InvalidOperationException("The original media object was moved or removed. Start a new request to insert another copy.");
+    }
+
+    /// <summary>Attaches the actual object identity before the editor emits its change notification.</summary>
+    private void RecordGeneratedMedia(PublisherMediaInsertionReceipt? delivery, PublicationElement element)
+    {
+        try
+        {
+            if (delivery is not null)
+                (Document.GeneratedMediaInsertions ??= []).Add(delivery with { ElementId = element.Id });
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Could not record the generated media insertion for object {ElementId}.", element.Id);
             throw;
         }
     }

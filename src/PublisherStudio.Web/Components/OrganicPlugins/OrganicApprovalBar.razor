@@ -27,7 +27,23 @@
                     <span>@DescribeInteraction(current.Request)</span>
                     <small>@(string.IsNullOrWhiteSpace(current.Request.WorkOrderKey) ? current.CorrelationId.ToString("N") : current.Request.WorkOrderKey)</small>
                 </div>
-                @if (NeedsEditor(current.Request))
+                @if (current.CapabilityKey == "publisher.document.create" &&
+                     current.Request.Properties?.GetValueOrDefault("Parameters") is { ValueKind: System.Text.Json.JsonValueKind.Object } transcript &&
+                     transcript.TryGetProperty("transcript", out _) &&
+                     TryReadParameter(current.Request, "content", out var transcriptText))
+                {
+                    TryReadParameter(current.Request, "title", out var transcriptTitle);
+                    <div class="organic-approval-transcript">
+                        <strong>@transcriptTitle</strong>
+                        @if (transcript.TryGetProperty("page", out var transcriptPage) && transcriptPage.ValueKind == System.Text.Json.JsonValueKind.Number &&
+                             transcriptPage.TryGetInt32(out var pageNumber))
+                        {
+                            <span>@($"Page {pageNumber}")</span>
+                        }
+                        <pre>@transcriptText</pre>
+                    </div>
+                }
+                else if (NeedsEditor(current.Request))
                 {
                     <div class="organic-approval-editor">
                         <label for="organic-interaction-value">@EditorLabel(current.Request)</label>

@@ -1,0 +1,8 @@
+
+
+.organic-approval-transcript pre {
+    max-block-size: 10rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

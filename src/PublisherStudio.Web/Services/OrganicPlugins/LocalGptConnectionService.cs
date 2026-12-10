@@ -492,7 +492,7 @@ public sealed class LocalGptConnectionService(
         {
             logger.LogTrace($"Entering LocalGptConnectionService.SendWorkResultAsync.");
                     ArgumentNullException.ThrowIfNull(item);
-                    var requireProtection = item.Status == OrganicWorkStatus.Completed && documentCreations.IsTypedWorkbookRequest(item.Request);
+                    var requireProtection = item.Status == OrganicWorkStatus.Completed && documentCreations.RequiresProtectedDocumentRequest(item.Request);
                     await SendConnectedEnvelopeAsync(envelopeFactory.CreateWorkEnvelope(item, localPeerId), requireProtection, cancellationToken).ConfigureAwait(false);
     
         }
@@ -750,7 +750,9 @@ public sealed class LocalGptConnectionService(
                         CapabilityKey = envelope.CapabilityKey,
                         Properties = properties
                     }, connectedWriter, connectedPeerId, isLoopback, cancellationToken,
-                        requireProtection: properties.ContainsKey("ResultJson")).ConfigureAwait(false);
+                        requireProtection: properties.ContainsKey("ResultJson") ||
+                            properties.TryGetValue(OrganicDocumentCreationStore.ReceiptProperty, out var documentReceipt) &&
+                            documentReceipt.TryGetProperty("Transcript", out _)).ConfigureAwait(false);
                     break;
                 }
                 case OrganicWireMessageType.Invoke:
@@ -820,7 +822,7 @@ public sealed class LocalGptConnectionService(
                 logger.LogDebug($"Organic work {item.Id} completed after its LocalGPT connection ended; the result remains available in PublisherStudio.");
                 return;
             }
-            var requireProtection = item.Status == OrganicWorkStatus.Completed && documentCreations.IsTypedWorkbookRequest(item.Request);
+            var requireProtection = item.Status == OrganicWorkStatus.Completed && documentCreations.RequiresProtectedDocumentRequest(item.Request);
             await SendEnvelopeCoreAsync(envelopeFactory.CreateWorkEnvelope(item, localPeerId), connectedWriter, item.PeerId, isLoopback,
                 cancellationToken, requireProtection).ConfigureAwait(false);
         }

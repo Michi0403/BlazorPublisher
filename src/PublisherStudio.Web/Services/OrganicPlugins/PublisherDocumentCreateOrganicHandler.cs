@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using System.Text.Json;
+using TextEncoding = global::System.Text.Encoding;
 using Microsoft.Extensions.Options;
 using PublisherStudio.BusinessObjects;
 
@@ -13,6 +15,8 @@ namespace PublisherStudio.Services.OrganicPlugins;
 public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessionRegistry registry, IOptions<OrganicPluginOptions> options,
     OrganicFileTransferStore transfers, OrganicDocumentCreationStore creations, ILogger<PublisherDocumentCreateOrganicHandler> logger) : IOrganicExecutableCapabilityHandler
 {
+    private readonly JsonSerializerOptions transcriptJson = new(JsonSerializerDefaults.Web);
+
     /// <summary>Gets the catalog identifier served by this execution handler.</summary>
     /// <value>Exact capability key.</value>
     public string CapabilityKey => OrganicDocumentCreationStore.Capability;
@@ -59,6 +63,27 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
             var requestedSessionId = Guid.Empty;
             if (!string.IsNullOrWhiteSpace(sessionId) && (!Guid.TryParse(sessionId, out requestedSessionId) || requestedSessionId == Guid.Empty))
                 throw new ArgumentException("The sessionId does not match an open PublisherStudio editor session. Call publisher.sessions.list for current ids.");
+
+            if (parameters.TryGetProperty("transcript", out var transcript))
+            {
+                if (requestedSessionId == Guid.Empty || request.TargetPage is null or < 1 ||
+                    !Guid.TryParse(ReadString(parameters, "publicationId"), out var publication) || publication == Guid.Empty ||
+                    !string.Equals(request.Kind.Trim(), "text", StringComparison.OrdinalIgnoreCase) || request.Workbook is not null ||
+                    string.IsNullOrWhiteSpace(request.Content) || request.Content.Contains('\r') ||
+                    transcript.ValueKind != JsonValueKind.Object || transcript.Deserialize<PublisherGraftTranscript>(transcriptJson) is not { } source ||
+                    source.JobId == Guid.Empty || source.TestDeploymentId == Guid.Empty ||
+                    !string.Equals(source.ModelId, "openai/whisper-tiny", StringComparison.Ordinal) ||
+                    source.ModelRevision is not { Length: 40 } || !source.ModelRevision.All(char.IsAsciiHexDigit) ||
+                    string.IsNullOrWhiteSpace(source.Language) || source.Language.Length > 40 ||
+                    !IsSha256(source.CheckpointSha256) || !IsSha256(source.AdapterSha256) ||
+                    !IsSha256(source.ApprovalSha256) || !IsSha256(source.AudioSha256) ||
+                    !string.Equals(source.TranscriptSha256, Convert.ToHexString(SHA256.HashData(TextEncoding.UTF8.GetBytes(request.Content))), StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException("Verified transcript delivery requires the exact target session, publication, page, and approved Whisper text and source identities.");
+                request.Transcript = source;
+                request.ExpectedPublicationId = publication;
+            }
+
+            static bool IsSha256(string? value) => value is { Length: 64 } && value.All(char.IsAsciiHexDigit);
 
             if (await creations.ClaimAsync(envelope, requestedSessionId, request, cancellationToken).ConfigureAwait(false) is { } previous)
             {

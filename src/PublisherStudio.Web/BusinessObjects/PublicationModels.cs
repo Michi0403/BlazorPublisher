@@ -732,6 +732,9 @@ public sealed class TextFrameElement : PublicationElement
     /// </summary>
     /// <value>The document content value exposed by <see cref="TextFrameElement"/>.</value>
     public byte[] DocumentContent { get; set; } = [];
+    /// <summary>Provenance of the original approved transcript before any user edits.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PublisherGraftTranscript? GraftTranscript { get; set; }
     /// <summary>
     /// Gets or sets the story format value that forms part of the text frame element state consumed or produced by the surrounding workflow.
     /// </summary>

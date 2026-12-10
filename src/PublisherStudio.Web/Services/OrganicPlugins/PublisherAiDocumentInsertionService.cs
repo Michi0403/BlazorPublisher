@@ -176,6 +176,8 @@ public sealed class PublisherAiDocumentInsertionService(
         {
             var kind = (request.Kind ?? string.Empty).Trim().ToLowerInvariant();
             var presentation = string.Equals((request.Presentation ?? string.Empty).Trim(), "silent", StringComparison.OrdinalIgnoreCase) ? "silent" : "visible";
+            if (request.Transcript is not null && request.ExpectedPublicationId != editor.Document.Id)
+                return CreateFailure("The requested publication is no longer open in the selected editor session.");
             var pages = editor.Document.Pages;
             var targetIndex = request.TargetPage is { } requested ? requested - 1 : pages.FindIndex(page => page.Id == editor.SelectedPageId);
             if (kind is not ("spreadsheet" or "text" or "pdf" or "rtf" or "html" or "txt" or "csv"))
@@ -214,6 +216,8 @@ public sealed class PublisherAiDocumentInsertionService(
             else
             {
                 storyContent = richText.CreateOpenXmlFromPlainText(request.Content);
+                if (request.Transcript is not null && richText.ReadGeneratedPlainText(storyContent) != request.Content)
+                    return CreateFailure("The generated Story did not preserve the exact approved transcript.");
                 storyPreview = "<p>" + WebUtility.HtmlEncode(request.Content).Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "<br/>", StringComparison.Ordinal) + "</p>";
             }
 
@@ -243,6 +247,7 @@ public sealed class PublisherAiDocumentInsertionService(
                 SessionId = request.ApprovedWorkbookOperation?.SessionId ?? Guid.Empty,
                 DocumentBytes = documentBytes,
                 Workbook = workbook,
+                Transcript = request.Transcript,
                 Message = presentation == "visible"
                     ? "Created and selected in the open publication. The native editor dialog is not opened automatically."
                     : "Created silently on the requested page; the user's page and selection were kept."
@@ -262,6 +267,10 @@ public sealed class PublisherAiDocumentInsertionService(
                     ? editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx)
                     : editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx, null, null, result.ObjectId, title);
             }
+            else if (request.Transcript is { } transcript)
+            {
+                created = editor.AddText(null, null, storyContent, storyPreview, title, transcript);
+            }
             else
             {
                 created = editor.AddText();
@@ -274,7 +283,7 @@ public sealed class PublisherAiDocumentInsertionService(
                 if (previousPageId != editor.SelectedPageId) editor.SelectPage(previousPageId);
                 editor.SelectElement(previousElementId);
             }
-            if (workbook is not null)
+            if (workbook is not null || request.Transcript is not null)
             {
                 var document = editor.Document;
                 await recovery.SaveAsync(document.Id, document.Name, document.ModifiedUtc, files.Serialize(document)).ConfigureAwait(true);

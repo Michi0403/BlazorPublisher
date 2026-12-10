@@ -33,6 +33,14 @@ public sealed class PublisherDocumentCreateRequest
     /// <value>The one-based page number or null.</value>
     public int? TargetPage { get; set; }
 
+    /// <summary>Source identity of a verified transcript sent over the protected document route.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PublisherGraftTranscript? Transcript { get; set; }
+
+    /// <summary>Exact publication approved for verified transcript insertion.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? ExpectedPublicationId { get; set; }
+
     [JsonIgnore]
     internal PublisherApprovedWorkbookOperation? ApprovedWorkbookOperation { get; set; }
 }

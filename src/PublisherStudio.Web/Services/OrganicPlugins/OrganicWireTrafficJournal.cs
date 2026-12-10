@@ -127,7 +127,8 @@ public sealed class OrganicWireTrafficJournal(
                     string.Equals(envelope.CapabilityKey, PublisherGeneratedMediaService.CapabilityKey, StringComparison.OrdinalIgnoreCase)) ||
                    (envelope.MessageType == OrganicWireMessageType.Invoke &&
                     envelope.Properties?.TryGetValue("Parameters", out var parameters) == true &&
-                    parameters.ValueKind == JsonValueKind.Object && parameters.TryGetProperty("contentBase64", out _));
+                    parameters.ValueKind == JsonValueKind.Object && (parameters.TryGetProperty("contentBase64", out _) ||
+                        (envelope.CapabilityKey == OrganicDocumentCreationStore.Capability && parameters.TryGetProperty("transcript", out _))));
         }
         catch (Exception exception)
         {

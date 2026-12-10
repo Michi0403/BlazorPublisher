@@ -706,18 +706,33 @@ public sealed class EditorStateService : IDisposable
     {
         try
         {
+            return AddText(centerX, centerY, null, null, null, null);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "The Story could not be added to the editor.");
+            throw;
+        }
+    }
+
+    internal TextFrameElement AddText(double? centerX, double? centerY, byte[]? content, string? preview,
+        string? title, PublisherGraftTranscript? transcript)
+    {
+        try
+        {
             logger.LogTrace($"Entering EditorStateService.AddText.");
                     Capture();
                     var element = new TextFrameElement
                     {
-                        Name = NextName("Text Box"),
+                        Name = title ?? NextName("Text Box"),
                         X = 25,
                         Y = 25,
                         Width = 90,
                         Height = 45,
                         ZIndex = NextZ(),
-                        PreviewHtml = "<p style=\"margin:0;font:12pt Segoe UI\">New text box</p>",
-                        DocumentContent = _richTextFactory.CreateOpenXml("New text box"),
+                        PreviewHtml = preview is null ? "<p style=\"margin:0;font:12pt Segoe UI\">New text box</p>" : _files.SanitizePreviewHtml(preview),
+                        DocumentContent = content ?? _richTextFactory.CreateOpenXml("New text box"),
+                        GraftTranscript = transcript,
                         StoryFormat = StoryStorageFormat.OpenXml
                     };
                     PlaceAt(element, centerX, centerY);

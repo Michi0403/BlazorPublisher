@@ -37,6 +37,9 @@ if (args is [var crashPhase, var crashDirectory] && crashPhase is "--typed-workb
 if (args is [var imagePhase, var imageDirectory] && imagePhase is "--trained-image-create" or "--trained-image-replay")
     return await TypedWorkbookDelivery.RunAsync(imagePhase == "--trained-image-replay", imageDirectory, trainedImageOnly: true);
 
+if (args is [var transcriptPhase, var transcriptDirectory] && transcriptPhase is "--trained-transcript-create" or "--trained-transcript-replay")
+    return await TypedWorkbookDelivery.RunAsync(transcriptPhase == "--trained-transcript-replay", transcriptDirectory, trainedTranscript: true);
+
 if (args.Length is < 1 or > 2 || !(OperatingSystem.IsWindows() || OperatingSystem.IsLinux()))
     throw new ArgumentException("Run from the repository root on Windows or Linux. Pass the FFmpeg path and optionally a new JSON evidence file path.");
 

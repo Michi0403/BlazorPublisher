@@ -3,6 +3,7 @@ using System.Net;
 using System.Security;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 // logging-policy: pure-helper
 namespace PublisherStudio.Services;
 
@@ -12,6 +13,26 @@ namespace PublisherStudio.Services;
 /// <param name="logger">Logger used to record diagnostics produced while the operation runs.</param>
 public sealed class RichTextDocumentFactory(ILogger<RichTextDocumentFactory> logger)
 {
+    internal string ReadGeneratedPlainText(byte[] document)
+    {
+        try
+        {
+            using var stream = new MemoryStream(document, writable: false);
+            using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+            using var part = (archive.GetEntry("word/document.xml") ?? throw new InvalidDataException("The native Story text part is missing.")).Open();
+            XNamespace word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+            var body = XDocument.Load(part).Root?.Element(word + "body") ??
+                throw new InvalidDataException("The generated Story has no document body.");
+            return string.Join('\n', body.Elements(word + "p").Select(paragraph =>
+                string.Concat(paragraph.Descendants(word + "t").Select(text => text.Value))));
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Cannot read back the generated Story ({ErrorType}).", exception.GetType().Name);
+            throw new InvalidDataException("The generated Story could not be verified.", exception);
+        }
+    }
+
     /// <summary>
     /// Creates open XML using the configuration and dependencies owned by <see cref="RichTextDocumentFactory"/>.
     /// </summary>

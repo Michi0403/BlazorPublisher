@@ -1255,8 +1255,8 @@ public sealed class OrganicWorkCoordinator(
                 envelope.ApprovalMode = OrganicApprovalMode.AskEveryTime;
                 envelope.NormalizeInteractionKind();
             }
-            var workbookProtectionMissing = documentCreations.IsTypedWorkbookRequest(envelope) && !transportSecurityPolicy.IsProtected(envelope);
-            var denied = workbookProtectionMissing || !exposed || permissions.IsDenied(envelope);
+            var documentProtectionMissing = documentCreations.RequiresProtectedDocumentRequest(envelope) && !transportSecurityPolicy.IsProtected(envelope);
+            var denied = documentProtectionMissing || !exposed || permissions.IsDenied(envelope);
             var matchesSavedApproval = permissions.MatchesSavedWorkApproval(envelope);
             var savedApproval = !denied && CanPersistApproval(envelope) && matchesSavedApproval;
             if (savedApproval)
@@ -1276,8 +1276,8 @@ public sealed class OrganicWorkCoordinator(
                             : OrganicWorkStatus.PendingApproval
             };
             if (item.Status == OrganicWorkStatus.Declined)
-                item.Error = workbookProtectionMissing
-                    ? "Typed workbook creation requires an MFA-verified protected 1-Wire request on this connection."
+                item.Error = documentProtectionMissing
+                    ? "Verified document creation requires an MFA-verified protected 1-Wire request on this connection."
                     : advertised is null
                     ? "The requested capability is not registered in PublisherStudio."
                     : !exposed

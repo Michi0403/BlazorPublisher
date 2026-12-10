@@ -20,7 +20,7 @@ internal static class TypedWorkbookDelivery
     private sealed record RestartFixture(Guid MessageId, Guid CorrelationId, Guid SessionId, Guid PublicationId,
         Guid PageId, Guid ObjectId, string Sha256);
 
-    internal static async Task<int> RunAsync(bool replay, string scratchDirectory, bool trainedImageOnly = false, bool crashWorkbook = false)
+    internal static async Task<int> RunAsync(bool replay, string scratchDirectory, bool trainedImageOnly = false, bool crashWorkbook = false, bool trainedTranscript = false)
     {
         var root = Path.GetFullPath(scratchDirectory);
         Directory.CreateDirectory(root);
@@ -54,6 +54,8 @@ internal static class TypedWorkbookDelivery
             return await TrainedImageDelivery.RunAsync(services, root, replay);
         if (crashWorkbook)
             return await WorkbookCrashRecovery.RunAsync(services, root, replay);
+        if (trainedTranscript)
+            return await TrainedTranscriptDelivery.RunAsync(services, root, replay);
         var state = services.GetRequiredService<EditorStateService>();
         var recovery = services.GetRequiredService<PublicationRecoveryService>();
         var registry = services.GetRequiredService<IPublisherEditorSessionRegistry>();

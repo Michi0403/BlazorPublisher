@@ -1,5 +1,7 @@
+using System.Buffers.Binary;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text.Json;
 using LocalGPT.WireProtocol;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -13,6 +15,8 @@ internal static class TrainedImageDelivery
     private const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8DAAMJgAgAZ9AL+q0FWvAAAAABJRU5ErkJggg==";
     private const string Mime = "image/png";
 
+    private sealed record ExactInput(string Sha256, PublisherMediaGraftProvenance Graft);
+
     internal static async Task<int> RunAsync(IServiceProvider services, string directory, bool replay)
     {
         var path = Path.Combine(directory, "trained-image.pubstudio.json");
@@ -24,8 +28,17 @@ internal static class TrainedImageDelivery
             services.GetRequiredService<IOptions<OrganicPluginOptions>>(), NullLogger<PublisherGeneratedMediaService>.Instance);
         var runId = Guid.Parse("484ceb2f-94d2-48dd-a983-a448965d00de");
         var graft = new PublisherMediaGraftProvenance(Guid.Parse("02d2112c-fff1-440e-adcf-63115070a74f"), new string('A', 64), new string('B', 64));
-        fixture.Source = Convert.FromBase64String(Png);
+        var exactPath = Path.Combine(directory, "trained-image-input.json");
+        var exact = File.Exists(exactPath) ? JsonSerializer.Deserialize<ExactInput>(await File.ReadAllTextAsync(exactPath)) : null;
+        fixture.Source = exact is null ? Convert.FromBase64String(Png) : await File.ReadAllBytesAsync(Path.Combine(directory, "trained-image-input.png"));
         var fileDigest = Convert.ToHexString(SHA256.HashData(fixture.Source));
+        if (exact is not null)
+        {
+            Check(fileDigest == exact.Sha256, "The supplied trained PNG must match its recorded artifact hash.");
+            graft = exact.Graft;
+        }
+        var pixelWidth = BinaryPrimitives.ReadInt32BigEndian(fixture.Source.AsSpan(16, 4));
+        var pixelHeight = BinaryPrimitives.ReadInt32BigEndian(fixture.Source.AsSpan(20, 4));
         fixture.ContentType = Mime;
 
         if (!replay)
@@ -90,11 +103,11 @@ internal static class TrainedImageDelivery
         var dataUrl = $"data:{Mime};base64,{Convert.ToBase64String(received.Bytes)}";
         if (!replay)
         {
-            var image = state.AddImage(dataUrl, "Trained image fixture", pixelWidth: 2, pixelHeight: 2, delivery: receipt);
+            var image = state.AddImage(dataUrl, "Trained image fixture", pixelWidth: pixelWidth, pixelHeight: pixelHeight, delivery: receipt);
             Check(state.Document.GeneratedMediaInsertions?.Single().Graft == graft &&
                 state.FindGeneratedMedia<ImageFrameElement>(receipt)?.Id == image.Id, "Native insertion stores the trained binding.");
             await File.WriteAllTextAsync(path, files.Serialize(state.Document));
-            Console.WriteLine("PASS protected trained PNG chunks, legacy media, file digest and provenance negative controls, and native save");
+            Console.WriteLine($"PASS protected trained PNG chunks, legacy media, file digest and provenance negative controls, native save and file SHA-256 {fileDigest}");
             return 0;
         }
 

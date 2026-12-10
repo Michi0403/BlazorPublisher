@@ -29,17 +29,18 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         directory = Path.GetFullPath(storageDirectory);
     }
 
-    internal bool IsTypedWorkbookRequest(OrganicWireEnvelope envelope)
+    internal bool RequiresProtectedDocumentRequest(OrganicWireEnvelope envelope)
     {
         try
         {
             return string.Equals(envelope.CapabilityKey, Capability, StringComparison.OrdinalIgnoreCase) &&
                 envelope.Properties is not null && envelope.Properties.TryGetValue("Parameters", out var parameters) &&
-                parameters.ValueKind == JsonValueKind.Object && parameters.TryGetProperty("workbook", out _);
+                parameters.ValueKind == JsonValueKind.Object &&
+                (parameters.TryGetProperty("workbook", out _) || parameters.TryGetProperty("transcript", out _));
         }
         catch (Exception exception)
         {
-            logger.LogWarning("Could not identify a typed workbook request ({ErrorType}).", exception.GetType().Name);
+            logger.LogWarning("Could not identify a protected document request ({ErrorType}).", exception.GetType().Name);
             throw;
         }
     }
@@ -55,7 +56,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
             Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request))), null,
             WorkbookInputSha256: request.Workbook is { } workbook
                 ? Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(workbook)))
-                : null);
+                : null, ApprovedTranscript: request.Transcript, ApprovedPublicationId: request.ExpectedPublicationId);
         var existing = Read(claim.RequestMessageId);
         if (existing is null)
         {
@@ -118,6 +119,10 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
                     throw new InvalidOperationException("Document creation could not resolve its original claim.");
                 var workbookBytes = result.Workbook is not null ? result.DocumentBytes : null;
                 VerifyWorkbookBytes(result.Workbook, workbookBytes);
+                if (entry.ApprovedTranscript != result.Transcript ||
+                    (entry.ApprovedPublicationId is { } approvedPublication && approvedPublication != result.PublicationId))
+                    throw new InvalidOperationException("The saved transcript did not match the approved source and publication.");
+
                 var receipt = CreateReceipt(entry, result);
                 if (entry.Receipt is { } original)
                 {
@@ -147,7 +152,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         {
             var entry = Read(messageId);
             if (entry is null || !Matches(entry, peerId, correlationId, requestedSessionId) ||
-                ((entry.WorkbookInputSha256 is not null || entry.Receipt?.Workbook is not null) && !authenticated))
+                ((entry.WorkbookInputSha256 is not null || entry.Receipt?.Workbook is not null || entry.ApprovedTranscript is not null) && !authenticated))
                 return null;
 
             entry = await RecoverPreparedWorkbookAsync(entry, cancellationToken).ConfigureAwait(false);
@@ -228,7 +233,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
                 (entry.RequestedSessionId != Guid.Empty && entry.RequestedSessionId != result.SessionId))
                 throw new InvalidOperationException("The editor did not confirm the exact document creation identities.");
             return new Receipt(entry.RequestMessageId, entry.CorrelationId, entry.PeerId, entry.RequestedSessionId,
-                result.SessionId, result.PublicationId, result.PageId, result.ObjectId, result.Kind, result.Page, result.Presentation, result.Workbook);
+                result.SessionId, result.PublicationId, result.PageId, result.ObjectId, result.Kind, result.Page, result.Presentation, result.Workbook, result.Transcript);
         }
         catch (Exception exception)
         {
@@ -340,7 +345,8 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
 
     internal sealed record Receipt(Guid RequestMessageId, Guid CorrelationId, string PeerId, Guid RequestedSessionId,
         Guid SessionId, Guid PublicationId, Guid PageId, Guid ObjectId, string Kind, int Page, string Presentation,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PublisherWorkbookVerification? Workbook = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PublisherWorkbookVerification? Workbook = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PublisherGraftTranscript? Transcript = null);
 
     internal sealed record CompletedCreation(Receipt Receipt, byte[]? WorkbookBytes, string? Title, string? Message);
 
@@ -350,5 +356,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WorkbookTitle = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WorkbookMessage = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WorkbookInputSha256 = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Receipt? PreparedWorkbook = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Receipt? PreparedWorkbook = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PublisherGraftTranscript? ApprovedTranscript = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ApprovedPublicationId = null);
 }

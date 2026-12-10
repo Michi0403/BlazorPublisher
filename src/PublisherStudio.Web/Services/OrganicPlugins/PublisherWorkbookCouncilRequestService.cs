@@ -34,6 +34,32 @@ public sealed class PublisherWorkbookCouncilRequestService(
         }
     }
 
+    internal string ResolveTeamKey(string selection)
+    {
+        try
+        {
+            var advertised = connection.State.RemoteCapabilities
+                .Where(item => item.IsEnabled && item.IsOnline &&
+                    string.Equals(item.Key, "council.run", StringComparison.OrdinalIgnoreCase) &&
+                    item.UiActivationKeys.Contains(VerifiedWorkbookMarker, StringComparer.OrdinalIgnoreCase))
+                .SelectMany(item => item.Skills).ToArray();
+            var automatic = string.IsNullOrWhiteSpace(selection) || string.Equals(selection, "auto", StringComparison.OrdinalIgnoreCase);
+            var requested = automatic ? "spreadsheet-team" : selection;
+            var match = advertised.FirstOrDefault(key => string.Equals(key, requested, StringComparison.OrdinalIgnoreCase));
+            if (match is not null) return match;
+            if (!automatic)
+                throw new InvalidOperationException("The selected team is unavailable on the linked LocalGPT. Choose an advertised team or Auto.");
+
+            return advertised.FirstOrDefault(key => string.Equals(key, "general", StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException("The linked LocalGPT advertises neither Spreadsheet Team nor General Council. Choose an available team.");
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Could not resolve a team for verified workbook delivery ({ErrorType}).", exception.GetType().Name);
+            throw;
+        }
+    }
+
     internal async Task<Guid> SubmitAsync(OrganicCouncilPromptRequest request, PublisherEditorSessionSnapshot target,
         string userPrompt, string userTitle, IReadOnlyList<OrganicCapabilityDescriptor> localCapabilities)
     {
@@ -46,6 +72,7 @@ public sealed class PublisherWorkbookCouncilRequestService(
                 target.CurrentPage < 1 || target.CurrentPage > current.PageCount)
                 throw new InvalidOperationException("The selected editor or page changed. Refresh the open editors and select the target again.");
 
+            request.TeamKey = ResolveTeamKey(request.TeamKey);
             var publisherPeerId = $"publisherstudio:{Environment.MachineName}";
             request.RequestedOrganicCapabilities = [OrganicDocumentCreationStore.Capability];
             var limits = options.Value.DocumentCreation;

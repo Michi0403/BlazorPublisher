@@ -168,10 +168,10 @@
         <details class="organic-inline-advanced">
             <summary>Team / preset override</summary>
             <label>LocalGPT team or preset
-                <select @bind="_textGenerationTeamKey">
-                    @foreach (var team in CouncilTeams)
+                <select @bind:get="GetAiAssistTeamKey()" @bind:set="SetAiAssistTeamKey" data-testid="publisher-ai-assist-team">
+                    @foreach (var team in GetAiAssistTeamOptions())
                     {
-                        <option value="@team.Key">@team.Name</option>
+                        <option value="@team.Key" disabled="@team.Unavailable">@team.Name</option>
                     }
                 </select>
             </label>
@@ -629,6 +629,7 @@
     private Guid _verifiedWorkbookCorrelation;
     private string _verifiedWorkbookStatus = string.Empty;
     private string _verifiedWorkbookTitle = string.Empty;
+    private string _verifiedWorkbookTeamKey = "auto";
     private bool _verifiedWorkbookSubmitting;
     /// <summary>
     /// Stores the internal council request state used by <see cref="OrganicPlugins"/> while executing its surrounding workflow.
@@ -1257,7 +1258,7 @@
             _verifiedWorkbookSubmitting = true;
             _verifiedWorkbookCorrelation = Guid.Empty;
             _verifiedWorkbookStatus = "Submitting the verified workbook request to LocalGPT.";
-            var request = NewCouncilRequest(_textGenerationTeamKey);
+            var request = NewCouncilRequest(ResolveAiAssistTeamKey());
             request.ModelNames = ConfiguredAiModels;
             _verifiedWorkbookCorrelation = await WorkbookCouncil.SubmitAsync(request, session, _textGenerationPrompt, _verifiedWorkbookTitle, _capabilities).ConfigureAwait(true);
             _textGenerationPrompt = string.Empty;
@@ -1408,6 +1409,56 @@
         }
     }
 
+    private string GetAiAssistTeamKey()
+    {
+        try
+        {
+            return _aiAssistProfile == "workbook" ? _verifiedWorkbookTeamKey : _textGenerationTeamKey;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "The AI Assist team selection could not be read.");
+            throw;
+        }
+    }
+
+    private void SetAiAssistTeamKey(string? teamKey)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(teamKey)) return;
+            if (_aiAssistProfile == "workbook")
+                _verifiedWorkbookTeamKey = teamKey;
+            else
+                _textGenerationTeamKey = teamKey;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "The AI Assist team selection could not be updated.");
+            throw;
+        }
+    }
+
+    private IReadOnlyList<(string Key, string Name, bool Unavailable)> GetAiAssistTeamOptions()
+    {
+        try
+        {
+            var teams = CouncilTeams.Select(team => (team.Key, team.Name, Unavailable: false)).ToList();
+            if (_aiAssistProfile == "workbook")
+            {
+                teams.Insert(0, ("auto", "Auto · Spreadsheet Team", false));
+                if (!teams.Any(team => string.Equals(team.Key, _verifiedWorkbookTeamKey, StringComparison.OrdinalIgnoreCase)))
+                    teams.Insert(1, (_verifiedWorkbookTeamKey, $"{_verifiedWorkbookTeamKey} (unavailable)", true));
+            }
+            return teams;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "The AI Assist team options could not be listed.");
+            throw;
+        }
+    }
+
     /// <summary>
     /// Resolves the simple AI Assist profile to an advertised LocalGPT team while preserving the explicit team override as a fallback.
     /// </summary>
@@ -1416,6 +1467,9 @@
     {
         try
         {
+            if (_aiAssistProfile == "workbook")
+                return WorkbookCouncil.ResolveTeamKey(_verifiedWorkbookTeamKey);
+
             try
             {
                 var target = $"{_textGenerationTarget} {_textGenerationPrompt}".ToLowerInvariant();

@@ -186,13 +186,24 @@ internal static class TypedWorkbookDelivery
         var sender = new PublisherWorkbookCouncilRequestService(connection, registry,
             services.GetRequiredService<IOrganicPermissionStore>(), services.GetRequiredService<IOptions<OrganicPluginOptions>>(),
             NullLogger<PublisherWorkbookCouncilRequestService>.Instance);
-        var council = new OneWireCapabilityDescriptor { Key = "council.run", IsEnabled = true, IsOnline = true };
+        var council = new OneWireCapabilityDescriptor
+        {
+            Key = "council.run", IsEnabled = true, IsOnline = true, Skills = ["publisher-panel", "general", "spreadsheet-team", "fixture-team"]
+        };
         capture.State.RemoteCapabilities.Add(council);
         Check(!sender.IsAvailable(directory), "A legacy LocalGPT Council does not enable the typed workbook profile.");
         council.UiActivationKeys.Add("localgpt.council.verified-typed-workbook");
         Check(sender.IsAvailable(directory), "The linked Council advertises the typed workbook profile.");
 
-        var request = new OneWireCouncilRequest { TeamKey = "fixture-team", ModelNames = ["fixture-model"] };
+        Check(sender.ResolveTeamKey("auto") == "spreadsheet-team" && sender.ResolveTeamKey("fixture-team") == "fixture-team",
+            "Workbook Auto selects the advertised spreadsheet team even when a panel preset appears first. Explicit overrides are respected.");
+        council.Skills = ["publisher-panel", "general"];
+        Check(sender.ResolveTeamKey("auto") == "general", "Workbook Auto uses the advertised general fallback when a spreadsheet team is unavailable.");
+        council.Skills = ["publisher-panel"];
+        CheckTeamUnavailable("auto");
+        CheckTeamUnavailable("fixture-team");
+        council.Skills = ["publisher-panel", "spreadsheet-team", "fixture-team"];
+        var request = new OneWireCouncilRequest { TeamKey = sender.ResolveTeamKey("auto"), ModelNames = ["fixture-model"] };
         var correlation = await sender.SubmitAsync(request, target, "Make a worksheet with one row", "Fixture workbook", directory);
         Check(correlation == capture.Correlation && capture.Request == request && capture.SendCount == 1,
             "The verified workbook profile sends one ordinary Council request.");
@@ -207,7 +218,7 @@ internal static class TypedWorkbookDelivery
             request.Prompt.Contains(target.Id.ToString("D"), StringComparison.Ordinal) &&
             !request.Prompt.Contains("publisher.text.proposal.request", StringComparison.Ordinal) &&
             request.MaxContextTokens == 16384 && request.MaxOutputTokens == 4096 &&
-            request.TeamKey == "fixture-team" && request.ModelNames.SequenceEqual(["fixture-model"]),
+            request.TeamKey == "spreadsheet-team" && request.ModelNames.SequenceEqual(["fixture-model"]),
             "The request binds the live session and exact typed route, preserves preferences, and uses bounded defaults.");
 
         target.CurrentPage++;
@@ -218,6 +229,13 @@ internal static class TypedWorkbookDelivery
         }
         catch (InvalidOperationException exception) when (exception.Message.Contains("selected editor or page changed", StringComparison.Ordinal)) { }
         Check(capture.SendCount == 1, "A changed editor page did not dispatch another Council request.");
+
+        void CheckTeamUnavailable(string selection)
+        {
+            try { sender.ResolveTeamKey(selection); }
+            catch (InvalidOperationException) { return; }
+            throw new Exception("A missing workbook team was silently replaced with a panel preset.");
+        }
     }
 
     public class CapturingCouncilConnection : DispatchProxy

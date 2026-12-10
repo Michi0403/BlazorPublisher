@@ -198,8 +198,10 @@ internal static class TypedWorkbookDelivery
         Check(context.RootElement.GetProperty("SessionId").GetGuid() == target.Id &&
             context.RootElement.GetProperty("WorkbookDeliveryBoundary").GetString() == "VerifiedTypedWorkbook" &&
             context.RootElement.GetProperty("Page").GetInt32() == target.CurrentPage &&
+            context.RootElement.GetProperty("WorkbookTitle").GetString() == "Fixture workbook" &&
             request.RequestedOrganicCapabilities.SequenceEqual(["publisher.document.create"]) &&
             request.Prompt.Contains("organic.plugin.invoke", StringComparison.Ordinal) &&
+            request.Prompt.Contains("final answer must be a single JSON object with exactly sheetName and rows", StringComparison.Ordinal) &&
             request.Prompt.Contains(target.Id.ToString("D"), StringComparison.Ordinal) &&
             !request.Prompt.Contains("publisher.text.proposal.request", StringComparison.Ordinal) &&
             request.MaxContextTokens == 16384 && request.MaxOutputTokens == 4096 &&

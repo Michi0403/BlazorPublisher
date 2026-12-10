@@ -57,7 +57,8 @@ public sealed class PublisherWorkbookCouncilRequestService(
                 WorkbookDeliveryBoundary = DeliveryBoundary,
                 SessionId = target.Id,
                 Page = target.CurrentPage,
-                PublisherPeerId = publisherPeerId
+                PublisherPeerId = publisherPeerId,
+                WorkbookTitle = userTitle.Trim()
             });
             request.Prompt = $$"""
                 User request:
@@ -66,6 +67,7 @@ public sealed class PublisherWorkbookCouncilRequestService(
                 Create exactly one verified native Excel workbook. Use the user's facts and calculations. The requested title is {{JsonSerializer.Serialize(userTitle.Trim())}}; choose a concise title if this is empty.
                 Use the registered Council tool organic.plugin.invoke with peerId {{JsonSerializer.Serialize(publisherPeerId)}}, capabilityKey "publisher.document.create", and a payload containing kind "spreadsheet", title, sessionId "{{target.Id:D}}", page {{target.CurrentPage}}, and workbook { "sheetName": "…", "rows": […] }. The workbook rows contain text, numbers, booleans, null, or a same-sheet numeric sum object such as { "sum": "B2:B3" }.
                 Omit content. Submit one worksheet creation only and wait for its ordinary approvals and verified result. Do not send a text proposal or CSV fallback.
+                If native function dispatch is unavailable, the final answer must be a single JSON object with exactly sheetName and rows. LocalGPT will validate and request approval for delivery to the same editor.
                 """;
             return await connection.SendCouncilRequestAsync(request).ConfigureAwait(false);
         }

@@ -12,12 +12,16 @@ namespace PublisherStudio.Services.OrganicPlugins;
 /// <param name="editor">Original scoped publication state and undo operations.</param>
 /// <param name="richText">Native OpenXML story creator.</param>
 /// <param name="spreadsheets">Native spreadsheet parser and validator.</param>
+/// <param name="files">Native publication serializer for a durable typed workbook effect.</param>
+/// <param name="recovery">Normal publication recovery store.</param>
 /// <param name="organicOptions">Configured 1-Wire transport limits.</param>
 /// <param name="logger">Structured diagnostics for insertion and skipped proposals.</param>
 public sealed class PublisherAiDocumentInsertionService(
     EditorStateService editor,
     RichTextDocumentFactory richText,
     SpreadsheetDocumentService spreadsheets,
+    PublicationFileService files,
+    PublicationRecoveryService recovery,
     Microsoft.Extensions.Options.IOptions<OrganicPluginOptions> organicOptions,
     ILogger<PublisherAiDocumentInsertionService> logger)
 {
@@ -174,7 +178,9 @@ public sealed class PublisherAiDocumentInsertionService(
             var targetIndex = request.TargetPage is { } requested ? requested - 1 : pages.FindIndex(page => page.Id == editor.SelectedPageId);
             if (kind is not ("spreadsheet" or "text" or "pdf" or "rtf" or "html" or "txt" or "csv"))
                 return CreateFailure("kind must be 'spreadsheet', 'text' (Word), 'pdf', 'rtf', 'html', 'txt', or 'csv'.");
-            if (string.IsNullOrWhiteSpace(request.Content))
+            if (request.Workbook.HasValue && (kind != "spreadsheet" || !string.IsNullOrWhiteSpace(request.Content)))
+                return CreateFailure("Use workbook in place of content for a typed XLSX spreadsheet.");
+            if (!request.Workbook.HasValue && string.IsNullOrWhiteSpace(request.Content))
                 return CreateFailure("content is required.");
             if (targetIndex < 0 || targetIndex >= pages.Count)
                 return CreateFailure($"The publication has {pages.Count} page(s); page {request.TargetPage} does not exist.");
@@ -184,15 +190,24 @@ public sealed class PublisherAiDocumentInsertionService(
             var title = string.IsNullOrWhiteSpace(request.Title) ? (isSpreadsheet ? "AI spreadsheet" : "AI text") : request.Title.Trim();
             var normalizedCsv = string.Empty;
             byte[] bytes = [];
+            PublisherWorkbookVerification? workbook = null;
             byte[] storyContent = [];
             var storyPreview = string.Empty;
             // Validate and build the document bytes before mutating the publication.
             if (isSpreadsheet)
             {
-                var spreadsheetFormat = SpreadsheetStorageFormat.Xlsx;
-                normalizedCsv = NormalizeCsv(request.Content);
-                bytes = spreadsheets.CreateXlsxFromCsv(normalizedCsv);
-                spreadsheets.ValidateWorkbookContent(bytes, spreadsheetFormat);
+                if (request.Workbook is { } definition)
+                {
+                    var verified = spreadsheets.CreateVerifiedWorkbook(definition);
+                    bytes = verified.Bytes;
+                    workbook = verified.Verification;
+                }
+                else
+                {
+                    normalizedCsv = NormalizeCsv(request.Content);
+                    bytes = spreadsheets.CreateXlsxFromCsv(normalizedCsv);
+                    spreadsheets.ValidateWorkbookContent(bytes, SpreadsheetStorageFormat.Xlsx);
+                }
             }
             else
             {
@@ -239,12 +254,18 @@ public sealed class PublisherAiDocumentInsertionService(
                 if (previousPageId != editor.SelectedPageId) editor.SelectPage(previousPageId);
                 editor.SelectElement(previousElementId);
             }
+            if (workbook is not null)
+            {
+                var document = editor.Document;
+                await recovery.SaveAsync(document.Id, document.Name, document.ModifiedUtc, files.Serialize(document)).ConfigureAwait(true);
+            }
             logger.LogInformation("Approved 1-Wire document creation added a {Kind} object on page {Page} ({Presentation}).", kind, targetIndex + 1, presentation);
             return new PublisherDocumentCreateResult
             {
                 Success = true, ObjectId = created.Id, Kind = kind, Title = title, Page = targetIndex + 1, Presentation = presentation,
                 PublicationId = publicationId, PageId = targetPageId,
                 DocumentBytes = documentBytes,
+                Workbook = workbook,
                 Message = presentation == "visible"
                     ? "Created and selected in the open publication. The native editor dialog is not opened automatically."
                     : "Created silently on the requested page; the user's page and selection were kept."

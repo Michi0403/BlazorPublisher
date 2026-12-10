@@ -1481,11 +1481,11 @@
     {
       "key": "publisher.document.create",
       "displayName": "Create spreadsheet or document (XLSX, CSV, Word, PDF, RTF, HTML, TXT)",
-      "description": "Creates one new native spreadsheet (CSV content) or text object in the open PublisherStudio publication after the user approves it in PublisherStudio. Approval is required every time. Use publisher.sessions.list first to see open sessions instead of asking a human for ids.",
+      "description": "Creates one new native spreadsheet (typed workbook or CSV content) or text object in the open PublisherStudio publication after the user approves it in PublisherStudio. Approval is required every time. Use publisher.sessions.list first to see open sessions instead of asking a human for ids.",
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.document.create",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"kind\",\"content\"],\"properties\":{\"kind\":{\"enum\":[\"spreadsheet\",\"text\",\"pdf\",\"rtf\",\"html\",\"txt\",\"csv\"]},\"title\":{\"type\":\"string\",\"maxLength\":120},\"content\":{\"type\":\"string\"},\"presentation\":{\"enum\":[\"visible\",\"silent\"]},\"page\":{\"type\":\"integer\",\"minimum\":1},\"sessionId\":{\"type\":\"string\"}},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"kind\"],\"properties\":{\"kind\":{\"enum\":[\"spreadsheet\",\"text\",\"pdf\",\"rtf\",\"html\",\"txt\",\"csv\"]},\"title\":{\"type\":\"string\",\"maxLength\":120},\"content\":{\"type\":\"string\"},\"presentation\":{\"enum\":[\"visible\",\"silent\"]},\"page\":{\"type\":\"integer\",\"minimum\":1},\"sessionId\":{\"type\":\"string\"},\"workbook\":{\"type\":\"object\",\"required\":[\"sheetName\",\"rows\"],\"additionalProperties\":false,\"properties\":{\"sheetName\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":31},\"rows\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":64,\"items\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"null\"},{\"type\":\"object\",\"required\":[\"sum\"],\"additionalProperties\":false,\"properties\":{\"sum\":{\"type\":\"string\",\"maxLength\":15}}}]}}}}}},\"additionalProperties\":false,\"oneOf\":[{\"required\":[\"content\"]},{\"required\":[\"workbook\"],\"properties\":{\"kind\":{\"const\":\"spreadsheet\"}}}]}",
       "organs": [
         "hands"
       ],
@@ -1513,8 +1513,8 @@
       "requiresHumanInteractionOnTargetSystem": true,
       "requiresAutomatedInteractionOnTargetSystem": false,
       "interactionValueSchemaJson": "{\"type\":\"object\",\"properties\":{}}",
-      "inputContract": "kind spreadsheet (XLSX) or csv with CSV content, or text (Word DOCX), pdf, rtf, html or txt; content (CSV for a spreadsheet, plain text for every document kind); optional title, presentation visible (default) or silent, page (1-based) and sessionId (required only when several editors are open).",
-      "outputContract": "created object id, kind, title, page and presentation, or a clear failure that says what the user must open. Visible selects the new object; it does not open the editor dialog.",
+      "inputContract": "kind spreadsheet with workbook {sheetName, rows} or CSV content, kind csv with CSV content, or text (Word DOCX), pdf, rtf, html or txt with plain-text content. Workbook cells can be text, numbers, booleans, null or a same-sheet numeric sum object such as {sum: B2:B4}. Supply workbook or content. Optional title, presentation visible (default) or silent, page (1-based) and sessionId (required only when several editors are open).",
+      "outputContract": "created object id, kind, title, page and presentation, or a clear failure. Typed XLSX responses include DocumentCreation.Workbook evidence and can re-offer the same verified file on exact replay. Visible selects the new object; it does not open the editor dialog.",
       "securityContract": "Existing linked-peer permission matrix plus a fresh PublisherStudio approval for every request; saved permission cannot bypass it. Content is validated by the native spreadsheet and story validators.",
       "organicUseCase": "Create a new spreadsheet or text document in the connected PublisherStudio publication.",
       "suggestedCouncilRoles": [

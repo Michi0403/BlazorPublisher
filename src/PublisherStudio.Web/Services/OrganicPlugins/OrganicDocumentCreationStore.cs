@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.DataProtection;
 using PublisherStudio.BusinessObjects;
 
@@ -12,6 +13,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
 {
     internal const string Capability = "publisher.document.create";
     internal const string ReceiptProperty = "DocumentCreation";
+    internal const string WorkbookMimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private readonly string directory = PublisherApplicationDataPaths.ResolveUserPath("OrganicPlugins", "DocumentCreations");
     private readonly IDataProtector protector = protectionProvider.CreateProtector("PublisherStudio.OrganicDocumentCreations.v1");
@@ -22,7 +24,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         directory = Path.GetFullPath(storageDirectory);
     }
 
-    internal Receipt? Claim(OrganicWireEnvelope envelope, Guid requestedSessionId, PublisherDocumentCreateRequest request)
+    internal CompletedCreation? Claim(OrganicWireEnvelope envelope, Guid requestedSessionId, PublisherDocumentCreateRequest request)
     {
         if (envelope.MessageId == Guid.Empty || envelope.CorrelationId == Guid.Empty ||
             string.IsNullOrWhiteSpace(envelope.SourcePeerId))
@@ -51,8 +53,10 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
             !string.Equals(existing.PeerId, claim.PeerId, StringComparison.OrdinalIgnoreCase) || existing.RequestDigest != claim.RequestDigest)
             throw new InvalidOperationException("The document creation identifier belongs to a different request.");
 
-        return existing.Receipt ?? throw new InvalidOperationException(
+        var receipt = existing.Receipt ?? throw new InvalidOperationException(
             "The exact document creation was already started and its outcome is unconfirmed. Check the original publication before attempting another creation.");
+        VerifyWorkbookBytes(receipt.Workbook, existing.WorkbookBytes);
+        return new CompletedCreation(receipt, existing.WorkbookBytes, existing.WorkbookTitle, existing.WorkbookMessage);
     }
 
     internal Receipt Complete(OrganicWireEnvelope envelope, Guid requestedSessionId, PublisherDocumentCreateResult result)
@@ -69,9 +73,17 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
                 entry.RequestedSessionId != requestedSessionId || !string.Equals(entry.PeerId, envelope.SourcePeerId, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Document creation could not resolve its original claim.");
 
+            var workbookBytes = result.Workbook is not null ? result.DocumentBytes : null;
+            VerifyWorkbookBytes(result.Workbook, workbookBytes);
             var receipt = new Receipt(entry.RequestMessageId, entry.CorrelationId, entry.PeerId, entry.RequestedSessionId,
-                result.SessionId, result.PublicationId, result.PageId, result.ObjectId, result.Kind, result.Page, result.Presentation);
-            Write(entry with { Receipt = receipt }, overwrite: true);
+                result.SessionId, result.PublicationId, result.PageId, result.ObjectId, result.Kind, result.Page, result.Presentation, result.Workbook);
+            Write(entry with
+            {
+                Receipt = receipt,
+                WorkbookBytes = workbookBytes,
+                WorkbookTitle = workbookBytes is null ? null : result.Title,
+                WorkbookMessage = workbookBytes is null ? null : result.Message
+            }, overwrite: true);
             return receipt;
         }
         catch (Exception exception)
@@ -82,18 +94,65 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         }
     }
 
-    internal Receipt? Get(string peerId, Guid messageId, Guid correlationId, Guid requestedSessionId)
+    internal CompletedCreation? Get(string peerId, Guid messageId, Guid correlationId, Guid requestedSessionId, bool authenticated)
     {
         try
         {
             var entry = Read(messageId);
-            return entry is not null && entry.CorrelationId == correlationId && entry.RequestedSessionId == requestedSessionId &&
-                string.Equals(entry.PeerId, peerId, StringComparison.OrdinalIgnoreCase) ? entry.Receipt : null;
+            if (entry?.Receipt is not { } receipt || entry.CorrelationId != correlationId ||
+                entry.RequestedSessionId != requestedSessionId || !string.Equals(entry.PeerId, peerId, StringComparison.OrdinalIgnoreCase) ||
+                (receipt.Workbook is not null && !authenticated))
+                return null;
+
+            VerifyWorkbookBytes(receipt.Workbook, entry.WorkbookBytes);
+            return new CompletedCreation(receipt, entry.WorkbookBytes, entry.WorkbookTitle, entry.WorkbookMessage);
         }
         catch (Exception exception)
         {
             logger.LogWarning("Could not read document creation request {RequestMessageId}: {ErrorType}.",
                 messageId, exception.GetType().Name);
+            throw;
+        }
+    }
+
+    internal Dictionary<string, object?> OfferWorkbook(CompletedCreation completed, OrganicFileTransferStore transfers)
+    {
+        try
+        {
+            var receipt = completed.Receipt;
+            var bytes = completed.WorkbookBytes ?? throw new InvalidOperationException("The approved result has no verified workbook.");
+            var offered = transfers.Offer(receipt.PeerId, bytes, receipt.Kind, WorkbookMimeType, "workbook.xlsx");
+            offered["Success"] = true;
+            offered["SessionId"] = receipt.SessionId;
+            offered["PublicationId"] = receipt.PublicationId;
+            offered["PageId"] = receipt.PageId;
+            offered["ObjectId"] = receipt.ObjectId;
+            offered["Title"] = completed.Title;
+            offered["Page"] = receipt.Page;
+            offered["Presentation"] = receipt.Presentation;
+            offered["Message"] = completed.Message;
+            offered[ReceiptProperty] = receipt;
+            return offered;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Could not re-offer a verified workbook result ({ErrorType}).", exception.GetType().Name);
+            throw;
+        }
+    }
+
+    private void VerifyWorkbookBytes(PublisherWorkbookVerification? workbook, byte[]? bytes)
+    {
+        try
+        {
+            if (workbook is null && bytes is null) return;
+            if (workbook is null || bytes is not { Length: > 0 } ||
+                !string.Equals(workbook.Sha256, Convert.ToHexString(SHA256.HashData(bytes)), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("The saved workbook bytes do not match the verified document receipt.");
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Could not validate a saved workbook receipt ({ErrorType}).", exception.GetType().Name);
             throw;
         }
     }
@@ -143,8 +202,14 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
     }
 
     internal sealed record Receipt(Guid RequestMessageId, Guid CorrelationId, string PeerId, Guid RequestedSessionId,
-        Guid SessionId, Guid PublicationId, Guid PageId, Guid ObjectId, string Kind, int Page, string Presentation);
+        Guid SessionId, Guid PublicationId, Guid PageId, Guid ObjectId, string Kind, int Page, string Presentation,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PublisherWorkbookVerification? Workbook = null);
+
+    internal sealed record CompletedCreation(Receipt Receipt, byte[]? WorkbookBytes, string? Title, string? Message);
 
     private sealed record Entry(Guid RequestMessageId, Guid CorrelationId, string PeerId, Guid RequestedSessionId,
-        string RequestDigest, Receipt? Receipt);
+        string RequestDigest, Receipt? Receipt,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] byte[]? WorkbookBytes = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WorkbookTitle = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WorkbookMessage = null);
 }

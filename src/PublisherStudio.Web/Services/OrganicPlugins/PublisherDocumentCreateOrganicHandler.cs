@@ -28,7 +28,7 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
             if (envelope.Properties is null ||
                 !envelope.Properties.TryGetValue("Parameters", out var parameters) ||
                 parameters.ValueKind != JsonValueKind.Object)
-                throw new ArgumentException("Document creation requires typed Parameters (kind, title, content).");
+                throw new ArgumentException("Document creation requires typed Parameters (kind and either content or workbook).");
             var request = new PublisherDocumentCreateRequest
             {
                 Kind = ReadString(parameters, "kind"),
@@ -37,12 +37,23 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
                 Presentation = ReadString(parameters, "presentation"),
                 TargetPage = parameters.TryGetProperty("page", out var page) && page.ValueKind == JsonValueKind.Number && page.TryGetInt32(out var pageNumber) ? pageNumber : null
             };
+            if (parameters.TryGetProperty("workbook", out var workbook))
+            {
+                if (workbook.ValueKind != JsonValueKind.Object)
+                    throw new ArgumentException("workbook must be a typed worksheet object.");
+                if (!string.Equals(request.Kind.Trim(), "spreadsheet", StringComparison.OrdinalIgnoreCase) ||
+                    !string.IsNullOrWhiteSpace(request.Content))
+                    throw new ArgumentException("Use workbook in place of content for a typed XLSX spreadsheet.");
+                request.Workbook = workbook.Clone();
+            }
             var limits = options.Value.DocumentCreation;
             var maximumContentCharacters = Math.Max(1, limits.MaximumContentCharacters);
             if (request.Content.Length > maximumContentCharacters)
                 throw new ArgumentException($"The content has {request.Content.Length} characters; the configured limit OrganicPlugins:DocumentCreation:MaximumContentCharacters is {maximumContentCharacters}.");
             var maximumTitleCharacters = Math.Max(1, limits.MaximumTitleCharacters);
             if (request.Title.Length > maximumTitleCharacters) request.Title = request.Title[..maximumTitleCharacters];
+            if (request.Workbook is { } definition && definition.GetRawText().Length > maximumContentCharacters)
+                throw new ArgumentException($"The workbook exceeds the configured OrganicPlugins:DocumentCreation:MaximumContentCharacters limit of {maximumContentCharacters}.");
             cancellationToken.ThrowIfCancellationRequested();
             var sessionId = ReadString(parameters, "sessionId");
             var requestedSessionId = Guid.Empty;
@@ -50,12 +61,22 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
                 throw new ArgumentException("The sessionId does not match an open PublisherStudio editor session. Call publisher.sessions.list for current ids.");
 
             if (creations.Claim(envelope, requestedSessionId, request) is { } previous)
-                return new
-                {
-                    Success = true, previous.Kind, previous.SessionId, previous.PublicationId, previous.PageId, previous.ObjectId,
-                    previous.Page, previous.Presentation, DocumentCreation = previous,
-                    Message = "The original document creation is confirmed. The original file download is available only from its initial result."
-                };
+            {
+                if (previous.WorkbookBytes is not null)
+                    return creations.OfferWorkbook(previous, transfers);
+                var prior = previous.Receipt;
+                var replay = new Dictionary<string, object?> { ["Kind"] = prior.Kind };
+                replay["Success"] = true;
+                replay["SessionId"] = prior.SessionId;
+                replay["PublicationId"] = prior.PublicationId;
+                replay["PageId"] = prior.PageId;
+                replay["ObjectId"] = prior.ObjectId;
+                replay["Page"] = prior.Page;
+                replay["Presentation"] = prior.Presentation;
+                replay[OrganicDocumentCreationStore.ReceiptProperty] = prior;
+                replay["Message"] = "The original document creation is confirmed. The original file download is available only from its initial result.";
+                return replay;
+            }
 
             OrganicDocumentCreationStore.Receipt? receipt = null;
             var result = await registry.CreateAsync(sessionId, request, cancellationToken,
@@ -63,6 +84,8 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
             if (!result.Success)
                 throw new InvalidOperationException(result.Message);
             logger.LogInformation("Approved organic document creation produced a {Kind} object on page {Page}.", result.Kind, result.Page);
+            if (result.Workbook is not null && receipt is not null)
+                return creations.OfferWorkbook(new(receipt, result.DocumentBytes, result.Title, result.Message), transfers);
             var offered = result.DocumentBytes is { Length: > 0 } bytes
                 ? transfers.Offer(envelope.SourcePeerId, bytes, result.Kind, "application/octet-stream", string.Empty)
                 : new Dictionary<string, object?> { ["Kind"] = result.Kind };

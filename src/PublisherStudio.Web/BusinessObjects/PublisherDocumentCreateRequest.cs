@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace PublisherStudio.BusinessObjects;
 
 /// <summary>
@@ -16,6 +19,11 @@ public sealed class PublisherDocumentCreateRequest
     /// <summary>Gets or sets the content: CSV (or a Markdown table) for a spreadsheet, plain text for a text object.</summary>
     /// <value>The delivered content.</value>
     public string Content { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the approved typed worksheet in place of legacy CSV content.</summary>
+    /// <value>The signed workbook object, or null for a legacy request.</value>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Workbook { get; set; }
 
     /// <summary>Gets or sets the presentation: "visible" selects the new object for the user, "silent" keeps the current page and selection.</summary>
     /// <value>The presentation name.</value>

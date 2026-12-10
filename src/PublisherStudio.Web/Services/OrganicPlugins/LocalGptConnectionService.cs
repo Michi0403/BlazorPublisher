@@ -23,6 +23,7 @@ namespace PublisherStudio.Services.OrganicPlugins;
 /// <param name="results">Organic result store dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="storyProposals">Owns the native StoryEditor receipts available to their authenticated requesters.</param>
 /// <param name="documentCreations">Owns document creation receipts available to their authenticated requesters.</param>
+/// <param name="fileTransfers">Re-offers verified workbook bytes from saved receipts over the usual file transfer.</param>
 /// <param name="replayGuard">Organic replay guard dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="transportSecurityPolicy">Organic transport security policy dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
 /// <param name="runtimeState">Organic connection runtime state dependency used by the LocalGPT connection workflow to provide the corresponding application capability.</param>
@@ -41,6 +42,7 @@ public sealed class LocalGptConnectionService(
     IOrganicResultStore results,
     OrganicStoryProposalStore storyProposals,
     OrganicDocumentCreationStore documentCreations,
+    OrganicFileTransferStore fileTransfers,
     IOrganicReplayGuard replayGuard,
     IOrganicTransportSecurityPolicy transportSecurityPolicy,
     IOrganicConnectionRuntimeState runtimeState,
@@ -717,8 +719,18 @@ public sealed class LocalGptConnectionService(
 
                     if (envelope.CapabilityKey == OrganicDocumentCreationStore.Capability &&
                         TryRead<Guid>(envelope, "RequestedSessionId", out var sessionId) &&
-                        documentCreations.Get(connectedPeerId, originalMessageId, envelope.CorrelationId, sessionId) is { } document)
-                        properties[OrganicDocumentCreationStore.ReceiptProperty] = JsonSerializer.SerializeToElement(document, codec.JsonOptions);
+                        documentCreations.Get(connectedPeerId, originalMessageId, envelope.CorrelationId, sessionId,
+                            transportSecurityPolicy.IsProtected(envelope)) is { } document)
+                    {
+                        properties[OrganicDocumentCreationStore.ReceiptProperty] = JsonSerializer.SerializeToElement(document.Receipt, codec.JsonOptions);
+                        if (document.WorkbookBytes is not null)
+                        {
+                            var offered = documentCreations.OfferWorkbook(document, fileTransfers);
+                            properties["Status"] = JsonSerializer.SerializeToElement(nameof(OrganicWorkStatus.Completed), codec.JsonOptions);
+                            properties["ResultJson"] = JsonSerializer.SerializeToElement(
+                                JsonSerializer.Serialize(offered, codec.JsonOptions), codec.JsonOptions);
+                        }
+                    }
 
                     if (properties.Count == 0)
                         break;

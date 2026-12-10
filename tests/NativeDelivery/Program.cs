@@ -30,6 +30,9 @@ if (args.Contains("-version") || args.Contains("-encoders"))
     return 0;
 }
 
+if (args is [var phase, var workbookDirectory] && phase is "--typed-workbook-create" or "--typed-workbook-replay")
+    return await TypedWorkbookDelivery.RunAsync(phase == "--typed-workbook-replay", workbookDirectory);
+
 if (args.Length is < 1 or > 2 || !(OperatingSystem.IsWindows() || OperatingSystem.IsLinux()))
     throw new ArgumentException("Run from the repository root on Windows or Linux. Pass the FFmpeg path and optionally a new JSON evidence file path.");
 

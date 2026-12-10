@@ -1,0 +1,195 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Xml.Linq;
+using LocalGPT.WireProtocol;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using PublisherStudio.BusinessObjects;
+using PublisherStudio.Services;
+using PublisherStudio.Services.Configuration;
+using PublisherStudio.Services.OrganicPlugins;
+
+internal static class TypedWorkbookDelivery
+{
+    private sealed record RestartFixture(Guid MessageId, Guid CorrelationId, Guid SessionId, Guid PublicationId,
+        Guid PageId, Guid ObjectId, string Sha256);
+
+    internal static async Task<int> RunAsync(bool replay, string scratchDirectory)
+    {
+        var root = Path.GetFullPath(scratchDirectory);
+        Directory.CreateDirectory(root);
+        var profile = Path.Combine(root, "profile");
+        Directory.CreateDirectory(profile);
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", profile);
+        Environment.SetEnvironmentVariable("XDG_DATA_HOME", profile);
+        // macOS resolves the current profile through Foundation, which reads CFFIXED_USER_HOME at process start.
+        var appData = Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolderOption.DoNotVerify));
+        if (OperatingSystem.IsMacOS() &&
+            !appData.StartsWith(profile + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new InvalidOperationException("Set CFFIXED_USER_HOME to the dedicated test profile before launching this process.");
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ContentRootPath = Path.GetFullPath("src/PublisherStudio.Web")
+        });
+        builder.Logging.ClearProviders();
+        builder.Services.AddDataProtection()
+            .SetApplicationName("PublisherStudio.TypedWorkbookDeliveryFixture")
+            .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(profile, "keys")));
+        builder.Services.AddHttpClient();
+        builder.Services.AddSingleton<ISystemVariableStoreService>(new SystemVariableStoreService(builder.Configuration));
+        builder.Services.AddSingleton<FamilyWireJsonConventions>();
+        builder.Services.AddPublisherStudioApplication(builder.Configuration, NullLogger.Instance);
+        await using var app = builder.Build();
+        await using var scope = app.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var state = services.GetRequiredService<EditorStateService>();
+        var recovery = services.GetRequiredService<PublicationRecoveryService>();
+        var registry = services.GetRequiredService<IPublisherEditorSessionRegistry>();
+        var insertion = services.GetRequiredService<PublisherAiDocumentInsertionService>();
+        var receiver = services.GetServices<IOrganicExecutableCapabilityHandler>()
+            .Single(handler => handler is PublisherDocumentCreateOrganicHandler);
+        var invocations = 0;
+        var session = registry.Register(id => Task.FromResult(insertion.DescribeSession(id)),
+            request =>
+            {
+                invocations++;
+                return insertion.CreateDocumentAsync(request, (_, _) => throw new Exception("Unexpected external export"));
+            },
+            _ => throw new Exception("Unexpected publication export"));
+
+        using var workbook = JsonDocument.Parse("""
+            {
+              "sheetName": "Inventory & costs",
+              "rows": [
+                ["Item", "Quantity", "Approved", "Batch"],
+                ["  Acorn\r\nNorth  ", 18, true, "0018"],
+                ["Chipmunk", 2, false, null],
+                ["Total", {"sum":"B2:B3"}, null, "=HYPERLINK literal"]
+              ]
+            }
+            """);
+        var fixtureFile = Path.Combine(root, "restart-fixture.json");
+        var resultFile = Path.Combine(root, "workbook.xlsx");
+        if (replay)
+        {
+            var fixture = JsonSerializer.Deserialize<RestartFixture>(await File.ReadAllTextAsync(fixtureFile))!;
+            var saved = await recovery.TryReadLatestAsync();
+            Check(saved is not null && saved.DocumentId == fixture.PublicationId, "Native autosave is available after process restart.");
+            state.LoadRecovery(saved!.Json);
+            var prior = state.CurrentPage.Elements.OfType<SpreadsheetElement>().Single();
+            Check(state.Document.Id == fixture.PublicationId && state.CurrentPage.Id == fixture.PageId &&
+                prior.Id == fixture.ObjectId && session != fixture.SessionId, "Reopen exact effect in a new editor session.");
+            CheckWorkbook(prior.WorkbookContent!, fixture.Sha256);
+            var envelope = BuildEnvelope(fixture.MessageId, fixture.CorrelationId, fixture.SessionId, workbook.RootElement);
+            var receipts = await Task.WhenAll(receiver.ExecuteAsync(envelope), receiver.ExecuteAsync(envelope));
+            var originalBytes = await File.ReadAllBytesAsync(resultFile);
+            foreach (var receipt in receipts)
+            {
+                var response = JsonSerializer.SerializeToElement(receipt);
+                Check(response.GetProperty("ObjectId").GetGuid() == fixture.ObjectId &&
+                    response.GetProperty("SessionId").GetGuid() == fixture.SessionId, "Replay returned the original identity.");
+                Check(response.GetProperty("DocumentBytes").GetBytesFromBase64().SequenceEqual(originalBytes),
+                    "Retry after a lost acknowledgement re-offered the exact workbook.");
+            }
+            Check(invocations == 0 && state.CurrentPage.Elements.OfType<SpreadsheetElement>().Count() == 1,
+                "Concurrent retries did not dispatch any additional mutation.");
+            using var conflicting = JsonDocument.Parse("""{"sheetName":"Inventory & costs","rows":[["Item"],["Replacement"]]}""");
+            try
+            {
+                await receiver.ExecuteAsync(BuildEnvelope(fixture.MessageId, fixture.CorrelationId, fixture.SessionId, conflicting.RootElement));
+                throw new Exception("Conflicting replay was accepted.");
+            }
+            catch (InvalidOperationException exception) when (exception.Message.Contains("different request", StringComparison.Ordinal)) { }
+            Console.WriteLine("PASS restart/reopen, lost acknowledgement, concurrent exact replay, stable effect count, conflicting input rejection");
+            return 0;
+        }
+
+        foreach (var rejected in new[]
+        {
+            """{"sheetName":"Inventory","rows":[[null],[null]]}""",
+            """{"sheetName":"Inventory","rows":[["Quantity"],[2],[{"sum":"Other!B2:B3"}]]}""",
+            """{"sheetName":"Inventory","rows":[["Total"],[{"sum":"A2:A3"}],[1]]}""",
+            """{"sheetName":"Inventory","rows":[[1234567890123456]]}""",
+            """{"sheetName":"Invalid/Sheet","rows":[["Value"]]}"""
+        })
+        {
+            using var invalid = JsonDocument.Parse(rejected);
+            try
+            {
+                await receiver.ExecuteAsync(BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), session, invalid.RootElement));
+                throw new Exception("Invalid typed workbook was inserted.");
+            }
+            catch (InvalidOperationException exception) when (exception.Message.StartsWith("The content was rejected", StringComparison.Ordinal)) { }
+        }
+        Check(!state.CurrentPage.Elements.OfType<SpreadsheetElement>().Any(), "Invalid input left no spreadsheet effect.");
+
+        var sent = BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), session, workbook.RootElement);
+        var result = JsonSerializer.SerializeToElement(await receiver.ExecuteAsync(sent));
+        var verified = result.GetProperty("DocumentCreation").GetProperty("Workbook");
+        var digest = verified.GetProperty("Sha256").GetString()!;
+        Check(verified.GetProperty("ContentSha256").GetString() ==
+            Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(workbook.RootElement))),
+            "Receipt binds the exact compact signed workbook input.");
+        Check(verified.GetProperty("RowCount").GetInt32() == 4 && verified.GetProperty("ColumnCount").GetInt32() == 4 &&
+            verified.GetProperty("PopulatedCellCount").GetInt32() == 14 && verified.GetProperty("FormulaCount").GetInt32() == 1 &&
+            verified.GetProperty("Verifier").GetString() == "publisherstudio.xlsx-typed-v1", "Receipt records semantic verification details.");
+        var bytes = result.GetProperty("DocumentBytes").GetBytesFromBase64();
+        CheckWorkbook(bytes, digest);
+        var objectId = result.GetProperty("ObjectId").GetGuid();
+        var onCanvas = state.CurrentPage.Elements.OfType<SpreadsheetElement>().Single();
+        Check(onCanvas.Id == objectId && onCanvas.WorkbookContent!.SequenceEqual(bytes), "The canvas and transferred workbook match.");
+        var recoveryFile = await recovery.TryReadLatestAsync();
+        Check(recoveryFile is not null, "Typed creation could be reopened before acknowledging it.");
+        // Preserve the request for a separate process as if the sender never received the first response.
+        await File.WriteAllTextAsync(fixtureFile, JsonSerializer.Serialize(new RestartFixture(sent.MessageId, sent.CorrelationId, session,
+            state.Document.Id, state.CurrentPage.Id, objectId, digest)));
+        await File.WriteAllBytesAsync(resultFile, bytes);
+        Console.WriteLine("PASS native one-sheet workbook, typed cells, formula/cache, input and artifact hashes, pre-acknowledgement recovery, invalid controls");
+        return 0;
+    }
+
+    private static OneWireEnvelope BuildEnvelope(Guid messageId, Guid correlationId, Guid sessionId, JsonElement workbook) =>
+        new OneWireEnvelope
+        {
+            MessageId = messageId,
+            CorrelationId = correlationId,
+            SourcePeerId = "codex-typed-workbook-fixture",
+            Properties = new() { ["Parameters"] = JsonSerializer.SerializeToElement(
+                new { kind = "spreadsheet", title = "Typed workbook fixture", sessionId, workbook }) }
+        };
+
+    private static void CheckWorkbook(byte[] bytes, string sha256)
+    {
+        Check(Convert.ToHexString(SHA256.HashData(bytes)) == sha256, "Independent workbook file digest.");
+        using var zip = new ZipArchive(new MemoryStream(bytes, writable: false));
+        XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        using var workbook = zip.GetEntry("xl/workbook.xml")!.Open();
+        Check((string?)XDocument.Load(workbook).Descendants(main + "sheet").Single().Attribute("name") == "Inventory & costs",
+            "Independently reopened worksheet name.");
+        using var sheet = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var cells = XDocument.Load(sheet).Descendants(main + "c").ToDictionary(cell => (string)cell.Attribute("r")!);
+        Check(cells.Count == 14 && !cells.ContainsKey("D3") && !cells.ContainsKey("C4"), "Null cells remain absent.");
+        Check((string?)cells["A1"].Descendants(main + "t").Single() == "Item" &&
+            (string?)cells["B1"].Descendants(main + "t").Single() == "Quantity" &&
+            (string?)cells["A2"].Descendants(main + "t").Single() == "  Acorn\r\nNorth  ", "Headers and literal text survived.");
+        Check((string?)cells["B2"].Attribute("t") == "n" && (string?)cells["B2"].Element(main + "v") == "18" &&
+            (string?)cells["D2"].Attribute("t") == "inlineStr" && (string?)cells["D2"].Descendants(main + "t").Single() == "0018",
+            "Numbers and text identifiers retain their types.");
+        Check((string?)cells["C2"].Attribute("t") == "b" && (string?)cells["C2"].Element(main + "v") == "1" &&
+            (string?)cells["C3"].Attribute("t") == "b" && (string?)cells["C3"].Element(main + "v") == "0", "Boolean types survive.");
+        Check((string?)cells["B4"].Element(main + "f") == "SUM(B2:B3)" &&
+            (string?)cells["B4"].Element(main + "v") == "20" && cells["D4"].Element(main + "f") is null,
+            "Approved formula and cache match independently calculated result, and formula-like text remains literal.");
+    }
+
+    private static void Check(bool success, string stage)
+    {
+        if (!success) throw new InvalidOperationException(stage);
+    }
+}

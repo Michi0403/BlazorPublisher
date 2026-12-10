@@ -45,6 +45,10 @@ public sealed class PublisherDocumentCreateResult
     /// <value>Open XML document bytes.</value>
     public byte[]? DocumentBytes { get; set; }
 
+    /// <summary>Gets or sets the semantic, file, and approved-input evidence for a typed workbook.</summary>
+    /// <value>Evidence obtained after reopening the generated native workbook, or null for other document requests.</value>
+    public PublisherWorkbookVerification? Workbook { get; set; }
+
     /// <summary>Gets or sets a human-readable explanation of the outcome, including what the user must do after a failure.</summary>
     /// <value>The outcome message.</value>
     public string Message { get; set; } = string.Empty;

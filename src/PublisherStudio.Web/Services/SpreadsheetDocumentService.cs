@@ -11,7 +11,7 @@ namespace PublisherStudio.Services;
 /// Creates workbook packages and produces a safe, static canvas representation without
 /// requiring the separately licensed Office File API HTML exporter.
 /// </summary>
-public sealed class SpreadsheetDocumentService
+public sealed partial class SpreadsheetDocumentService
 {
     /// <summary>
     /// Stores the publication markup service dependency used by <see cref="SpreadsheetDocumentService"/> to delegate that application responsibility to its owning collaborator.
@@ -42,9 +42,11 @@ public sealed class SpreadsheetDocumentService
     /// Initializes a new <see cref="SpreadsheetDocumentService"/> instance and captures the dependencies or initial state required by its spreadsheet document workflow.
     /// </summary>
     /// <param name="markup">Publication markup service dependency used by the spreadsheet document workflow to provide the corresponding application capability.</param>
-    public SpreadsheetDocumentService(IPublicationMarkupService markup)
+    /// <param name="logger">Diagnostics for typed workbook verification.</param>
+    public SpreadsheetDocumentService(IPublicationMarkupService markup, ILogger<SpreadsheetDocumentService>? logger = null)
     {
         _markup = markup ?? throw new ArgumentNullException(nameof(markup));
+        _typedWorkbookLogger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<SpreadsheetDocumentService>.Instance;
         defaultFontStyle = new FontStyle("Calibri", 11, false, false, false, string.Empty);
         defaultCellStyle = new CellStyle(defaultFontStyle, string.Empty, string.Empty, null, null, false, false);
     }

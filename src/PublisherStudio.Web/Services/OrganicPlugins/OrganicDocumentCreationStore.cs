@@ -24,6 +24,21 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         directory = Path.GetFullPath(storageDirectory);
     }
 
+    internal bool IsTypedWorkbookRequest(OrganicWireEnvelope envelope)
+    {
+        try
+        {
+            return string.Equals(envelope.CapabilityKey, Capability, StringComparison.OrdinalIgnoreCase) &&
+                envelope.Properties is not null && envelope.Properties.TryGetValue("Parameters", out var parameters) &&
+                parameters.ValueKind == JsonValueKind.Object && parameters.TryGetProperty("workbook", out _);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Could not identify a typed workbook request ({ErrorType}).", exception.GetType().Name);
+            throw;
+        }
+    }
+
     internal CompletedCreation? Claim(OrganicWireEnvelope envelope, Guid requestedSessionId, PublisherDocumentCreateRequest request)
     {
         if (envelope.MessageId == Guid.Empty || envelope.CorrelationId == Guid.Empty ||

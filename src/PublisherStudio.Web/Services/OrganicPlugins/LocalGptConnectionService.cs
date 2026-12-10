@@ -391,13 +391,26 @@ public sealed class LocalGptConnectionService(
     {
         try
         {
+            return SendConnectedEnvelopeAsync(envelope, requireProtection: false, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "The connected 1-Wire send failed.");
+            throw;
+        }
+    }
+
+    private Task<Guid> SendConnectedEnvelopeAsync(OrganicWireEnvelope envelope, bool requireProtection, CancellationToken cancellationToken)
+    {
+        try
+        {
             logger.LogTrace($"Entering LocalGptConnectionService.SendEnvelopeAsync.");
                     ArgumentNullException.ThrowIfNull(envelope);
                     var connectedWriter = writer;
                     if (connectedWriter is null || !State.IsConnected) throw new InvalidOperationException("PublisherStudio is not connected to LocalGPT.");
                     if (!State.IsLinked && envelope.MessageType != OrganicWireMessageType.Hello)
                         throw new InvalidOperationException("The 1-Wire transport is waiting for LocalGPT frontend link approval.");
-                    return SendEnvelopeCoreAsync(envelope, connectedWriter, peerId, runtimeState.GetSnapshot().IsLoopback, cancellationToken);
+                    return SendEnvelopeCoreAsync(envelope, connectedWriter, peerId, runtimeState.GetSnapshot().IsLoopback, cancellationToken, requireProtection);
     
         }
         catch (Exception exception)
@@ -479,7 +492,8 @@ public sealed class LocalGptConnectionService(
         {
             logger.LogTrace($"Entering LocalGptConnectionService.SendWorkResultAsync.");
                     ArgumentNullException.ThrowIfNull(item);
-                    await SendEnvelopeAsync(envelopeFactory.CreateWorkEnvelope(item, localPeerId), cancellationToken).ConfigureAwait(false);
+                    var requireProtection = item.Status == OrganicWorkStatus.Completed && documentCreations.IsTypedWorkbookRequest(item.Request);
+                    await SendConnectedEnvelopeAsync(envelopeFactory.CreateWorkEnvelope(item, localPeerId), requireProtection, cancellationToken).ConfigureAwait(false);
     
         }
         catch (Exception exception)
@@ -806,7 +820,9 @@ public sealed class LocalGptConnectionService(
                 logger.LogDebug($"Organic work {item.Id} completed after its LocalGPT connection ended; the result remains available in PublisherStudio.");
                 return;
             }
-            await SendEnvelopeCoreAsync(envelopeFactory.CreateWorkEnvelope(item, localPeerId), connectedWriter, item.PeerId, isLoopback, cancellationToken).ConfigureAwait(false);
+            var requireProtection = item.Status == OrganicWorkStatus.Completed && documentCreations.IsTypedWorkbookRequest(item.Request);
+            await SendEnvelopeCoreAsync(envelopeFactory.CreateWorkEnvelope(item, localPeerId), connectedWriter, item.PeerId, isLoopback,
+                cancellationToken, requireProtection).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
         catch (Exception ex)

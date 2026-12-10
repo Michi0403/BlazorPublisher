@@ -113,6 +113,20 @@ internal static class TypedWorkbookDelivery
             return 0;
         }
 
+        var work = services.GetRequiredService<IOrganicWorkCoordinator>();
+        var unsigned = BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), session, workbook.RootElement);
+        var refused = await work.ReceiveAsync(unsigned);
+        Check(refused.Status == OneWireWorkStatus.Declined && refused.Error.Contains("MFA-verified", StringComparison.Ordinal),
+            "An unsigned typed workbook is refused before PublisherStudio approval.");
+        var legacy = BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), session, workbook.RootElement);
+        legacy.Properties!["Parameters"] = JsonSerializer.SerializeToElement(new
+        {
+            kind = "spreadsheet", title = "Legacy approval control", content = "Item,Quantity\nAcorn,18", sessionId = session
+        });
+        var requested = await work.ReceiveAsync(legacy);
+        Check(requested.Status == OneWireWorkStatus.PendingApproval && invocations == 0,
+            "Legacy CSV retains its ordinary approval route and neither request executed.");
+
         foreach (var rejected in new[]
         {
             """{"sheetName":"Inventory","rows":[[null],[null]]}""",
@@ -154,7 +168,7 @@ internal static class TypedWorkbookDelivery
             state.Document.Id, state.CurrentPage.Id, objectId, digest)));
         await File.WriteAllBytesAsync(resultFile, bytes);
         await File.WriteAllTextAsync(resultJsonFile, result.GetRawText());
-        Console.WriteLine("PASS native one-sheet workbook, typed cells, formula/cache, input and artifact hashes, pre-acknowledgement recovery, invalid controls");
+        Console.WriteLine("PASS native one-sheet workbook, typed cells, formula/cache, input and artifact hashes, pre-acknowledgement recovery, input and approval controls");
         return 0;
     }
 
@@ -189,6 +203,8 @@ internal static class TypedWorkbookDelivery
         {
             MessageId = messageId,
             CorrelationId = correlationId,
+            CapabilityKey = OrganicDocumentCreationStore.Capability,
+            MessageType = OneWireMessageType.Invoke,
             SourcePeerId = "codex-typed-workbook-fixture",
             Properties = new() { ["Parameters"] = JsonSerializer.SerializeToElement(
                 new { kind = "spreadsheet", title = "Typed workbook fixture", sessionId, workbook }) }

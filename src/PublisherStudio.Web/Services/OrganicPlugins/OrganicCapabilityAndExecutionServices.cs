@@ -1154,12 +1154,16 @@ public sealed class OrganicWorkExecutor(
 /// <param name="permissions">Organic permission store dependency used by the organic work workflow to provide the corresponding application capability.</param>
 /// <param name="capabilityCatalog">Organic capability catalog dependency used by the organic work workflow to provide the corresponding application capability.</param>
 /// <param name="executor">Organic work executor dependency used by the organic work workflow to provide the corresponding application capability.</param>
+/// <param name="documentCreations">Identifies typed workbook mutations needing protected transport.</param>
+/// <param name="transportSecurityPolicy">Checks protection after the receiving transport authenticates the envelope.</param>
 /// <param name="logger">Logger used to record diagnostics produced while the operation runs.</param>
 public sealed class OrganicWorkCoordinator(
     IOrganicPluginProtocolCodec codec,
     IOrganicPermissionStore permissions,
     IOrganicCapabilityCatalog capabilityCatalog,
     IOrganicWorkExecutor executor,
+    OrganicDocumentCreationStore documentCreations,
+    IOrganicTransportSecurityPolicy transportSecurityPolicy,
     ILogger<OrganicWorkCoordinator> logger) : IOrganicWorkCoordinator
 {
     /// <summary>
@@ -1251,7 +1255,8 @@ public sealed class OrganicWorkCoordinator(
                 envelope.ApprovalMode = OrganicApprovalMode.AskEveryTime;
                 envelope.NormalizeInteractionKind();
             }
-            var denied = !exposed || permissions.IsDenied(envelope);
+            var workbookProtectionMissing = documentCreations.IsTypedWorkbookRequest(envelope) && !transportSecurityPolicy.IsProtected(envelope);
+            var denied = workbookProtectionMissing || !exposed || permissions.IsDenied(envelope);
             var matchesSavedApproval = permissions.MatchesSavedWorkApproval(envelope);
             var savedApproval = !denied && CanPersistApproval(envelope) && matchesSavedApproval;
             if (savedApproval)
@@ -1271,7 +1276,9 @@ public sealed class OrganicWorkCoordinator(
                             : OrganicWorkStatus.PendingApproval
             };
             if (item.Status == OrganicWorkStatus.Declined)
-                item.Error = advertised is null
+                item.Error = workbookProtectionMissing
+                    ? "Typed workbook creation requires an MFA-verified protected 1-Wire request on this connection."
+                    : advertised is null
                     ? "The requested capability is not registered in PublisherStudio."
                     : !exposed
                         ? "The PublisherStudio frontend catalog does not expose this capability to the connected peer."

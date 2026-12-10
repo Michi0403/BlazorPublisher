@@ -88,13 +88,14 @@ public sealed class PublisherWorkbookCouncilRequestService(
                 WorkbookTitle = userTitle.Trim()
             });
             request.Prompt = $$"""
-                User request:
+                User request
                 {{userPrompt.Trim()}}
 
-                Create exactly one verified native Excel workbook. Use the user's facts and calculations. The requested title is {{JsonSerializer.Serialize(userTitle.Trim())}}; choose a concise title if this is empty.
-                Use the registered Council tool organic.plugin.invoke with peerId {{JsonSerializer.Serialize(publisherPeerId)}}, capabilityKey "publisher.document.create", and a payload containing kind "spreadsheet", title, sessionId "{{target.Id:D}}", page {{target.CurrentPage}}, and workbook { "sheetName": "…", "rows": […] }. The workbook rows contain text, numbers, booleans, null, or a same-sheet numeric sum object such as { "sum": "B2:B3" }.
-                Omit content. Submit one worksheet creation only and wait for its ordinary approvals and verified result. Do not send a text proposal or CSV fallback.
-                If native function dispatch is unavailable, the final answer must be a single JSON object with exactly sheetName and rows. LocalGPT will validate and request approval for delivery to the same editor.
+                Build the cells for one Excel worksheet from the user's facts and calculations. The entire final answer must be a single JSON object containing only "sheetName" and "rows".
+                Use a short worksheet name for "sheetName". "rows" must be an array of arrays. Each inner array is one worksheet row, with its cells in column order. Cells may be strings, numbers, booleans, null, or a same-sheet numeric sum object.
+                The following JSON illustrates the required shape. Use the user's worksheet name and values.
+                {"sheetName":"Inventory","rows":[["Item","Quantity"],["Example",2],["Total",{"sum":"B2:B2"}]]}
+                Return only the JSON object. LocalGPT validates the worksheet, requests approvals, and delivers it to the originally selected PublisherStudio editor.
                 """;
             return await connection.SendCouncilRequestAsync(request).ConfigureAwait(false);
         }

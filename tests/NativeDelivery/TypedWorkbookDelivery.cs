@@ -212,14 +212,29 @@ internal static class TypedWorkbookDelivery
             context.RootElement.GetProperty("WorkbookDeliveryBoundary").GetString() == "VerifiedTypedWorkbook" &&
             context.RootElement.GetProperty("Page").GetInt32() == target.CurrentPage &&
             context.RootElement.GetProperty("WorkbookTitle").GetString() == "Fixture workbook" &&
+            context.RootElement.GetProperty("PublisherPeerId").GetString() == $"publisherstudio:{Environment.MachineName}" &&
             request.RequestedOrganicCapabilities.SequenceEqual(["publisher.document.create"]) &&
-            request.Prompt.Contains("organic.plugin.invoke", StringComparison.Ordinal) &&
-            request.Prompt.Contains("final answer must be a single JSON object with exactly sheetName and rows", StringComparison.Ordinal) &&
-            request.Prompt.Contains(target.Id.ToString("D"), StringComparison.Ordinal) &&
-            !request.Prompt.Contains("publisher.text.proposal.request", StringComparison.Ordinal) &&
             request.MaxContextTokens == 16384 && request.MaxOutputTokens == 4096 &&
             request.TeamKey == "spreadsheet-team" && request.ModelNames.SequenceEqual(["fixture-model"]),
             "The request binds the live session and exact typed route, preserves preferences, and uses bounded defaults.");
+        Check(request.Prompt.Contains("the entire final answer", StringComparison.OrdinalIgnoreCase) &&
+            request.Prompt.Contains("must be an array of arrays", StringComparison.Ordinal) &&
+            request.Prompt.Contains("LocalGPT validates the worksheet, requests approvals", StringComparison.Ordinal) &&
+            !request.Prompt.Contains("organic.plugin.invoke", StringComparison.Ordinal) &&
+            !request.Prompt.Contains("dxai_tools_invoke", StringComparison.Ordinal) &&
+            !request.Prompt.Contains("publisher.text.proposal.request", StringComparison.Ordinal) &&
+            !request.Prompt.Contains(target.Id.ToString("D"), StringComparison.Ordinal),
+            "Model input requires a cell matrix and leaves the original destination and dispatch with the application.");
+        var exampleLine = request.Prompt.Split('\n').Single(line => line.StartsWith('{'));
+        using var example = JsonDocument.Parse(exampleLine);
+        var exampleRows = example.RootElement.GetProperty("rows");
+        Check(example.RootElement.EnumerateObject().Select(property => property.Name).SequenceEqual(["sheetName", "rows"]) &&
+            example.RootElement.GetProperty("sheetName").GetString() == "Inventory" &&
+            exampleRows.GetArrayLength() == 3 && exampleRows[0][0].GetString() == "Item" &&
+            exampleRows[0][1].GetString() == "Quantity" && exampleRows[1][0].GetString() == "Example" &&
+            exampleRows[1][1].GetInt32() == 2 && exampleRows[2][0].GetString() == "Total" &&
+            exampleRows[2][1].GetProperty("sum").GetString() == "B2:B2",
+            "The prompt includes a valid example with ordered cell arrays, a number, and the supported SUM object.");
 
         target.CurrentPage++;
         try

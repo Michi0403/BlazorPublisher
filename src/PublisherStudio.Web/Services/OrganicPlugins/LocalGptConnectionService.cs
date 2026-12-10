@@ -733,8 +733,8 @@ public sealed class LocalGptConnectionService(
 
                     if (envelope.CapabilityKey == OrganicDocumentCreationStore.Capability &&
                         TryRead<Guid>(envelope, "RequestedSessionId", out var sessionId) &&
-                        documentCreations.GetStatusProperties(connectedPeerId, originalMessageId, envelope.CorrelationId, sessionId,
-                            transportSecurityPolicy.IsProtected(envelope), fileTransfers, codec.JsonOptions) is { } documentStatus)
+                        await documentCreations.GetStatusPropertiesAsync(connectedPeerId, originalMessageId, envelope.CorrelationId, sessionId,
+                            transportSecurityPolicy.IsProtected(envelope), fileTransfers, codec.JsonOptions, cancellationToken).ConfigureAwait(false) is { } documentStatus)
                         properties = documentStatus;
 
                     if (properties.Count == 0)

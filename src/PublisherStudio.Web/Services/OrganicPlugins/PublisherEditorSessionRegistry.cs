@@ -124,6 +124,8 @@ public sealed class PublisherEditorSessionRegistry(IOptions<OrganicPluginOptions
 
             async Task<PublisherDocumentCreateResult> CreateAndRecordAsync()
             {
+                if (request.ApprovedWorkbookOperation is { } operation)
+                    request.ApprovedWorkbookOperation = operation with { SessionId = target.Id };
                 var result = await target.CreateAsync(request).ConfigureAwait(false);
                 if (result.Success)
                 {

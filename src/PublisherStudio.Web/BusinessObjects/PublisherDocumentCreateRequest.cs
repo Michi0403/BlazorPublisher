@@ -32,4 +32,11 @@ public sealed class PublisherDocumentCreateRequest
     /// <summary>Gets or sets the optional one-based target page; the current page is used when it is null.</summary>
     /// <value>The one-based page number or null.</value>
     public int? TargetPage { get; set; }
+
+    [JsonIgnore]
+    internal PublisherApprovedWorkbookOperation? ApprovedWorkbookOperation { get; set; }
 }
+
+/// <summary>Internal ownership of an approved typed workbook through the receiving editor circuit.</summary>
+internal sealed record PublisherApprovedWorkbookOperation(Guid MessageId, Guid CorrelationId, string PeerId,
+    Guid RequestedSessionId, Guid SessionId = default);

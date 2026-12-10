@@ -170,6 +170,29 @@ public sealed partial class PublicationFileService
         }
     }
 
+    /// <summary>Reads one exact workbook from a known native recovery snapshot for receipt verification.</summary>
+    internal byte[]? ReadRecoveryWorkbook(string json, Guid publicationId, Guid pageId, Guid objectId, string? approvedTitle)
+    {
+        try
+        {
+            // Receipt reconciliation needs the original saved bytes. Loading editor previews or normalizing the document would obscure that evidence.
+            var publication = JsonSerializer.Deserialize<PublicationDocument>(json, _options);
+            if (publication?.Id != publicationId || publication.Pages.Count(page => page.Id == pageId) != 1)
+                return null;
+            var matches = publication.Pages.SelectMany(page => page.Elements.Where(element => element.Id == objectId)
+                .Select(element => (page.Id, Element: element))).ToArray();
+            if (matches is not [(var matchedPageId, SpreadsheetElement spreadsheet)] || matchedPageId != pageId ||
+                spreadsheet.StorageFormat != SpreadsheetStorageFormat.Xlsx || spreadsheet.Name != approvedTitle)
+                return null;
+            return spreadsheet.WorkbookContent;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Could not read the known native recovery workbook ({ErrorType}).", exception.GetType().Name);
+            throw;
+        }
+    }
+
     /// <summary>
     /// Determines whether embedded streaming settings as part of the publication file service workflow, applying the service's runtime policy, state management, and diagnostics as required.
     /// </summary>

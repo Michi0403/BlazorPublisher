@@ -14,6 +14,7 @@ namespace PublisherStudio.Services.OrganicPlugins;
 /// <param name="spreadsheets">Native spreadsheet parser and validator.</param>
 /// <param name="files">Native publication serializer for a durable typed workbook effect.</param>
 /// <param name="recovery">Normal publication recovery store.</param>
+/// <param name="documentCreations">Protected workbook operation ownership and prepared result identity.</param>
 /// <param name="organicOptions">Configured 1-Wire transport limits.</param>
 /// <param name="logger">Structured diagnostics for insertion and skipped proposals.</param>
 public sealed class PublisherAiDocumentInsertionService(
@@ -22,6 +23,7 @@ public sealed class PublisherAiDocumentInsertionService(
     SpreadsheetDocumentService spreadsheets,
     PublicationFileService files,
     PublicationRecoveryService recovery,
+    OrganicDocumentCreationStore documentCreations,
     Microsoft.Extensions.Options.IOptions<OrganicPluginOptions> organicOptions,
     ILogger<PublisherAiDocumentInsertionService> logger)
 {
@@ -234,6 +236,20 @@ public sealed class PublisherAiDocumentInsertionService(
                 editor.Document.Pages[targetIndex].Id != targetPageId)
                 return CreateFailure("The publication or target page changed while exporting the document.");
 
+            var result = new PublisherDocumentCreateResult
+            {
+                Success = true, ObjectId = request.ApprovedWorkbookOperation is null ? Guid.Empty : Guid.NewGuid(), Kind = kind, Title = title, Page = targetIndex + 1, Presentation = presentation,
+                PublicationId = publicationId, PageId = targetPageId,
+                SessionId = request.ApprovedWorkbookOperation?.SessionId ?? Guid.Empty,
+                DocumentBytes = documentBytes,
+                Workbook = workbook,
+                Message = presentation == "visible"
+                    ? "Created and selected in the open publication. The native editor dialog is not opened automatically."
+                    : "Created silently on the requested page; the user's page and selection were kept."
+            };
+            if (request.ApprovedWorkbookOperation is { } operation)
+                documentCreations.PrepareWorkbook(operation, result);
+
             var previousPageId = editor.SelectedPageId;
             var previousElementId = editor.SelectedElementId;
             if (pages[targetIndex].Id != editor.SelectedPageId) editor.SelectPage(pages[targetIndex].Id);
@@ -241,7 +257,10 @@ public sealed class PublisherAiDocumentInsertionService(
             if (isSpreadsheet)
             {
                 var fileName = new string(title.Where(character => char.IsLetterOrDigit(character) || character is ' ' or '-' or '_').ToArray()).Trim();
-                created = editor.AddSpreadsheet(bytes, (fileName.Length == 0 ? "AI spreadsheet" : fileName) + ".xlsx", SpreadsheetStorageFormat.Xlsx);
+                var workbookFileName = (fileName.Length == 0 ? "AI spreadsheet" : fileName) + ".xlsx";
+                created = result.ObjectId == Guid.Empty
+                    ? editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx)
+                    : editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx, null, null, result.ObjectId, title);
             }
             else
             {
@@ -249,6 +268,7 @@ public sealed class PublisherAiDocumentInsertionService(
                 editor.UpdateTextDocument(storyContent, storyPreview, "transparent");
             }
             created.Name = title;
+            result.ObjectId = created.Id;
             if (presentation == "silent")
             {
                 if (previousPageId != editor.SelectedPageId) editor.SelectPage(previousPageId);
@@ -260,16 +280,7 @@ public sealed class PublisherAiDocumentInsertionService(
                 await recovery.SaveAsync(document.Id, document.Name, document.ModifiedUtc, files.Serialize(document)).ConfigureAwait(true);
             }
             logger.LogInformation("Approved 1-Wire document creation added a {Kind} object on page {Page} ({Presentation}).", kind, targetIndex + 1, presentation);
-            return new PublisherDocumentCreateResult
-            {
-                Success = true, ObjectId = created.Id, Kind = kind, Title = title, Page = targetIndex + 1, Presentation = presentation,
-                PublicationId = publicationId, PageId = targetPageId,
-                DocumentBytes = documentBytes,
-                Workbook = workbook,
-                Message = presentation == "visible"
-                    ? "Created and selected in the open publication. The native editor dialog is not opened automatically."
-                    : "Created silently on the requested page; the user's page and selection were kept."
-            };
+            return result;
         }
         catch (Exception exception)
         {

@@ -179,6 +179,30 @@ public sealed class PublicationRecoveryService
         }
     }
 
+    /// <summary>Reads the native recovery snapshot for one already known publication identity.</summary>
+    internal async Task<string?> ReadDocumentJsonAsync(Guid documentId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (documentId == Guid.Empty) return null;
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var path = Path.Combine(_root, $"{documentId:N}.pubstudio.json");
+                if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return null;
+                return await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+            }
+            catch (FileNotFoundException) { return null; }
+            catch (DirectoryNotFoundException) { return null; }
+            finally { _gate.Release(); }
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning($"Could not read the known publication recovery snapshot: {exception.GetType().Name}");
+            throw;
+        }
+    }
+
     /// <summary>
     /// Performs delete as part of the publication recovery service workflow, applying the service's runtime policy, state management, and diagnostics as required.
     /// </summary>

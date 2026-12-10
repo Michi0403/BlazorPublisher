@@ -747,13 +747,30 @@ public sealed class EditorStateService : IDisposable
     {
         try
         {
+            return AddSpreadsheet(content, fileName, format, centerX, centerY, null, null);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "The spreadsheet could not be added to the editor.");
+            throw;
+        }
+    }
+
+    internal SpreadsheetElement AddSpreadsheet(byte[] content, string fileName, SpreadsheetStorageFormat format,
+        double? centerX, double? centerY, Guid? reservedId, string? approvedTitle)
+    {
+        try
+        {
             logger.LogTrace($"Entering EditorStateService.AddSpreadsheet.");
+            if (reservedId is { } id && (id == Guid.Empty || Document.Pages.Any(page => page.Elements.Any(element => element.Id == id))))
+                throw new InvalidOperationException("The approved spreadsheet object identity is already in use.");
                     _spreadsheets.ValidateWorkbookContent(content, format);
                     Capture();
                     var preview = _spreadsheets.RenderPreviewHtml(content, format, out var activeSheetName);
                     var element = new SpreadsheetElement
                     {
-                        Name = NextName(string.IsNullOrWhiteSpace(fileName) ? "Spreadsheet" : Path.GetFileNameWithoutExtension(fileName)),
+                        Id = reservedId ?? Guid.NewGuid(),
+                        Name = approvedTitle ?? NextName(string.IsNullOrWhiteSpace(fileName) ? "Spreadsheet" : Path.GetFileNameWithoutExtension(fileName)),
                         WorkbookContent = content.ToArray(),
                         WorkbookFileName = _spreadsheets.NormalizeWorkbookFileName(fileName, format),
                         StorageFormat = format,

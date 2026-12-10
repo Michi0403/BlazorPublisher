@@ -60,7 +60,7 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
             if (!string.IsNullOrWhiteSpace(sessionId) && (!Guid.TryParse(sessionId, out requestedSessionId) || requestedSessionId == Guid.Empty))
                 throw new ArgumentException("The sessionId does not match an open PublisherStudio editor session. Call publisher.sessions.list for current ids.");
 
-            if (creations.Claim(envelope, requestedSessionId, request) is { } previous)
+            if (await creations.ClaimAsync(envelope, requestedSessionId, request, cancellationToken).ConfigureAwait(false) is { } previous)
             {
                 if (previous.WorkbookBytes is not null)
                     return creations.OfferWorkbook(previous, transfers);
@@ -78,6 +78,8 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
                 return replay;
             }
 
+            if (request.Workbook.HasValue)
+                request.ApprovedWorkbookOperation = new(envelope.MessageId, envelope.CorrelationId, envelope.SourcePeerId, requestedSessionId);
             OrganicDocumentCreationStore.Receipt? receipt = null;
             var result = await registry.CreateAsync(sessionId, request, cancellationToken,
                 created => receipt = creations.Complete(envelope, requestedSessionId, created)).ConfigureAwait(false);

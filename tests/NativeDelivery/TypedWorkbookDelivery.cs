@@ -20,7 +20,7 @@ internal static class TypedWorkbookDelivery
     private sealed record RestartFixture(Guid MessageId, Guid CorrelationId, Guid SessionId, Guid PublicationId,
         Guid PageId, Guid ObjectId, string Sha256);
 
-    internal static async Task<int> RunAsync(bool replay, string scratchDirectory, bool trainedImageOnly = false)
+    internal static async Task<int> RunAsync(bool replay, string scratchDirectory, bool trainedImageOnly = false, bool crashWorkbook = false)
     {
         var root = Path.GetFullPath(scratchDirectory);
         Directory.CreateDirectory(root);
@@ -52,6 +52,8 @@ internal static class TypedWorkbookDelivery
         var services = scope.ServiceProvider;
         if (trainedImageOnly)
             return await TrainedImageDelivery.RunAsync(services, root, replay);
+        if (crashWorkbook)
+            return await WorkbookCrashRecovery.RunAsync(services, root, replay);
         var state = services.GetRequiredService<EditorStateService>();
         var recovery = services.GetRequiredService<PublicationRecoveryService>();
         var registry = services.GetRequiredService<IPublisherEditorSessionRegistry>();
@@ -95,7 +97,7 @@ internal static class TypedWorkbookDelivery
             var receipts = await Task.WhenAll(receiver.ExecuteAsync(envelope), receiver.ExecuteAsync(envelope));
             var originalBytes = await File.ReadAllBytesAsync(resultFile);
             using var initial = JsonDocument.Parse(await File.ReadAllTextAsync(resultJsonFile));
-            CheckStatusReconciliation(services, fixture, envelope.SourcePeerId, initial.RootElement);
+            await CheckStatusReconciliationAsync(services, fixture, envelope.SourcePeerId, initial.RootElement);
             foreach (var receipt in receipts)
             {
                 var response = JsonSerializer.SerializeToElement(receipt);
@@ -273,21 +275,21 @@ internal static class TypedWorkbookDelivery
         }
     }
 
-    private static void CheckStatusReconciliation(IServiceProvider services, RestartFixture fixture, string peerId, JsonElement initial)
+    private static async Task CheckStatusReconciliationAsync(IServiceProvider services, RestartFixture fixture, string peerId, JsonElement initial)
     {
         var store = services.GetRequiredService<OrganicDocumentCreationStore>();
         var transfers = services.GetRequiredService<OrganicFileTransferStore>();
         var json = services.GetRequiredService<IOrganicPluginProtocolCodec>().JsonOptions;
-        Check(ReadStatus(peerId, fixture.CorrelationId, fixture.SessionId, authenticated: false) is null,
+        Check(await ReadStatusAsync(peerId, fixture.CorrelationId, fixture.SessionId, authenticated: false) is null,
             "An unsigned request cannot reconcile a typed workbook.");
-        Check(ReadStatus(peerId + "-other", fixture.CorrelationId, fixture.SessionId) is null,
+        Check(await ReadStatusAsync(peerId + "-other", fixture.CorrelationId, fixture.SessionId) is null,
             "Another authenticated peer cannot reconcile this workbook.");
-        Check(ReadStatus(peerId, Guid.NewGuid(), fixture.SessionId) is null,
+        Check(await ReadStatusAsync(peerId, Guid.NewGuid(), fixture.SessionId) is null,
             "A different correlation cannot reconcile this workbook.");
-        Check(ReadStatus(peerId, fixture.CorrelationId, Guid.NewGuid()) is null,
+        Check(await ReadStatusAsync(peerId, fixture.CorrelationId, Guid.NewGuid()) is null,
             "A different target session cannot reconcile this workbook.");
 
-        var properties = ReadStatus(peerId, fixture.CorrelationId, fixture.SessionId);
+        var properties = await ReadStatusAsync(peerId, fixture.CorrelationId, fixture.SessionId);
         Check(properties is not null && properties["Status"].GetString() == nameof(OneWireWorkStatus.Completed),
             "A fresh protected status request returned a completed work result.");
         using var reconciled = JsonDocument.Parse(properties!["ResultJson"].GetString()!);
@@ -295,8 +297,8 @@ internal static class TypedWorkbookDelivery
             JsonElement.DeepEquals(properties["DocumentCreation"], reconciled.RootElement.GetProperty("DocumentCreation")),
             "The normal result payload and authenticated top-level receipt match the original delivery exactly.");
 
-        Dictionary<string, JsonElement>? ReadStatus(string requester, Guid correlation, Guid session, bool authenticated = true) =>
-            store.GetStatusProperties(requester, fixture.MessageId, correlation, session, authenticated, transfers, json);
+        Task<Dictionary<string, JsonElement>?> ReadStatusAsync(string requester, Guid correlation, Guid session, bool authenticated = true) =>
+            store.GetStatusPropertiesAsync(requester, fixture.MessageId, correlation, session, authenticated, transfers, json);
     }
 
     private static OneWireEnvelope BuildEnvelope(Guid messageId, Guid correlationId, Guid sessionId, JsonElement workbook) =>

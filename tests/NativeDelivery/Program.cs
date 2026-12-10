@@ -32,6 +32,8 @@ if (args.Contains("-version") || args.Contains("-encoders"))
 
 if (args is [var phase, var scratchDirectory] && phase is "--typed-workbook-create" or "--typed-workbook-replay")
     return await TypedWorkbookDelivery.RunAsync(phase == "--typed-workbook-replay", scratchDirectory);
+if (args is [var crashPhase, var crashDirectory] && crashPhase is "--typed-workbook-crash-save" or "--typed-workbook-crash-recover")
+    return await TypedWorkbookDelivery.RunAsync(crashPhase == "--typed-workbook-crash-recover", crashDirectory, crashWorkbook: true);
 if (args is [var imagePhase, var imageDirectory] && imagePhase is "--trained-image-create" or "--trained-image-replay")
     return await TypedWorkbookDelivery.RunAsync(imagePhase == "--trained-image-replay", imageDirectory, trainedImageOnly: true);
 

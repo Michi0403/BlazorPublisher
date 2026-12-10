@@ -30,8 +30,10 @@ if (args.Contains("-version") || args.Contains("-encoders"))
     return 0;
 }
 
-if (args is [var phase, var workbookDirectory] && phase is "--typed-workbook-create" or "--typed-workbook-replay")
-    return await TypedWorkbookDelivery.RunAsync(phase == "--typed-workbook-replay", workbookDirectory);
+if (args is [var phase, var scratchDirectory] && phase is "--typed-workbook-create" or "--typed-workbook-replay")
+    return await TypedWorkbookDelivery.RunAsync(phase == "--typed-workbook-replay", scratchDirectory);
+if (args is [var imagePhase, var imageDirectory] && imagePhase is "--trained-image-create" or "--trained-image-replay")
+    return await TypedWorkbookDelivery.RunAsync(imagePhase == "--trained-image-replay", imageDirectory, trainedImageOnly: true);
 
 if (args.Length is < 1 or > 2 || !(OperatingSystem.IsWindows() || OperatingSystem.IsLinux()))
     throw new ArgumentException("Run from the repository root on Windows or Linux. Pass the FFmpeg path and optionally a new JSON evidence file path.");
@@ -265,6 +267,8 @@ public class ChunkPeer : DispatchProxy
     public byte[] Source { get; set; } = [];
     public string ContentType { get; set; } = "";
     public string Digest { get; set; } = "";
+    public Func<int, PublisherMediaGraftProvenance?>? GraftForOffset { get; set; }
+    public Func<int, OneWireSecurityMode>? SecurityForOffset { get; set; }
     private OneWireEnvelope? request;
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
@@ -283,9 +287,11 @@ public class ChunkPeer : DispatchProxy
                 return Task.FromResult(new OneWireEnvelope
                 {
                     SourcePeerId = PeerId, CapabilityKey = request.CapabilityKey, MessageType = OneWireMessageType.WorkResult,
+                    SecurityMode = SecurityForOffset?.Invoke(offset) ?? OneWireSecurityMode.None,
                     Properties = new() { ["Media"] = JsonSerializer.SerializeToElement(new
                     {
-                        Status = "Ready", ArtifactId = "fixture", FileName = "codex-test", ContentType, Length = Source.Length, Offset = offset, Data = chunk, Sha256 = Digest
+                        Status = "Ready", ArtifactId = "fixture", FileName = "codex-test", ContentType, Length = Source.Length, Offset = offset, Data = chunk, Sha256 = Digest,
+                        Graft = GraftForOffset?.Invoke(offset)
                     }) }
                 });
             default: throw new NotSupportedException(targetMethod?.Name);

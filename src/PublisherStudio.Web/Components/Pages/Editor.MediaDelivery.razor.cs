@@ -39,7 +39,7 @@ public partial class Editor
             }
 
             var receipt = new PublisherMediaInsertionReceipt(asset.DeliveryId, _generatedMediaDocument, _generatedMediaPage,
-                Guid.Empty, asset.ContentType, asset.Bytes.LongLength, asset.Sha256, asset.PeerChecksumVerified);
+                Guid.Empty, asset.ContentType, asset.Bytes.LongLength, asset.Sha256, asset.PeerChecksumVerified) { Graft = asset.Graft };
             var dataUrl = $"data:{asset.ContentType};base64,{Convert.ToBase64String(asset.Bytes)}";
             if (State.FindGeneratedMedia<PublicationElement>(receipt) is { } existing)
             {

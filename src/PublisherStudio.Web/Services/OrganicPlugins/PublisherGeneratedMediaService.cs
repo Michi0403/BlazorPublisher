@@ -31,6 +31,7 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
         string artifactId = string.Empty;
         string fileName = string.Empty;
         string? expectedDigest = null;
+        PublisherMediaGraftProvenance? expectedGraft = null;
         long length = 0;
         using var stream = new MemoryStream();
         do
@@ -74,15 +75,29 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
                 string.IsNullOrWhiteSpace(chunk.ArtifactId) || string.IsNullOrWhiteSpace(chunk.FileName))
                 throw new InvalidDataException("LocalGPT returned an incompatible or oversized media artifact.");
 
+            var graft = chunk.Graft;
+            if (graft is not null)
+            {
+                if (kind != "picture" || response.SecurityMode is not (OneWireSecurityMode.Signed or OneWireSecurityMode.EncryptedAndSigned) ||
+                    graft.DeploymentId == Guid.Empty || !IsSha256(graft.CheckpointSha256) || !IsSha256(graft.AdapterSha256) || !IsSha256(chunk.Sha256))
+                    throw new InvalidDataException("GRAFT image delivery requires a protected response, an exact deployment, and valid checkpoint, adapter and file SHA-256 digests.");
+                graft = graft with
+                {
+                    CheckpointSha256 = graft.CheckpointSha256.ToUpperInvariant(),
+                    AdapterSha256 = graft.AdapterSha256.ToUpperInvariant()
+                };
+            }
+
             if (stream.Length == 0)
             {
                 artifactId = chunk.ArtifactId;
                 fileName = Path.GetFileName(chunk.FileName);
                 length = chunk.Length;
                 expectedDigest = string.IsNullOrEmpty(chunk.Sha256) ? null : chunk.Sha256;
+                expectedGraft = graft;
             }
             else if (artifactId != chunk.ArtifactId || length != chunk.Length || fileName != chunk.FileName ||
-                !string.Equals(expectedDigest ?? string.Empty, chunk.Sha256 ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                !string.Equals(expectedDigest ?? string.Empty, chunk.Sha256 ?? string.Empty, StringComparison.OrdinalIgnoreCase) || expectedGraft != graft)
                 throw new InvalidDataException("The generated media artifact changed during transfer.");
 
             stream.Write(data);
@@ -106,8 +121,11 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
         {
             DeliveryId = new Guid(SHA256.HashData(deliveryKey).AsSpan(0, 16)),
             Sha256 = digest,
-            PeerChecksumVerified = expectedDigest is not null
+            PeerChecksumVerified = expectedDigest is not null,
+            Graft = expectedGraft
         };
+
+        static bool IsSha256(string? value) => value is { Length: 64 } && value.All(char.IsAsciiHexDigit);
         }
         catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested)
         {

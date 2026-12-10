@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using PublisherStudio.BusinessObjects;
 using PublisherStudio.Services.Panels;
 using PublisherStudio.Services.Configuration;
@@ -1209,10 +1210,29 @@ public sealed class EditorStateService : IDisposable
         var existing = Document.GeneratedMediaInsertions?.FirstOrDefault(item => item.DeliveryId == delivery.DeliveryId);
         if (existing is null) return null;
         if (existing.PublicationId != delivery.PublicationId || existing.PageId != delivery.PageId ||
-            existing.ContentType != delivery.ContentType || existing.ByteLength != delivery.ByteLength || existing.Sha256 != delivery.Sha256)
+            existing.ContentType != delivery.ContentType || existing.ByteLength != delivery.ByteLength || existing.Sha256 != delivery.Sha256 ||
+            existing.Graft != delivery.Graft || (delivery.Graft is not null && (!existing.PeerChecksumVerified || !delivery.PeerChecksumVerified)))
             throw new InvalidOperationException("The original media delivery identifies different content or a different destination.");
-        return CurrentPage.Elements.OfType<T>().FirstOrDefault(item => item.Id == existing.ElementId)
+        var element = CurrentPage.Elements.OfType<T>().FirstOrDefault(item => item.Id == existing.ElementId)
             ?? throw new InvalidOperationException("The original media object was moved or removed. Start a new request to insert another copy.");
+        if (delivery.Graft is not null)
+        {
+            const string pngPrefix = "data:image/png;base64,";
+            if (element is not ImageFrameElement image || !image.OriginalDataUrl.StartsWith(pngPrefix, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The saved GRAFT image no longer contains its verified original PNG.");
+            try
+            {
+                var bytes = Convert.FromBase64String(image.OriginalDataUrl[pngPrefix.Length..]);
+                if (bytes.LongLength != delivery.ByteLength || Convert.ToHexString(SHA256.HashData(bytes)) != delivery.Sha256)
+                    throw new InvalidOperationException("The saved GRAFT image no longer matches the original delivery SHA-256.");
+            }
+            catch (FormatException exception)
+            {
+                logger.LogWarning("The saved original GRAFT image for delivery {DeliveryId} has invalid data.", delivery.DeliveryId);
+                throw new InvalidOperationException("The saved GRAFT image no longer contains its verified original PNG.", exception);
+            }
+        }
+        return element;
     }
 
     /// <summary>Attaches the actual object identity before the editor emits its change notification.</summary>

@@ -78,9 +78,9 @@ public sealed class PublisherGeneratedMediaService(ILocalGptConnectionService lo
             var graft = chunk.Graft;
             if (graft is not null)
             {
-                if (kind != "picture" || response.SecurityMode is not (OneWireSecurityMode.Signed or OneWireSecurityMode.EncryptedAndSigned) ||
+                if (kind is not ("picture" or "video") || response.SecurityMode is not (OneWireSecurityMode.Signed or OneWireSecurityMode.EncryptedAndSigned) ||
                     graft.DeploymentId == Guid.Empty || !IsSha256(graft.CheckpointSha256) || !IsSha256(graft.AdapterSha256) || !IsSha256(chunk.Sha256))
-                    throw new InvalidDataException("GRAFT image delivery requires a protected response, an exact deployment, and valid checkpoint, adapter and file SHA-256 digests.");
+                    throw new InvalidDataException("GRAFT media delivery requires a protected response, an exact deployment, and valid checkpoint, adapter and file SHA-256 digests.");
                 graft = graft with
                 {
                     CheckpointSha256 = graft.CheckpointSha256.ToUpperInvariant(),

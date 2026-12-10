@@ -1234,19 +1234,25 @@ public sealed class EditorStateService : IDisposable
             ?? throw new InvalidOperationException("The original media object was moved or removed. Start a new request to insert another copy.");
         if (delivery.Graft is not null)
         {
-            const string pngPrefix = "data:image/png;base64,";
-            if (element is not ImageFrameElement image || !image.OriginalDataUrl.StartsWith(pngPrefix, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("The saved GRAFT image no longer contains its verified original PNG.");
+            var original = (element, delivery.ContentType) switch
+            {
+                (ImageFrameElement image, "image/png") => image.OriginalDataUrl,
+                (VideoElement video, "video/mp4") => video.DataUrl,
+                _ => string.Empty
+            };
+            var prefix = $"data:{delivery.ContentType};base64,";
+            if (!original.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The saved GRAFT media no longer contains its verified original file.");
             try
             {
-                var bytes = Convert.FromBase64String(image.OriginalDataUrl[pngPrefix.Length..]);
+                var bytes = Convert.FromBase64String(original[prefix.Length..]);
                 if (bytes.LongLength != delivery.ByteLength || Convert.ToHexString(SHA256.HashData(bytes)) != delivery.Sha256)
-                    throw new InvalidOperationException("The saved GRAFT image no longer matches the original delivery SHA-256.");
+                    throw new InvalidOperationException("The saved GRAFT media no longer matches the original delivery SHA-256.");
             }
             catch (FormatException exception)
             {
-                logger.LogWarning("The saved original GRAFT image for delivery {DeliveryId} has invalid data.", delivery.DeliveryId);
-                throw new InvalidOperationException("The saved GRAFT image no longer contains its verified original PNG.", exception);
+                logger.LogWarning("The saved original GRAFT media for delivery {DeliveryId} has invalid data.", delivery.DeliveryId);
+                throw new InvalidOperationException("The saved GRAFT media no longer contains its verified original file.", exception);
             }
         }
         return element;

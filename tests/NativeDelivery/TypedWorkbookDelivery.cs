@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using PublisherStudio.BusinessObjects;
 using PublisherStudio.Services;
 using PublisherStudio.Services.Configuration;
@@ -113,6 +115,7 @@ internal static class TypedWorkbookDelivery
             return 0;
         }
 
+        await CheckAiAssistRequestAsync(services, registry, insertion.DescribeSession(session));
         var work = services.GetRequiredService<IOrganicWorkCoordinator>();
         var unsigned = BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), session, workbook.RootElement);
         var refused = await work.ReceiveAsync(unsigned);
@@ -168,8 +171,69 @@ internal static class TypedWorkbookDelivery
             state.Document.Id, state.CurrentPage.Id, objectId, digest)));
         await File.WriteAllBytesAsync(resultFile, bytes);
         await File.WriteAllTextAsync(resultJsonFile, result.GetRawText());
-        Console.WriteLine("PASS native one-sheet workbook, typed cells, formula/cache, input and artifact hashes, pre-acknowledgement recovery, input and approval controls");
+        Console.WriteLine("PASS native one-sheet workbook, typed cells, formula/cache, input and artifact hashes, pre-acknowledgement recovery, real-session AI Assist request, input and approval controls");
         return 0;
+    }
+
+    private static async Task CheckAiAssistRequestAsync(IServiceProvider services, IPublisherEditorSessionRegistry registry,
+        PublisherEditorSessionSnapshot target)
+    {
+        var connection = DispatchProxy.Create<ILocalGptConnectionService, CapturingCouncilConnection>();
+        var capture = (CapturingCouncilConnection)connection;
+        var directory = await services.GetRequiredService<IOrganicCapabilityCatalog>().GetCapabilitiesAsync();
+        var sender = new PublisherWorkbookCouncilRequestService(connection, registry,
+            services.GetRequiredService<IOrganicPermissionStore>(), services.GetRequiredService<IOptions<OrganicPluginOptions>>(),
+            NullLogger<PublisherWorkbookCouncilRequestService>.Instance);
+        var council = new OneWireCapabilityDescriptor { Key = "council.run", IsEnabled = true, IsOnline = true };
+        capture.State.RemoteCapabilities.Add(council);
+        Check(!sender.IsAvailable(directory), "A legacy LocalGPT Council does not enable the typed workbook profile.");
+        council.UiActivationKeys.Add("localgpt.council.verified-typed-workbook");
+        Check(sender.IsAvailable(directory), "The linked Council advertises the typed workbook profile.");
+
+        var request = new OneWireCouncilRequest { TeamKey = "fixture-team", ModelNames = ["fixture-model"] };
+        var correlation = await sender.SubmitAsync(request, target, "Make a worksheet with one row", "Fixture workbook", directory);
+        Check(correlation == capture.Correlation && capture.Request == request && capture.SendCount == 1,
+            "The verified workbook profile sends one ordinary Council request.");
+        using var context = JsonDocument.Parse(request.ExternalProjectContextJson);
+        Check(context.RootElement.GetProperty("SessionId").GetGuid() == target.Id &&
+            context.RootElement.GetProperty("WorkbookDeliveryBoundary").GetString() == "VerifiedTypedWorkbook" &&
+            context.RootElement.GetProperty("Page").GetInt32() == target.CurrentPage &&
+            request.RequestedOrganicCapabilities.SequenceEqual(["publisher.document.create"]) &&
+            request.Prompt.Contains("organic.plugin.invoke", StringComparison.Ordinal) &&
+            request.Prompt.Contains(target.Id.ToString("D"), StringComparison.Ordinal) &&
+            !request.Prompt.Contains("publisher.text.proposal.request", StringComparison.Ordinal) &&
+            request.MaxContextTokens == 16384 && request.MaxOutputTokens == 4096 &&
+            request.TeamKey == "fixture-team" && request.ModelNames.SequenceEqual(["fixture-model"]),
+            "The request binds the live session and exact typed route, preserves preferences, and uses bounded defaults.");
+
+        target.CurrentPage++;
+        try
+        {
+            await sender.SubmitAsync(request, target, "Make a worksheet with one row", "Fixture workbook", directory);
+            throw new Exception("A stale editor page was submitted.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("selected editor or page changed", StringComparison.Ordinal)) { }
+        Check(capture.SendCount == 1, "A changed editor page did not dispatch another Council request.");
+    }
+
+    public class CapturingCouncilConnection : DispatchProxy
+    {
+        public OrganicConnectionState State { get; } = new() { IsConnected = true, IsLinked = true, PeerId = "codex-fixture-localgpt" };
+        public Guid Correlation { get; } = Guid.NewGuid();
+        public int SendCount { get; private set; }
+        public OneWireCouncilRequest? Request { get; private set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod?.Name == "get_State") return State;
+            if (targetMethod?.Name == nameof(ILocalGptConnectionService.SendCouncilRequestAsync) && args?[0] is OneWireCouncilRequest request)
+            {
+                Request = request;
+                SendCount++;
+                return Task.FromResult(Correlation);
+            }
+            throw new NotSupportedException($"Unexpected fixture call {targetMethod?.Name}.");
+        }
     }
 
     private static void CheckStatusReconciliation(IServiceProvider services, RestartFixture fixture, string peerId, JsonElement initial)

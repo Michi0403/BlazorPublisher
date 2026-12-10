@@ -19,6 +19,8 @@
 @inject EditorStateService EditorState
 @inject PublicationEditorTextService EditorText
 @inject PublisherAiDocumentInsertionService DocumentInsertion
+@inject IPublisherEditorSessionRegistry EditorSessions
+@inject PublisherWorkbookCouncilRequestService WorkbookCouncil
 @inject IJSRuntime JS
 @inject IOptions<OrganicPluginOptions> OrganicOptions
 
@@ -105,24 +107,63 @@
         }
         <div class="organic-form-grid organic-ai-assist-grid">
             <label>What are you working on?
-                <select @bind="_aiAssistProfile">
+                <select @bind="_aiAssistProfile" @bind:after="OnAiAssistProfileChangedAsync">
                     <option value="auto">Auto · choose from my prompt/target</option>
                     <option value="writing">Text / story / document</option>
-                    <option value="spreadsheet">Spreadsheet / table</option>
+                    <option value="workbook">Spreadsheet / verified Excel workbook</option>
+                    <option value="spreadsheet">Spreadsheet / CSV table</option>
                     <option value="openscad">3D / OpenSCAD object</option>
                     <option value="project">Project / source files</option>
                 </select>
             </label>
-            <label>Target in PublisherStudio
-                <input @bind="_textGenerationTarget" placeholder="Selected text, article body, spreadsheet notes, SCAD object…" />
-            </label>
+            @if (_aiAssistProfile == "workbook")
+            {
+                <label>Workbook title (optional)
+                    <input @bind="_verifiedWorkbookTitle" maxlength="120" />
+                </label>
+                <label>Open PublisherStudio editor
+                    <select @bind="_verifiedWorkbookSessionId" data-testid="publisher-verified-workbook-target">
+                        <option value="@Guid.Empty">Choose the publication and page</option>
+                        @foreach (var session in _verifiedWorkbookTargets)
+                        {
+                            <option value="@session.Id">@session.Title · page @session.CurrentPage · @(session.Id.ToString("N")[..8])</option>
+                        }
+                    </select>
+                </label>
+                <button type="button" class="organic-secondary" @onclick="RefreshWorkbookTargetsAsync">Refresh open editors</button>
+                @if (!WorkbookCouncil.IsAvailable(_capabilities))
+                {
+                    <p class="organic-note">Connect a LocalGPT version that advertises verified workbook delivery.</p>
+                }
+                @if (_verifiedWorkbookTargets.Count == 0)
+                {
+                    <p class="organic-note">Keep the target publication open in a separate PublisherStudio tab and refresh the editor list.</p>
+                }
+            }
+            else
+            {
+                <label>Target in PublisherStudio
+                    <input @bind="_textGenerationTarget" placeholder="Selected text, article body, spreadsheet notes, SCAD object…" />
+                </label>
+            }
             <label class="organic-form-wide">What should LocalGPT create?
                 <textarea rows="4" @bind="_textGenerationPrompt" @bind:event="oninput" placeholder="Example: Rewrite the selected paragraph for a technical audience, summarize this sheet, or create an OpenSCAD description for the selected object."></textarea>
             </label>
         </div>
         <div class="organic-ai-assist-actions">
-            <button type="button" class="organic-primary" disabled="@(!CanGenerateTextProposal)" @onclick="GenerateTextProposalAsync">Generate and insert</button>
-            <small>User-initiated story and spreadsheet results become native, undoable PublisherStudio objects. Unsolicited proposals remain review-only.</small>
+            <button type="button" class="organic-primary" disabled="@(!CanGenerateTextProposal)" @onclick="GenerateTextProposalAsync">@(_aiAssistProfile == "workbook" ? "Request verified workbook" : "Generate and insert")</button>
+            @if (_aiAssistProfile == "workbook")
+            {
+                <small>Keep the selected editor open. Review the workbook request first in LocalGPT and then in PublisherStudio.</small>
+                @if (!string.IsNullOrEmpty(_verifiedWorkbookStatus))
+                {
+                    <span aria-live="polite">@_verifiedWorkbookStatus</span>
+                }
+            }
+            else
+            {
+                <small>User-initiated story and spreadsheet results become native, undoable PublisherStudio objects. Unsolicited proposals remain review-only.</small>
+            }
         </div>
         <details class="organic-inline-advanced">
             <summary>Team / preset override</summary>
@@ -583,6 +624,12 @@
     /// Stores the internal AI assist profile state used by <see cref="OrganicPlugins"/> while executing its surrounding workflow.
     /// </summary>
     private string _aiAssistProfile = "auto";
+    private IReadOnlyList<PublisherEditorSessionSnapshot> _verifiedWorkbookTargets = [];
+    private Guid _verifiedWorkbookSessionId;
+    private Guid _verifiedWorkbookCorrelation;
+    private string _verifiedWorkbookStatus = string.Empty;
+    private string _verifiedWorkbookTitle = string.Empty;
+    private bool _verifiedWorkbookSubmitting;
     /// <summary>
     /// Stores the internal council request state used by <see cref="OrganicPlugins"/> while executing its surrounding workflow.
     /// </summary>
@@ -826,6 +873,7 @@
             _permissions = PermissionStore.GetRules();
             _work = WorkCoordinator.GetWork();
             _results = ResultStore.GetResults();
+            RefreshVerifiedWorkbookStatus();
             _textProposals = ResultStore.GetTextProposals();
             _screenReaderSessions = RecurringScreenReader.GetSessions();
             if (!CouncilTeams.Any(team => string.Equals(team.Key, _councilRequest.TeamKey, StringComparison.OrdinalIgnoreCase)))
@@ -1094,6 +1142,11 @@
         {
             if (!CanGenerateTextProposal)
                 return;
+            if (_aiAssistProfile == "workbook")
+            {
+                await GenerateVerifiedWorkbookAsync().ConfigureAwait(true);
+                return;
+            }
 
             try
             {
@@ -1163,6 +1216,80 @@
         {
             Logger.LogError(__componentMethodException, $"Component method {nameof(OrganicPlugins)}.{nameof(GenerateTextProposalAsync)} failed.");
             throw;
+        }
+    }
+
+    private async Task OnAiAssistProfileChangedAsync()
+    {
+        try
+        {
+            if (_aiAssistProfile == "workbook")
+                await RefreshWorkbookTargetsAsync().ConfigureAwait(true);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Could not open the verified workbook profile.");
+            throw;
+        }
+    }
+
+    private async Task RefreshWorkbookTargetsAsync()
+    {
+        try
+        {
+            _verifiedWorkbookTargets = await EditorSessions.GetSessionsAsync().ConfigureAwait(true);
+            if (!_verifiedWorkbookTargets.Any(item => item.Id == _verifiedWorkbookSessionId))
+                _verifiedWorkbookSessionId = _verifiedWorkbookTargets.Count == 1 ? _verifiedWorkbookTargets[0].Id : Guid.Empty;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Could not list open editors for verified workbook delivery.");
+            Notifications.Error("Could not list open PublisherStudio editors.", "Verified workbook", nameof(OrganicPlugins));
+        }
+    }
+
+    private async Task GenerateVerifiedWorkbookAsync()
+    {
+        try
+        {
+            var session = _verifiedWorkbookTargets.SingleOrDefault(item => item.Id == _verifiedWorkbookSessionId);
+            if (session is null) return;
+            _verifiedWorkbookSubmitting = true;
+            _verifiedWorkbookCorrelation = Guid.Empty;
+            _verifiedWorkbookStatus = "Submitting the verified workbook request to LocalGPT.";
+            var request = NewCouncilRequest(_textGenerationTeamKey);
+            request.ModelNames = ConfiguredAiModels;
+            _verifiedWorkbookCorrelation = await WorkbookCouncil.SubmitAsync(request, session, _textGenerationPrompt, _verifiedWorkbookTitle, _capabilities).ConfigureAwait(true);
+            _textGenerationPrompt = string.Empty;
+            _verifiedWorkbookStatus = $"Request {_verifiedWorkbookCorrelation:D} sent. Follow its progress in LocalGPT and review the workbook creation when PublisherStudio requests approval.";
+            RefreshVerifiedWorkbookStatus();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning("Could not send verified workbook from AI Assist ({ErrorType}).", exception.GetType().Name);
+            _verifiedWorkbookStatus = "The verified workbook request did not submit.";
+            Notifications.Error(exception.Message, "Verified workbook request failed", nameof(OrganicPlugins));
+        }
+        finally
+        {
+            _verifiedWorkbookSubmitting = false;
+        }
+    }
+
+    private void RefreshVerifiedWorkbookStatus()
+    {
+        try
+        {
+            if (_verifiedWorkbookCorrelation == Guid.Empty) return;
+            var latest = _results.FirstOrDefault(item => item.CorrelationId == _verifiedWorkbookCorrelation);
+            if (latest is null) return;
+            _verifiedWorkbookStatus = latest.Status == OrganicWorkStatus.PendingApproval
+                ? $"Request {_verifiedWorkbookCorrelation:D} is waiting for LocalGPT approval. Open the LocalGPT approval inbox."
+                : $"LocalGPT reported {latest.Status} for request {_verifiedWorkbookCorrelation:D}. Open the Council result in LocalGPT for delivery evidence.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Could not display the verified workbook Council status.");
         }
     }
 
@@ -1608,6 +1735,9 @@
     {
         try
         {
+            if (_aiAssistProfile == "workbook")
+                return !_verifiedWorkbookSubmitting && _verifiedWorkbookSessionId != Guid.Empty &&
+                    !string.IsNullOrWhiteSpace(_textGenerationPrompt) && WorkbookCouncil.IsAvailable(_capabilities);
             return CanRunCouncil
         && _capabilities.Any(item => item.IsEnabled && item.IsOnline && string.Equals(item.Key, "publisher.text.insert.propose", StringComparison.OrdinalIgnoreCase))
         && !string.IsNullOrWhiteSpace(_textGenerationPrompt)

@@ -21,4 +21,10 @@ public sealed class OrganicDocumentCreationOptions
     /// <summary>Gets or sets how long the owning editor may take to create an approved document, in seconds.</summary>
     /// <value>Defaults to 30.</value>
     public int EditorCreationTimeoutSeconds { get; set; } = 30;
+
+    /// <summary>Gets or sets the context token budget for the verified workbook AI Assist profile.</summary>
+    public int VerifiedWorkbookCouncilMaxContextTokens { get; set; } = 16384;
+
+    /// <summary>Gets or sets the output token budget for the verified workbook AI Assist profile.</summary>
+    public int VerifiedWorkbookCouncilMaxOutputTokens { get; set; } = 4096;
 }

@@ -719,18 +719,9 @@ public sealed class LocalGptConnectionService(
 
                     if (envelope.CapabilityKey == OrganicDocumentCreationStore.Capability &&
                         TryRead<Guid>(envelope, "RequestedSessionId", out var sessionId) &&
-                        documentCreations.Get(connectedPeerId, originalMessageId, envelope.CorrelationId, sessionId,
-                            transportSecurityPolicy.IsProtected(envelope)) is { } document)
-                    {
-                        properties[OrganicDocumentCreationStore.ReceiptProperty] = JsonSerializer.SerializeToElement(document.Receipt, codec.JsonOptions);
-                        if (document.WorkbookBytes is not null)
-                        {
-                            var offered = documentCreations.OfferWorkbook(document, fileTransfers);
-                            properties["Status"] = JsonSerializer.SerializeToElement(nameof(OrganicWorkStatus.Completed), codec.JsonOptions);
-                            properties["ResultJson"] = JsonSerializer.SerializeToElement(
-                                JsonSerializer.Serialize(offered, codec.JsonOptions), codec.JsonOptions);
-                        }
-                    }
+                        documentCreations.GetStatusProperties(connectedPeerId, originalMessageId, envelope.CorrelationId, sessionId,
+                            transportSecurityPolicy.IsProtected(envelope), fileTransfers, codec.JsonOptions) is { } documentStatus)
+                        properties = documentStatus;
 
                     if (properties.Count == 0)
                         break;
@@ -744,7 +735,8 @@ public sealed class LocalGptConnectionService(
                         TargetPeerId = connectedPeerId,
                         CapabilityKey = envelope.CapabilityKey,
                         Properties = properties
-                    }, connectedWriter, connectedPeerId, isLoopback, cancellationToken).ConfigureAwait(false);
+                    }, connectedWriter, connectedPeerId, isLoopback, cancellationToken,
+                        requireProtection: properties.ContainsKey("ResultJson")).ConfigureAwait(false);
                     break;
                 }
                 case OrganicWireMessageType.Invoke:
@@ -956,7 +948,9 @@ public sealed class LocalGptConnectionService(
     /// <param name="isLoopback">Value indicating whether is loopback should apply to this operation.</param>
     /// <param name="cancellationToken">Cancellation token that allows the caller to stop the asynchronous operation.</param>
     /// <returns>The GUID produced by the operation.</returns>
-    private async Task<Guid> SendEnvelopeCoreAsync(OrganicWireEnvelope envelope, StreamWriter connectedWriter, string targetPeerId, bool isLoopback, CancellationToken cancellationToken)
+    /// <param name="requireProtection">Requires protection for the response even on a loopback connection.</param>
+    private async Task<Guid> SendEnvelopeCoreAsync(OrganicWireEnvelope envelope, StreamWriter connectedWriter, string targetPeerId,
+        bool isLoopback, CancellationToken cancellationToken, bool requireProtection = false)
     {
         var plaintext = string.Empty;
         var json = string.Empty;
@@ -967,9 +961,9 @@ public sealed class LocalGptConnectionService(
             // Captured before protection so the journal shows the payload that is about to be encrypted.
             plaintext = traffic.CapturePlaintext(envelope);
             await security.ProtectOutgoingAsync(envelope, cancellationToken).ConfigureAwait(false);
-            if (!isLoopback && transportSecurityPolicy.RequiresProtectedTransport(envelope.MessageType) &&
-                !transportSecurityPolicy.IsProtected(envelope))
-                throw new CryptographicException("A non-loopback organic 1-Wire connection requires MFA-verified message protection before application data can be sent.");
+            var mustProtect = requireProtection || (!isLoopback && transportSecurityPolicy.RequiresProtectedTransport(envelope.MessageType));
+            if (mustProtect && !transportSecurityPolicy.IsProtected(envelope))
+                throw new CryptographicException("This organic 1-Wire response requires MFA-verified message protection.");
             json = codec.Serialize(envelope);
             await writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try { await connectedWriter.WriteLineAsync(json.AsMemory(), cancellationToken).ConfigureAwait(false); }

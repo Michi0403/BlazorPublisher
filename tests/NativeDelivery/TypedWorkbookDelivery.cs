@@ -76,6 +76,7 @@ internal static class TypedWorkbookDelivery
             """);
         var fixtureFile = Path.Combine(root, "restart-fixture.json");
         var resultFile = Path.Combine(root, "workbook.xlsx");
+        var resultJsonFile = Path.Combine(root, "workbook-result.json");
         if (replay)
         {
             var fixture = JsonSerializer.Deserialize<RestartFixture>(await File.ReadAllTextAsync(fixtureFile))!;
@@ -89,6 +90,8 @@ internal static class TypedWorkbookDelivery
             var envelope = BuildEnvelope(fixture.MessageId, fixture.CorrelationId, fixture.SessionId, workbook.RootElement);
             var receipts = await Task.WhenAll(receiver.ExecuteAsync(envelope), receiver.ExecuteAsync(envelope));
             var originalBytes = await File.ReadAllBytesAsync(resultFile);
+            using var initial = JsonDocument.Parse(await File.ReadAllTextAsync(resultJsonFile));
+            CheckStatusReconciliation(services, fixture, envelope.SourcePeerId, initial.RootElement);
             foreach (var receipt in receipts)
             {
                 var response = JsonSerializer.SerializeToElement(receipt);
@@ -106,7 +109,7 @@ internal static class TypedWorkbookDelivery
                 throw new Exception("Conflicting replay was accepted.");
             }
             catch (InvalidOperationException exception) when (exception.Message.Contains("different request", StringComparison.Ordinal)) { }
-            Console.WriteLine("PASS restart/reopen, lost acknowledgement, concurrent exact replay, stable effect count, conflicting input rejection");
+            Console.WriteLine("PASS restart/reopen, authenticated status and lost acknowledgement, concurrent exact replay, stable effect count, conflicting input rejection");
             return 0;
         }
 
@@ -150,8 +153,35 @@ internal static class TypedWorkbookDelivery
         await File.WriteAllTextAsync(fixtureFile, JsonSerializer.Serialize(new RestartFixture(sent.MessageId, sent.CorrelationId, session,
             state.Document.Id, state.CurrentPage.Id, objectId, digest)));
         await File.WriteAllBytesAsync(resultFile, bytes);
+        await File.WriteAllTextAsync(resultJsonFile, result.GetRawText());
         Console.WriteLine("PASS native one-sheet workbook, typed cells, formula/cache, input and artifact hashes, pre-acknowledgement recovery, invalid controls");
         return 0;
+    }
+
+    private static void CheckStatusReconciliation(IServiceProvider services, RestartFixture fixture, string peerId, JsonElement initial)
+    {
+        var store = services.GetRequiredService<OrganicDocumentCreationStore>();
+        var transfers = services.GetRequiredService<OrganicFileTransferStore>();
+        var json = services.GetRequiredService<IOrganicPluginProtocolCodec>().JsonOptions;
+        Check(ReadStatus(peerId, fixture.CorrelationId, fixture.SessionId, authenticated: false) is null,
+            "An unsigned request cannot reconcile a typed workbook.");
+        Check(ReadStatus(peerId + "-other", fixture.CorrelationId, fixture.SessionId) is null,
+            "Another authenticated peer cannot reconcile this workbook.");
+        Check(ReadStatus(peerId, Guid.NewGuid(), fixture.SessionId) is null,
+            "A different correlation cannot reconcile this workbook.");
+        Check(ReadStatus(peerId, fixture.CorrelationId, Guid.NewGuid()) is null,
+            "A different target session cannot reconcile this workbook.");
+
+        var properties = ReadStatus(peerId, fixture.CorrelationId, fixture.SessionId);
+        Check(properties is not null && properties["Status"].GetString() == nameof(OneWireWorkStatus.Completed),
+            "A fresh protected status request returned a completed work result.");
+        using var reconciled = JsonDocument.Parse(properties!["ResultJson"].GetString()!);
+        Check(JsonElement.DeepEquals(initial, reconciled.RootElement) &&
+            JsonElement.DeepEquals(properties["DocumentCreation"], reconciled.RootElement.GetProperty("DocumentCreation")),
+            "The normal result payload and authenticated top-level receipt match the original delivery exactly.");
+
+        Dictionary<string, JsonElement>? ReadStatus(string requester, Guid correlation, Guid session, bool authenticated = true) =>
+            store.GetStatusProperties(requester, fixture.MessageId, correlation, session, authenticated, transfers, json);
     }
 
     private static OneWireEnvelope BuildEnvelope(Guid messageId, Guid correlationId, Guid sessionId, JsonElement workbook) =>

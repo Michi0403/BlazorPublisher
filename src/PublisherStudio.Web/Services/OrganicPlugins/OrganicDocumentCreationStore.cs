@@ -94,7 +94,8 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         }
     }
 
-    internal CompletedCreation? Get(string peerId, Guid messageId, Guid correlationId, Guid requestedSessionId, bool authenticated)
+    internal Dictionary<string, JsonElement>? GetStatusProperties(string peerId, Guid messageId, Guid correlationId,
+        Guid requestedSessionId, bool authenticated, OrganicFileTransferStore transfers, JsonSerializerOptions json)
     {
         try
         {
@@ -105,7 +106,25 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
                 return null;
 
             VerifyWorkbookBytes(receipt.Workbook, entry.WorkbookBytes);
-            return new CompletedCreation(receipt, entry.WorkbookBytes, entry.WorkbookTitle, entry.WorkbookMessage);
+            var properties = new Dictionary<string, JsonElement>
+            {
+                [ReceiptProperty] = JsonSerializer.SerializeToElement(receipt, json)
+            };
+            if (entry.WorkbookBytes is null) return properties;
+
+            try
+            {
+                var offered = OfferWorkbook(new(receipt, entry.WorkbookBytes, entry.WorkbookTitle, entry.WorkbookMessage), transfers);
+                properties["Status"] = JsonSerializer.SerializeToElement(nameof(OrganicWorkStatus.Completed), json);
+                properties["ResultJson"] = JsonSerializer.SerializeToElement(JsonSerializer.Serialize(offered, json), json);
+            }
+            catch (InvalidOperationException exception)
+            {
+                logger.LogWarning("A verified workbook was saved but could not be offered for request {RequestMessageId}: {ErrorType}.",
+                    messageId, exception.GetType().Name);
+                properties["WorkbookArtifactError"] = JsonSerializer.SerializeToElement(exception.Message, json);
+            }
+            return properties;
         }
         catch (Exception exception)
         {

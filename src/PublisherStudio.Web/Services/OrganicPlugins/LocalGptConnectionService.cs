@@ -52,7 +52,7 @@ public sealed class LocalGptConnectionService(
     ILogger<LocalGptConnectionService> logger) : ILocalGptConnectionService
 {
     private const string PairingRequiredMessage = "Open 1-Wire security and trust in PublisherStudio and choose Create identity. Exchange pairing tickets with LocalGPT, then reconnect.";
-    private const string RenewTrustMessage = "The saved 1-Wire trust has expired. Open 1-Wire security and trust, exchange fresh pairing tickets with LocalGPT, then reconnect.";
+    private const string RenewTrustMessage = "The saved 1-Wire trust has expired. Open 1-Wire security and trust, choose Renew trust for LocalGPT, then reconnect. Renew in LocalGPT too if its approval expired.";
     private Guid pendingCapabilityRequestId;
 
     /// <summary>

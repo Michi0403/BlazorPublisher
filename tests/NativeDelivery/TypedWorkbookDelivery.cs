@@ -14,6 +14,7 @@ using PublisherStudio.BusinessObjects;
 using PublisherStudio.Services;
 using PublisherStudio.Services.Configuration;
 using PublisherStudio.Services.OrganicPlugins;
+using PublisherStudio.Services.UserExperience;
 
 internal static class TypedWorkbookDelivery
 {
@@ -59,6 +60,7 @@ internal static class TypedWorkbookDelivery
         var state = services.GetRequiredService<EditorStateService>();
         var recovery = services.GetRequiredService<PublicationRecoveryService>();
         var registry = services.GetRequiredService<IPublisherEditorSessionRegistry>();
+        var deliveries = services.GetRequiredService<OrganicDocumentCreationStore>();
         var insertion = services.GetRequiredService<PublisherAiDocumentInsertionService>();
         var receiver = services.GetServices<IOrganicExecutableCapabilityHandler>()
             .Single(handler => handler is PublisherDocumentCreateOrganicHandler);
@@ -96,6 +98,8 @@ internal static class TypedWorkbookDelivery
                 prior.Id == fixture.ObjectId && session != fixture.SessionId, "Reopen exact effect in a new editor session.");
             CheckWorkbook(prior.WorkbookContent!, fixture.Sha256);
             var envelope = BuildEnvelope(fixture.MessageId, fixture.CorrelationId, fixture.SessionId, workbook.RootElement);
+            Check(await deliveries.ApprovalTargetWarningAsync(envelope, registry) is null,
+                "A known protected request remains replayable when its original editor is gone.");
             var receipts = await Task.WhenAll(receiver.ExecuteAsync(envelope), receiver.ExecuteAsync(envelope));
             var originalBytes = await File.ReadAllBytesAsync(resultFile);
             using var initial = JsonDocument.Parse(await File.ReadAllTextAsync(resultJsonFile));
@@ -122,6 +126,21 @@ internal static class TypedWorkbookDelivery
         }
 
         await CheckAiAssistRequestAsync(services, registry, insertion.DescribeSession(session));
+        var notifications = services.GetRequiredService<IUserNotificationService>();
+        foreach (var stateToCheck in Enum.GetValues<OneWireWorkStatus>())
+        {
+            var outcome = notifications.ReportOrganicApproval(new OrganicPluginWorkItem
+            {
+                CapabilityKey = "publisher.document.create", Status = stateToCheck, Error = "private exception detail"
+            }, false, "NativeDelivery");
+            Check((outcome.Severity == UserNotificationSeverity.Success) == (stateToCheck == OneWireWorkStatus.Completed),
+                "Only a completed action can show a green notification.");
+            Check(!outcome.Message.Contains("private exception detail", StringComparison.Ordinal), "Avoid leaking exception text.");
+            if (stateToCheck == OneWireWorkStatus.Failed)
+                Check(outcome.Severity == UserNotificationSeverity.Error && outcome.Persistent &&
+                    outcome.Message.Contains("refresh open editors", StringComparison.Ordinal),
+                    "A failed workbook creation must give actionable recovery guidance.");
+        }
         var work = services.GetRequiredService<IOrganicWorkCoordinator>();
         var unsigned = BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), session, workbook.RootElement);
         var refused = await work.ReceiveAsync(unsigned);
@@ -156,6 +175,12 @@ internal static class TypedWorkbookDelivery
         Check(!state.CurrentPage.Elements.OfType<SpreadsheetElement>().Any(), "Invalid input left no spreadsheet effect.");
 
         var sent = BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), session, workbook.RootElement);
+        var stale = BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), workbook.RootElement);
+        Check(await deliveries.ApprovalTargetWarningAsync(stale, registry) is not null &&
+            await deliveries.ApprovalTargetWarningAsync(sent, registry) is null &&
+            await deliveries.ApprovalTargetWarningAsync(legacy, registry) is null &&
+            !state.CurrentPage.Elements.OfType<SpreadsheetElement>().Any(),
+            "A stale editor blocks a new workbook before approval. Valid and legacy targets remain available without creation.");
         var result = JsonSerializer.SerializeToElement(await receiver.ExecuteAsync(sent));
         var verified = result.GetProperty("DocumentCreation").GetProperty("Workbook");
         var digest = verified.GetProperty("Sha256").GetString()!;
@@ -231,6 +256,7 @@ internal static class TypedWorkbookDelivery
             context.RootElement.GetProperty("WorkbookDeliveryBoundary").GetString() == "VerifiedTypedWorkbook" &&
             context.RootElement.GetProperty("Page").GetInt32() == target.CurrentPage &&
             context.RootElement.GetProperty("WorkbookTitle").GetString() == "Fixture workbook" &&
+            !context.RootElement.TryGetProperty("ExactWorksheetName", out _) &&
             context.RootElement.GetProperty("PublisherPeerId").GetString() == $"publisherstudio:{Environment.MachineName}" &&
             request.RequestedOrganicCapabilities.SequenceEqual(["publisher.document.create"]) &&
             request.MaxContextTokens == 16384 && request.MaxOutputTokens == 4096 &&
@@ -255,6 +281,25 @@ internal static class TypedWorkbookDelivery
             exampleRows[2][1].GetProperty("sum").GetString() == "B2:B2",
             "The prompt includes a valid example with ordered cell arrays, a number, and the supported SUM object.");
 
+        Check(!sender.SupportsExactName(), "Legacy workbook peers keep the original title and sheet behavior.");
+        async Task RejectName(string name)
+        {
+            try { await sender.SubmitAsync(request, target, "Test", "Document", directory, name); }
+            catch (InvalidOperationException) { return; }
+            throw new Exception("The Council accepted an unsupported or invalid worksheet lock.");
+        }
+        await RejectName("Seed inventory");
+        council.UiActivationKeys.Add("localgpt.council.exact-workbook-sheet-v1");
+        Check(sender.SupportsExactName(), "Exact names require the additional Council capability.");
+        foreach (var invalid in new[] { " ", "a/b", "sheet'", "tab\tname", new string('a', 32) })
+            await RejectName(invalid);
+        Check(capture.SendCount == 1, "Invalid worksheet names did not send any requests.");
+        await sender.SubmitAsync(request, target, "Test", "Document", directory, "Seed inventory");
+        using var locked = JsonDocument.Parse(request.ExternalProjectContextJson);
+        Check(capture.SendCount == 2 && locked.RootElement.GetProperty("ExactWorksheetName").GetString() == "Seed inventory" &&
+            locked.RootElement.GetProperty("WorkbookTitle").GetString() == "Document" &&
+            !request.Prompt.Contains("Seed inventory", StringComparison.Ordinal), "Exact sheet names travel separately from model output and the title.");
+
         target.CurrentPage++;
         try
         {
@@ -262,7 +307,7 @@ internal static class TypedWorkbookDelivery
             throw new Exception("A stale editor page was submitted.");
         }
         catch (InvalidOperationException exception) when (exception.Message.Contains("selected editor or page changed", StringComparison.Ordinal)) { }
-        Check(capture.SendCount == 1, "A changed editor page did not dispatch another Council request.");
+        Check(capture.SendCount == 2, "A changed editor page did not dispatch another Council request.");
 
         void CheckTeamUnavailable(string selection)
         {

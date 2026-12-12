@@ -14,6 +14,34 @@ public sealed class UserNotificationService(
     IPublisherRuntimePolicyDataService runtimePolicy,
     ILogger<UserNotificationService> logger) : IUserNotificationService
 {
+    /// <inheritdoc />
+    public UserNotificationMessage ReportOrganicApproval(OrganicPluginWorkItem item, bool persist, string source)
+    {
+        try
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            const string title = "AI Council action";
+            var approval = persist ? "Approved until the request changes." : "Approved once.";
+            // A completed decision can still have a failed operation. Avoid echoing raw provider exceptions.
+            return item.Status switch
+            {
+                OrganicWorkStatus.Completed => Success($"{approval} The action completed.", title, source),
+                OrganicWorkStatus.Failed when item.CapabilityKey == "publisher.document.create" =>
+                    Error($"{approval} Document creation failed. Check the publication for an existing result. If it is missing, keep the target editor open, refresh open editors in AI Assist and submit a new request.", title, source, persistent: true),
+                OrganicWorkStatus.Failed => Error($"{approval} The action failed. Check the work result before retrying.", title, source, persistent: true),
+                OrganicWorkStatus.Declined => Warning("This action was declined.", title, source),
+                OrganicWorkStatus.Cancelled => Warning("This action was cancelled.", title, source),
+                OrganicWorkStatus.Queued or OrganicWorkStatus.Running => Information($"{approval} The action is still pending.", title, source),
+                _ => Warning("The action has no confirmed result yet.", title, source)
+            };
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Could not report the approved organic action outcome.");
+            throw;
+        }
+    }
+
     /// <summary>
     /// Stores the in-memory messages collection maintained internally by <see cref="UserNotificationService"/> for its current workflow state.
     /// </summary>

@@ -22,6 +22,13 @@ public interface IUserNotificationService
     /// <param name="message">Message value supplied to the user notification operation and used when producing its result.</param>
     /// <returns>The user notification message produced by the operation.</returns>
     UserNotificationMessage Publish(UserNotificationMessage message);
+
+    /// <summary>Reports the execution outcome separately from a saved 1-Wire approval.</summary>
+    /// <param name="item">The work returned by the coordinator.</param>
+    /// <param name="persist">Whether matching requests were also approved.</param>
+    /// <param name="source">The initiating component.</param>
+    /// <returns>The displayed notification.</returns>
+    UserNotificationMessage ReportOrganicApproval(OrganicPluginWorkItem item, bool persist, string source);
     /// <summary>
     /// Performs information as part of the user notification service workflow, applying the service's runtime policy, state management, and diagnostics as required.
     /// </summary>

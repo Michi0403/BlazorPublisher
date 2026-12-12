@@ -13,6 +13,7 @@ public sealed class PublisherWorkbookCouncilRequestService(
     ILogger<PublisherWorkbookCouncilRequestService> logger)
 {
     private const string VerifiedWorkbookMarker = "localgpt.council.verified-typed-workbook";
+    private const string ExactNameMarker = "localgpt.council.exact-workbook-sheet-v1";
     private const string DeliveryBoundary = "VerifiedTypedWorkbook";
 
     internal string DescribeStatus(OrganicPluginWorkItem item)
@@ -76,6 +77,23 @@ public sealed class PublisherWorkbookCouncilRequestService(
         }
     }
 
+    internal bool SupportsExactName()
+    {
+        try
+        {
+            return connection.State.IsConnected && connection.State.IsLinked &&
+                connection.State.RemoteCapabilities.Any(item => item.IsEnabled && item.IsOnline &&
+                    string.Equals(item.Key, "council.run", StringComparison.OrdinalIgnoreCase) &&
+                    item.UiActivationKeys.Contains(VerifiedWorkbookMarker, StringComparer.OrdinalIgnoreCase) &&
+                    item.UiActivationKeys.Contains(ExactNameMarker, StringComparer.OrdinalIgnoreCase));
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Could not check the exact worksheet name capability.");
+            throw;
+        }
+    }
+
     internal string ResolveTeamKey(string selection)
     {
         try
@@ -103,7 +121,8 @@ public sealed class PublisherWorkbookCouncilRequestService(
     }
 
     internal async Task<Guid> SubmitAsync(OrganicCouncilPromptRequest request, PublisherEditorSessionSnapshot target,
-        string userPrompt, string userTitle, IReadOnlyList<OrganicCapabilityDescriptor> localCapabilities)
+        string userPrompt, string userTitle, IReadOnlyList<OrganicCapabilityDescriptor> localCapabilities,
+        string exactWorksheetName = "")
     {
         try
         {
@@ -120,7 +139,7 @@ public sealed class PublisherWorkbookCouncilRequestService(
             var limits = options.Value.DocumentCreation;
             request.MaxContextTokens = Math.Clamp(limits.VerifiedWorkbookCouncilMaxContextTokens, 1024, 262144);
             request.MaxOutputTokens = Math.Clamp(limits.VerifiedWorkbookCouncilMaxOutputTokens, 256, request.MaxContextTokens);
-            request.ExternalProjectContextJson = JsonSerializer.Serialize(new
+            var context = JsonSerializer.SerializeToNode(new
             {
                 Source = "PublisherStudio",
                 WorkbookDeliveryBoundary = DeliveryBoundary,
@@ -128,13 +147,24 @@ public sealed class PublisherWorkbookCouncilRequestService(
                 Page = target.CurrentPage,
                 PublisherPeerId = publisherPeerId,
                 WorkbookTitle = userTitle.Trim()
-            });
+            })!.AsObject();
+            if (exactWorksheetName.Length != 0)
+            {
+                if (!SupportsExactName())
+                    throw new InvalidOperationException("The selected LocalGPT does not support an exact worksheet name. Clear the name or reconnect to a compatible version.");
+                if (string.IsNullOrWhiteSpace(exactWorksheetName) || exactWorksheetName.Length > 31 ||
+                    exactWorksheetName.StartsWith('\'') || exactWorksheetName.EndsWith('\'') ||
+                    exactWorksheetName.IndexOfAny(['\\', '/', '?', ':', '*', '[', ']']) >= 0 || exactWorksheetName.Any(char.IsControl))
+                    throw new InvalidOperationException("Use a worksheet name of 1 to 31 characters without control characters, leading or trailing apostrophes, or \\ / ? : * [ ].");
+                context["ExactWorksheetName"] = exactWorksheetName;
+            }
+            request.ExternalProjectContextJson = context.ToJsonString();
             request.Prompt = $$"""
                 User request
                 {{userPrompt.Trim()}}
 
                 Build the cells for one Excel worksheet from the user's facts and calculations. The entire final answer must be a single JSON object containing only "sheetName" and "rows".
-                Use a short worksheet name for "sheetName". "rows" must be an array of arrays. Each inner array is one worksheet row, with its cells in column order. Cells may be strings, numbers, booleans, null, or a same-sheet numeric sum object.
+                Preserve spaces and capitalization in the user's worksheet name for "sheetName". If unspecified, choose a short name. "rows" must be an array of arrays. Each inner array is one worksheet row, with its cells in column order. Cells may be strings, numbers, booleans, null, or a same-sheet numeric sum object.
                 The following JSON illustrates the required shape. Use the user's worksheet name and values.
                 {"sheetName":"Inventory","rows":[["Item","Quantity"],["Example",2],["Total",{"sum":"B2:B2"}]]}
                 Return only the JSON object. LocalGPT validates the worksheet, requests approvals, and delivers it to the originally selected PublisherStudio editor.

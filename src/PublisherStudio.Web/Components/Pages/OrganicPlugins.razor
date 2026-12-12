@@ -8,6 +8,7 @@
 @inject IOrganicRuntimeSecurityService RuntimeSecurity
 @inject IOrganicCapabilityCatalog CapabilityCatalog
 @inject IOrganicPermissionStore PermissionStore
+@inject OrganicDocumentCreationStore DocumentCreations
 @inject IOrganicWorkCoordinator WorkCoordinator
 @inject IOrganicResultStore ResultStore
 @inject IAiAssistDeliveryTracker AiAssistDelivery
@@ -121,6 +122,13 @@
                 <label>Workbook title (optional)
                     <input @bind="_verifiedWorkbookTitle" maxlength="120" />
                 </label>
+                @if (WorkbookCouncil.SupportsExactName() || _exactWorksheetName.Length != 0)
+                {
+                    <label>Exact worksheet name (optional)
+                        <input @bind="_exactWorksheetName" maxlength="31" placeholder="Use the proposed sheet name" />
+                        <small>When filled in, this replaces the proposed sheet name before review. Spaces and capitalization are preserved.</small>
+                    </label>
+                }
                 <label>Open PublisherStudio editor
                     <select @bind="_verifiedWorkbookSessionId" data-testid="publisher-verified-workbook-target">
                         <option value="@Guid.Empty">Choose the publication and page</option>
@@ -137,7 +145,7 @@
                 }
                 @if (_verifiedWorkbookTargets.Count == 0)
                 {
-                    <p class="organic-note">Keep the target publication open in a separate PublisherStudio tab and refresh the editor list.</p>
+                    <p class="organic-note">No editor is open. <a href="/" target="_blank" rel="noopener">Open PublisherStudio in a separate tab</a>, load the target publication and refresh open editors here.</p>
                 }
             }
             else
@@ -629,6 +637,7 @@
     private Guid _verifiedWorkbookCorrelation;
     private string _verifiedWorkbookStatus = string.Empty;
     private string _verifiedWorkbookTitle = string.Empty;
+    private string _exactWorksheetName = string.Empty;
     private string _verifiedWorkbookTeamKey = "auto";
     private bool _verifiedWorkbookSubmitting;
     /// <summary>
@@ -1260,7 +1269,7 @@
             _verifiedWorkbookStatus = "Submitting the verified workbook request to LocalGPT.";
             var request = NewCouncilRequest(ResolveAiAssistTeamKey());
             request.ModelNames = ConfiguredAiModels;
-            _verifiedWorkbookCorrelation = await WorkbookCouncil.SubmitAsync(request, session, _textGenerationPrompt, _verifiedWorkbookTitle, _capabilities).ConfigureAwait(true);
+            _verifiedWorkbookCorrelation = await WorkbookCouncil.SubmitAsync(request, session, _textGenerationPrompt, _verifiedWorkbookTitle, _capabilities, _exactWorksheetName).ConfigureAwait(true);
             _textGenerationPrompt = string.Empty;
             _verifiedWorkbookStatus = $"Request {_verifiedWorkbookCorrelation:D} sent. Follow its progress in LocalGPT and review the workbook creation when PublisherStudio requests approval.";
             RefreshVerifiedWorkbookStatus();
@@ -1651,12 +1660,22 @@
     {
         try
         {
+            var pending = WorkCoordinator.GetWork().FirstOrDefault(candidate => candidate.Id == id);
+            if (pending?.Status == OrganicWorkStatus.PendingApproval &&
+                await DocumentCreations.ApprovalTargetWarningAsync(pending.Request, EditorSessions).ConfigureAwait(true) is { } warning)
+            {
+                Notifications.Warning(warning, "Check delivery target", nameof(OrganicPlugins));
+                return;
+            }
             var item = await WorkCoordinator.ApproveAsync(id, persist: persist).ConfigureAwait(true);
-            if (item is null) return;
+            if (item is null)
+            {
+                Notifications.Warning("This request is no longer waiting for approval. Check its current status before retrying.", "Organic work", nameof(OrganicPlugins));
+                Refresh();
+                return;
+            }
+            Notifications.ReportOrganicApproval(item, persist, nameof(OrganicPlugins));
             await Connection.SendWorkResultAsync(item).ConfigureAwait(true);
-            Notifications.Success(persist
-                ? $"{item.CapabilityKey} approved until the request changes."
-                : $"{item.CapabilityKey} approved once.", "Organic work", nameof(OrganicPlugins));
             Refresh();
     
         }

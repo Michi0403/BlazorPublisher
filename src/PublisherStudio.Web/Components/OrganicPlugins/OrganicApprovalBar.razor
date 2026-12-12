@@ -1,6 +1,8 @@
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @namespace PublisherStudio.Components
 @implements IDisposable
+@inject IPublisherEditorSessionRegistry EditorSessions
+@inject OrganicDocumentCreationStore DocumentCreations
 @inject IOrganicWorkCoordinator WorkCoordinator
 @inject ILocalGptConnectionService Connection
 @inject IUserNotificationService Notifications
@@ -197,6 +199,11 @@ else if (!_visible && _pending.Count > 0)
             try
             {
                 var pending = _pending[0];
+                if (await DocumentCreations.ApprovalTargetWarningAsync(pending.Request, EditorSessions).ConfigureAwait(true) is { } warning)
+                {
+                    Notifications.Warning(warning, "Check delivery target", nameof(OrganicApprovalBar));
+                    return;
+                }
                 if (string.Equals(pending.CapabilityKey, "publisher.screen.capture", StringComparison.OrdinalIgnoreCase))
                 {
                     var captureJson = await JS.InvokeAsync<string>("publisherSecureCapture.captureScreen").ConfigureAwait(true);
@@ -214,12 +221,14 @@ else if (!_visible && _pending.Count > 0)
                 else if (NeedsEditor(pending.Request) && !WorkCoordinator.UpdateInteractionValue(pending.Id, _interactionValue))
                     throw new InvalidOperationException("The pending interaction value could not be attached to the current 1-Wire work item.");
                 var item = await WorkCoordinator.ApproveAsync(pending.Id, persist: persist).ConfigureAwait(true);
-                if (item is not null && Connection.State.IsConnected)
+                if (item is null)
+                {
+                    Notifications.Warning("This request is no longer waiting for approval. Check its current status before retrying.", "Organic approval", nameof(OrganicApprovalBar));
+                    return;
+                }
+                Notifications.ReportOrganicApproval(item, persist, nameof(OrganicApprovalBar));
+                if (Connection.State.IsConnected)
                     await Connection.SendWorkResultAsync(item).ConfigureAwait(true);
-                if (item is not null)
-                    Notifications.Success(persist
-                        ? "Approval saved until the request changes."
-                        : "The requested AI Council action was approved once.", "Organic approval", nameof(OrganicApprovalBar));
             }
             finally
             {

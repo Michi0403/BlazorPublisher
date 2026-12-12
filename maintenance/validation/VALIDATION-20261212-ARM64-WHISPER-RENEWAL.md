@@ -25,3 +25,16 @@ Both the local 7B model and the RTX 12B model produced reviewable proposals with
 ## Corrected workbook and release checks
 
 The installed AI Assist workflow repeated the workbook task with explicit incoming stock. The two independent proposals from the Mac and RTX both gave Aster 11, Poppy 14 and SUM(B2:B3). The app requests approval to send each proposal to the selected *ACORN seed inventory QA* editor. The single RTX request ending in `45FD7A65` is the intended delivery. At 01:19 UTC it was still pending. Approval, creation of a single native workbook, signed readback and save/reopen of that workbook remain open. The signed Whisper transcript has a separate delivery test. [Five-host checks and corresponding workbook evidence](https://github.com/Michi0403/LocalGPT/blob/d4fdd7f6318f0fa56e7a15ba4e767ee85b691ea9/maintenance/validation/VALIDATION-20261212-ARM64-RENEWAL.md)
+
+## Signed candidate with the workbook status fix
+
+The second 5.3.1 Apple silicon build used [checkout 201b32fa](https://github.com/Michi0403/BlazorPublisher/commit/201b32fa64e547c2c216eda308d40e5a249723e7), which includes the Goal status change. The first build process ended before packaging completed. Running the ordinary release script again on the external SSD produced the final candidate under `artifacts/.renewal-rc/final-release/5.3.1`. Its source fingerprint is `f459ab1911bcb3159118fec3d9fb3e074d9d37b8d1c2027fc54a25f7401eb15e`.
+
+| Artifact | Apple submission | Final SHA-256 |
+| --- | --- | --- |
+| PublisherStudio-5.3.1-osx-arm64-full.dmg | `e4ca2b96-32fa-40cb-8dce-a2a0ac99a3ff` | `88ce166d79734fea41ebb5bac90953446126e0ece0024d4f556997c63aaa57b8` |
+| PublisherStudio-5.3.1-osx-arm64-full.pkg | `251cdad6-b203-491a-b2c9-e41d2e091799` | `b006ff7c50b6264d366f566a39fdfb063b9be8394da5f99ab857c14ff220a124` |
+
+After packaging, all 11 release manifest entries matched, including both NuGet packages. Strict disk image signature verification and both stapled ticket checks passed. Gatekeeper accepted the installer as Notarized Developer ID. The installer signature check reported a trusted timestamp and trusted Apple notarization.
+
+The earlier native editor save and reopen applies to the first signed candidate. At 01:46 UTC the corrected workbook and pinned Whisper actions were still awaiting owner approval. Signed receipt, native save and reopen of the newly delivered material, and replay in the intended editor remain open. [Direct proposal scoring and Council recovery evidence](https://github.com/Michi0403/LocalGPT/blob/5bb85a30c97257fe2eec1e6b093b9ffbc4391091/maintenance/validation/VALIDATION-20261212-ARM64-RENEWAL.md)

@@ -1282,11 +1282,11 @@
         try
         {
             if (_verifiedWorkbookCorrelation == Guid.Empty) return;
-            var latest = _results.FirstOrDefault(item => item.CorrelationId == _verifiedWorkbookCorrelation);
+            var latest = _results.FirstOrDefault(item => item.CorrelationId == _verifiedWorkbookCorrelation &&
+                item.Request.MessageType is OrganicWireMessageType.WorkAccepted or OrganicWireMessageType.ApprovalRequired
+                    or OrganicWireMessageType.WorkResult or OrganicWireMessageType.Error);
             if (latest is null) return;
-            _verifiedWorkbookStatus = latest.Status == OrganicWorkStatus.PendingApproval
-                ? $"Request {_verifiedWorkbookCorrelation:D} is waiting for LocalGPT approval. Open the LocalGPT approval inbox."
-                : $"LocalGPT reported {latest.Status} for request {_verifiedWorkbookCorrelation:D}. Open the Council result in LocalGPT for delivery evidence.";
+            _verifiedWorkbookStatus = WorkbookCouncil.DescribeStatus(latest);
         }
         catch (Exception exception)
         {

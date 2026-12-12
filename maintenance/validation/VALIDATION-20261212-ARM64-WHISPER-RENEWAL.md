@@ -13,3 +13,11 @@ The original transcript reached that earlier publication through fixture transpo
 The saved-peer fixture renewed an expired binding for 30 days, reloaded the original keys and both expiries, and rejected incorrect MFA, a changed fingerprint and a revoked peer. The installed owner-paired applications previously reconnected, exchanged a ping and advertised 261 capabilities. The new signed packages ran in separate profiles. Renewal against the owner's saved trust through the 5.3.1 UI remains open.
 
 [Earlier trained Whisper and native receiver evidence](ACORN-ZERG-PUBLISHER-WORKBOOK.md)
+
+## Installed workbook and trust checks
+
+The installed pair then completed a fresh encrypted ping/pong and exchanged 269 capabilities. The verified workbook profile sent a real Council request to the explicitly selected *ACORN seed inventory QA* editor. On the first attempt the authenticated result contained Goal `6c1e6759-a45c-4b1f-9bf9-127cdf85bd03` in state `NeedsApproval`. The installed AI Assist UI displayed Completed because the wire exchange finished. The receiver had no verified workbook.
+
+The status fix reads the Goal ID and state from the correlated Council response. A missing, malformed or legacy summary leaves editor verification open. The regression tested both response encodings and exercised a complete native receiver create, process restart, reopen and concurrent lost-acknowledgement replay. The workbook had 14 populated cells and one SUM formula. The reopened bytes matched SHA-256 `70b7ed5dac0d28ae43f9250121b21cc145e0133e2bd954e6e5ce865785545544`. The Release test build finished with zero warnings and zero errors. This source fix postdates the signed installer.
+
+The local 7B repeat produced a reviewable proposal with Aster 11 and Poppy 10. The requested Poppy count was 14. It would have summed to 21 instead of 25, so the proposal stayed unapproved. This case is evidence that passing the typed proposal parser alone cannot establish that the workbook fulfills the request. [LocalGPT model and release results](https://github.com/Michi0403/LocalGPT/blob/codex/renewal-rc/maintenance/validation/VALIDATION-20261212-ARM64-RENEWAL.md)

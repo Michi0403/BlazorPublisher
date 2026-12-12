@@ -15,6 +15,48 @@ public sealed class PublisherWorkbookCouncilRequestService(
     private const string VerifiedWorkbookMarker = "localgpt.council.verified-typed-workbook";
     private const string DeliveryBoundary = "VerifiedTypedWorkbook";
 
+    internal string DescribeStatus(OrganicPluginWorkItem item)
+    {
+        var request = $"Workbook request {item.CorrelationId:D}.";
+        if (item.Status == OrganicWorkStatus.PendingApproval)
+            return $"{request} Open the LocalGPT approval inbox.";
+        if (item.Status != OrganicWorkStatus.Completed)
+            return $"{request} LocalGPT reported {item.Status}.";
+
+        const string unverified = "Council reply received. Workbook delivery still needs verification in the selected editor.";
+        if (item.Request.Properties?.TryGetValue("ResultJson", out var result) != true)
+            return $"{request} {unverified}";
+        try
+        {
+            var json = result.ValueKind == JsonValueKind.String ? result.GetString() : result.GetRawText();
+            if (string.IsNullOrWhiteSpace(json))
+                return $"{request} {unverified}";
+            var goal = JsonSerializer.Deserialize<CouncilReply>(json, JsonSerializerOptions.Web)?.GoalExecution;
+            if (goal is null || goal.GoalId == Guid.Empty || goal.State.ValueKind != JsonValueKind.String)
+                return $"{request} {unverified}";
+            var message = goal.State.GetString() switch
+            {
+                "Blocked" => "is blocked. Review the missing requirements in LocalGPT.",
+                "NeedsApproval" => "needs your review. Open the Goal in LocalGPT for its next step.",
+                "Failed" => "failed. Open the Goal in LocalGPT for the failed step.",
+                "Interrupted" => "was interrupted. Open the Goal in LocalGPT to review recovery.",
+                "NeedsVerification" => "is waiting for delivery verification. Check the selected editor and the Goal in LocalGPT.",
+                "Running" => "is running in LocalGPT.",
+                "Completed" => "was marked complete by LocalGPT. Check the workbook in the selected editor.",
+                _ => null
+            };
+            return message is null ? $"{request} {unverified}" : $"{request} LocalGPT Goal {goal.GoalId:D} {message}";
+        }
+        catch (JsonException)
+        {
+            logger.LogDebug("The Council result for workbook request {CorrelationId} contained no readable Goal summary.", item.CorrelationId);
+            return $"{request} {unverified}";
+        }
+    }
+
+    private sealed record CouncilReply(WorkbookGoal? GoalExecution);
+    private sealed record WorkbookGoal(Guid GoalId, JsonElement State);
+
     internal bool IsAvailable(IReadOnlyList<OrganicCapabilityDescriptor> localCapabilities)
     {
         try

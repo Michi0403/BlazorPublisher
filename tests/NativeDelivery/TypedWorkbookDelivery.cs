@@ -190,6 +190,21 @@ internal static class TypedWorkbookDelivery
         var sender = new PublisherWorkbookCouncilRequestService(connection, registry,
             services.GetRequiredService<IOrganicPermissionStore>(), services.GetRequiredService<IOptions<OrganicPluginOptions>>(),
             NullLogger<PublisherWorkbookCouncilRequestService>.Instance);
+        var goalId = Guid.NewGuid();
+        var resultCorrelation = Guid.NewGuid();
+        string Display(JsonElement payload) => sender.DescribeStatus(new OrganicPluginWorkItem
+        {
+            CorrelationId = resultCorrelation, Status = OneWireWorkStatus.Completed,
+            Request = new() { MessageType = OneWireMessageType.WorkResult, Properties = new() { ["ResultJson"] = payload } }
+        });
+        var reply = JsonSerializer.Serialize(new { GoalExecution = new { GoalId = goalId, State = "NeedsApproval" } });
+        Check(Display(JsonSerializer.SerializeToElement(reply)).Contains($"Goal {goalId:D} needs your review"),
+            "A completed wire exchange must preserve the Goal's review state.");
+        var failed = JsonSerializer.SerializeToElement(new { goalExecution = new { goalId, state = "Failed" } });
+        Check(Display(failed).Contains($"Goal {goalId:D} failed"), "An object result must preserve the failed Goal.");
+        foreach (var legacy in new[] { "{}", "unreadable", """{"goalExecution":{"state":"Completed"}}""" })
+            Check(Display(JsonSerializer.SerializeToElement(legacy)).Contains("still needs verification"),
+                "A legacy, malformed or unbound response cannot establish delivery.");
         var council = new OneWireCapabilityDescriptor
         {
             Key = "council.run", IsEnabled = true, IsOnline = true, Skills = ["publisher-panel", "general", "spreadsheet-team", "fixture-team"]

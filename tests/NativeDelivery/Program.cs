@@ -40,6 +40,8 @@ if (args is [var imagePhase, var imageDirectory] && imagePhase is "--trained-ima
     return await TypedWorkbookDelivery.RunAsync(imagePhase == "--trained-image-replay", imageDirectory, trainedImageOnly: true);
 if (args is [var videoPhase, var videoDirectory] && videoPhase is "--trained-video-create" or "--trained-video-replay")
     return await TypedWorkbookDelivery.RunAsync(videoPhase == "--trained-video-replay", videoDirectory, trainedVideo: true);
+if (args is [var statusPhase, var statusDirectory] && statusPhase is "--story-status-read" or "--story-status-replay")
+    return await TypedWorkbookDelivery.RunAsync(statusPhase == "--story-status-replay", statusDirectory, storyStatus: true);
 
 if (args is [var transcriptPhase, var transcriptDirectory] && transcriptPhase is "--trained-transcript-create" or "--trained-transcript-replay")
     return await TypedWorkbookDelivery.RunAsync(transcriptPhase == "--trained-transcript-replay", transcriptDirectory, trainedTranscript: true);

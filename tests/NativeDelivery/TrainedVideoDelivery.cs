@@ -10,12 +10,12 @@ using PublisherStudio.BusinessObjects;
 using PublisherStudio.Services;
 using PublisherStudio.Services.OrganicPlugins;
 
-internal static class TrainedVideoDelivery
+internal static partial class TrainedWireDelivery
 {
     private const string Mime = "video/mp4";
     private const double Duration = 9d / 4;
 
-    internal static async Task<int> RunAsync(IServiceProvider services, string directory, bool replay)
+    internal static async Task<int> RunAsync(IServiceProvider services, string directory, bool replay, bool storyStatus)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var token = timeout.Token;
@@ -43,6 +43,13 @@ internal static class TrainedVideoDelivery
             finally { CryptographicOperations.ZeroMemory(seed); }
         }
         Check((await security.GetTrustedPeersAsync()).Single().PeerId == "localgpt", "Wrong fixture peer.");
+        if (storyStatus)
+        {
+            await VerifyStoryStatusAsync(services, exchange, security, localPeer, token);
+            if (replay) Check(await security.RevokeTrustAsync("localgpt"), "Fixture trust cleanup failed.");
+            Console.WriteLine($"PASS GRAFT Story receiver replay={replay}, signed status and ownership controls.");
+            return 0;
+        }
         var state = services.GetRequiredService<EditorStateService>();
         var files = services.GetRequiredService<PublicationFileService>();
         var path = Path.Combine(directory, "videos.pubstudio.json");

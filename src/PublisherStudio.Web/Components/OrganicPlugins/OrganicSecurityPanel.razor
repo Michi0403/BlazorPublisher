@@ -72,7 +72,7 @@
             </label>
             <div class="organic-inline-fields">
                 <label>Current local MFA code <input inputmode="numeric" maxlength="8" @bind="_mfaCode" /></label>
-                <label>Trust validity (minutes) <input type="number" min="5" max="525600" @bind="_validForMinutes" /></label>
+                <label>Trust validity (minutes) <input type="number" min="5" max="525600" @bind="_validForMinutes" /> <small>5 minutes to 365 days</small></label>
             </div>
             <DxButton Text="Verify MFA and trust peer" Click="EstablishTrustAsync" RenderStyle="ButtonRenderStyle.Primary" />
             <p class="organic-note">Trust is reciprocal: repeat the operation in LocalGPT with PublisherStudio's public ticket. Private keys and MFA seeds are never sent over 1-Wire.</p>
@@ -94,7 +94,13 @@
                                 <span>@peer.PeerId</span>
                                 <small>@peer.TrustLevel · valid until @(peer.ValidUntilUtc?.LocalDateTime.ToString("g") ?? "revoked manually")</small>
                             </div>
-                            <DxButton Text="Revoke" Click="() => RevokeAsync(peer.PeerId)" RenderStyle="ButtonRenderStyle.Danger" />
+                            <div class="organic-actions">
+                                @if (peer.TrustLevel == OneWireTrustLevel.MfaVerified)
+                                {
+                                    <DxButton Text="Renew trust" Click="() => BeginTrustRenewal(peer)" />
+                                }
+                                <DxButton Text="Revoke" Click="() => RevokeAsync(peer.PeerId)" RenderStyle="ButtonRenderStyle.Danger" />
+                            </div>
                         </div>
                     }
                 </div>
@@ -109,6 +115,30 @@
     </DxFormLayoutItem>
 </DxFormLayout>
 </div>
+
+@if (_peerToRenew is { } reviewedPeer)
+{
+    <DxPopup Visible="true" HeaderText="Renew saved 1-Wire trust" Width="480px" MaxHeight="80dvh"
+             ShowCloseButton="false" CloseOnOutsideClick="false" CloseOnEscape="false">
+        <BodyContentTemplate>
+            <div class="organic-card">
+                <p>Renew <strong>@reviewedPeer.DisplayName</strong> (@reviewedPeer.PeerId) using its saved public keys.</p>
+                <p>Renew trust on the other application too if its local approval has expired.</p>
+                <label>Current PublisherStudio MFA code <DxTextBox @bind-Text="_renewMfaCode" BindValueMode="BindValueMode.OnInput" Password="true" MaxLength="6" /></label>
+                <label>Trust validity in minutes <DxSpinEdit @bind-Value="_renewForMinutes" MinValue="5" MaxValue="525600" /> <small>5 minutes to 365 days</small></label>
+                <div class="organic-actions">
+                    <DxButton Text="7 days" Click="() => _renewForMinutes = 10080" Enabled="@(!_renewingTrust)" />
+                    <DxButton Text="30 days" Click="() => _renewForMinutes = 43200" Enabled="@(!_renewingTrust)" />
+                </div>
+                <div class="organic-actions">
+                    <DxButton Text="Verify MFA and renew" Click="RenewTrustAsync" RenderStyle="ButtonRenderStyle.Primary"
+                              Enabled="@(!_renewingTrust && !string.IsNullOrWhiteSpace(_renewMfaCode))" />
+                    <DxButton Text="Cancel" Click="CancelTrustRenewal" Enabled="@(!_renewingTrust)" />
+                </div>
+            </div>
+        </BodyContentTemplate>
+    </DxPopup>
+}
 
 
 @code {
@@ -145,6 +175,10 @@
     /// Stores the internal valid for minutes state used by <see cref="OrganicSecurityPanel"/> while executing its surrounding workflow.
     /// </summary>
     private int _validForMinutes = 1440;
+    private OneWireTrustedPeerDescriptor? _peerToRenew;
+    private string _renewMfaCode = string.Empty;
+    private int _renewForMinutes = 10080;
+    private bool _renewingTrust;
     /// <summary>
     /// Stores the internal allow destructive reset state used by <see cref="OrganicSecurityPanel"/> while executing its surrounding workflow.
     /// </summary>
@@ -383,6 +417,54 @@
         {
             Logger.LogError(__componentMethodException, $"Component method {nameof(OrganicSecurityPanel)}.{nameof(EstablishTrustAsync)} failed.");
             throw;
+        }
+    }
+
+    /// <summary>Opens the renewal form for a saved peer.</summary>
+    /// <param name="peer">The reviewed binding and its pinned keys.</param>
+    private void BeginTrustRenewal(OneWireTrustedPeerDescriptor peer)
+    {
+        _renewMfaCode = string.Empty;
+        _renewForMinutes = 10080;
+        _peerToRenew = peer;
+    }
+
+    /// <summary>Closes the renewal form and clears the authenticator code.</summary>
+    private void CancelTrustRenewal()
+    {
+        _renewMfaCode = string.Empty;
+        _peerToRenew = null;
+    }
+
+    /// <summary>Renews the reviewed binding after verification of the current local authenticator code.</summary>
+    /// <returns>A task that completes after the renewal and UI refresh.</returns>
+    private async Task RenewTrustAsync()
+    {
+        if (_peerToRenew is not { } peer || _renewingTrust)
+            return;
+
+        _renewingTrust = true;
+        var code = _renewMfaCode.Trim();
+        _renewMfaCode = string.Empty;
+        try
+        {
+            if (!await Security.RenewTrustAsync(peer.PeerId, peer.Fingerprint, code, _renewForMinutes))
+            {
+                Notifications.Warning("Check the current PublisherStudio MFA code and refresh the saved peer before retrying.", "1-Wire trust", nameof(OrganicSecurityPanel));
+                return;
+            }
+
+            _peerToRenew = null;
+            Notifications.Success($"Renewed trust for {peer.DisplayName}.", "1-Wire trust", nameof(OrganicSecurityPanel));
+            await RefreshAsync();
+        }
+        catch (Exception exception)
+        {
+            Report(exception, "Could not renew the saved 1-Wire trust binding.");
+        }
+        finally
+        {
+            _renewingTrust = false;
         }
     }
 

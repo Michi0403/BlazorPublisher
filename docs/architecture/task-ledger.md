@@ -1,5 +1,11 @@
 # PublisherStudio release task ledger
 
+## 5.3.2 candidate — workbook and approval recovery
+
+- **Closed in source and isolated tests** — the exact tab name uses a negotiated Council capability. Both approval surfaces check the targeted editor and show execution outcomes. Existing receipts remain replayable. See `PublisherWorkbookCouncilRequestService`, `OrganicDocumentCreationStore`, `UserNotificationService` and `tests/NativeDelivery/TypedWorkbookDelivery.cs`.
+- **Partial** — the running 5.3.0 editor disappeared in a background tab while a Council request was pending. Retest the candidate pair with editor sleep, normal save and reopen, trust renewal and trained media. [5.3.2 qualification scope](../../maintenance/changelogs/CHANGELOG-v5.3.2.md).
+- **Deferred** — optional build and signing work across trusted LocalGPT hosts belongs to the following version. Existing open architecture tasks below remain in force.
+
 ## 4.3.4 — Paired LocalGPT semantic-goal recovery
 
 - **Closed (source implementation, runtime unverified):** preserve optional stable LocalGPT goal identity in the existing Council result bridge. Evidence: `PublisherAiBridgeService.cs`; `tests/static/test_goal_identity_release.py`.

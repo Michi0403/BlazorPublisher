@@ -45,6 +45,40 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         }
     }
 
+    // Frontend preflight only. The handler still authenticates the request and verifies the claim at execution.
+    internal async Task<string?> ApprovalTargetWarningAsync(OrganicWireEnvelope envelope, IPublisherEditorSessionRegistry sessions)
+    {
+        try
+        {
+            if (!RequiresProtectedDocumentRequest(envelope))
+                return null;
+            var parameters = envelope.Properties!["Parameters"];
+            if (!parameters.TryGetProperty("sessionId", out var session))
+                return null;
+            if (session.ValueKind != JsonValueKind.String || !session.TryGetGuid(out var id) || id == Guid.Empty)
+                return "This request has an invalid editor identity. Request a new delivery from the intended publication.";
+
+            // Existing receipts remain recoverable after the original editor is gone.
+            if (Read(envelope.MessageId) is { } entry && Matches(entry, envelope.SourcePeerId, envelope.CorrelationId, id))
+                return null;
+            var target = (await sessions.GetSessionsAsync().ConfigureAwait(false)).SingleOrDefault(item => item.Id == id);
+            if (target is null)
+                return "The selected editor is unavailable. Bring its tab to the front and retry. If it reloaded, restore the publication, refresh open editors and send a new request. This request is still pending.";
+            if (parameters.TryGetProperty("publicationId", out var publication) &&
+                (publication.ValueKind != JsonValueKind.String || !publication.TryGetGuid(out var publicationId) || publicationId != target.PublicationId))
+                return "The selected publication changed. Check the original document before requesting a new delivery.";
+            if (parameters.TryGetProperty("page", out var page) &&
+                (page.ValueKind != JsonValueKind.Number || !page.TryGetInt32(out var number) || number < 1 || number > target.PageCount))
+                return "The requested page is unavailable. Check the intended page and request a new delivery.";
+            return null;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Could not verify the requested editor before approval ({ErrorType}).", exception.GetType().Name);
+            return "The editor could not be checked. This request is still pending. Try again after checking the publication.";
+        }
+    }
+
     internal async Task<CompletedCreation?> ClaimAsync(OrganicWireEnvelope envelope, Guid requestedSessionId,
         PublisherDocumentCreateRequest request, CancellationToken cancellationToken)
     {

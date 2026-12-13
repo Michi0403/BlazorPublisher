@@ -40,6 +40,9 @@ if (args is [var imagePhase, var imageDirectory] && imagePhase is "--trained-ima
 if (args is [var transcriptPhase, var transcriptDirectory] && transcriptPhase is "--trained-transcript-create" or "--trained-transcript-replay")
     return await TypedWorkbookDelivery.RunAsync(transcriptPhase == "--trained-transcript-replay", transcriptDirectory, trainedTranscript: true);
 
+if (args is ["--saved-trust-renewal", var trustDirectory])
+    return await SavedTrustRenewal.RunAsync(trustDirectory);
+
 if (args.Length is < 1 or > 2 || !(OperatingSystem.IsWindows() || OperatingSystem.IsLinux()))
     throw new ArgumentException("Run from the repository root on Windows or Linux. Pass the FFmpeg path and optionally a new JSON evidence file path.");
 

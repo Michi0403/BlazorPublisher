@@ -65,7 +65,7 @@ internal static class SavedTrustRenewal
         return new OrganicRuntimeSecurityService(platform, NullLogger<OrganicRuntimeSecurityService>.Instance);
     }
 
-    private static string Totp(byte[] seed)
+    internal static string Totp(byte[] seed)
     {
         Span<byte> time = stackalloc byte[8];
         BinaryPrimitives.WriteInt64BigEndian(time, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30);

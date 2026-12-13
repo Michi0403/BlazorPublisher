@@ -38,6 +38,8 @@ if (args is [var crashPhase, var crashDirectory] && crashPhase is "--typed-workb
     return await TypedWorkbookDelivery.RunAsync(crashPhase == "--typed-workbook-crash-recover", crashDirectory, crashWorkbook: true);
 if (args is [var imagePhase, var imageDirectory] && imagePhase is "--trained-image-create" or "--trained-image-replay")
     return await TypedWorkbookDelivery.RunAsync(imagePhase == "--trained-image-replay", imageDirectory, trainedImageOnly: true);
+if (args is [var videoPhase, var videoDirectory] && videoPhase is "--trained-video-create" or "--trained-video-replay")
+    return await TypedWorkbookDelivery.RunAsync(videoPhase == "--trained-video-replay", videoDirectory, trainedVideo: true);
 
 if (args is [var transcriptPhase, var transcriptDirectory] && transcriptPhase is "--trained-transcript-create" or "--trained-transcript-replay")
     return await TypedWorkbookDelivery.RunAsync(transcriptPhase == "--trained-transcript-replay", transcriptDirectory, trainedTranscript: true);

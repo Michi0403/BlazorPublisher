@@ -22,7 +22,7 @@ internal static class TypedWorkbookDelivery
         Guid PageId, Guid ObjectId, string Sha256);
 
     internal static async Task<int> RunAsync(bool replay, string scratchDirectory, bool trainedImageOnly = false,
-        bool crashWorkbook = false, bool trainedTranscript = false, bool goalWorkbook = false)
+        bool crashWorkbook = false, bool trainedTranscript = false, bool goalWorkbook = false, bool trainedVideo = false)
     {
         var root = Path.GetFullPath(scratchDirectory);
         Directory.CreateDirectory(root);
@@ -54,6 +54,8 @@ internal static class TypedWorkbookDelivery
         var services = scope.ServiceProvider;
         if (trainedImageOnly)
             return await TrainedImageDelivery.RunAsync(services, root, replay);
+        if (trainedVideo)
+            return await TrainedVideoDelivery.RunAsync(services, root, replay);
         if (crashWorkbook)
             return await WorkbookCrashRecovery.RunAsync(services, root, replay);
         if (trainedTranscript)

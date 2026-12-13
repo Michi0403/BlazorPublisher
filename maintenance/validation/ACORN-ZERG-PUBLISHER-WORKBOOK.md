@@ -10,6 +10,16 @@ When a sender misses completion, it sends a fresh protected `WorkStatusRequest` 
 
 ## Verification
 
+### Paired Goal recovery on December 13, 2026
+
+The 5.3.2 receiver fixture also accepts `--goal-workbook-create` and `--goal-workbook-replay`. Run them in that order against a new shared scratch directory, keeping the original typed fixture in a different directory. The Goal mode uses the LocalGPT sender name and one operation ID for both request and correlation. It saves the unmodified native response and workbook for LocalGPT’s `--paired-workbook-goal` check. The receiver reopens the original object, compares cell types and the SUM cache against the expected values, recovers status and rejects a conflicting replay.
+
+Both modes passed with separate create and replay processes. LocalGPT 8.4.6 verified the exact XLSX and native receipt in two fresh profiles, with memory enabled and disabled. A changed file failed verification in each. The memory-enabled run retained two model proposal checks and one ungraded receiver effect after replay. The opted-out run retained no learning records. Council output, approvals and transport are simulated in this test. Signed installed delivery remains a separate check.
+
+The crash fixture exited with the expected code 97 after native save. Recovery found one workbook. The trained-image and transcript receiver fixtures passed creation and restart checks. Two additional Story replays used the original managed Whisper outputs with adapter digests starting `A0C31CA7D37F` and `622756D0DAB8`. Both matched their original deployment, checkpoint, audio and transcript digests. These were local fixture imports, with no external delivery or new model activation.
+
+### Standalone receiver
+
 Build `tests/NativeDelivery/NativeDelivery.csproj` from the repository root with the usual licensed development environment. Run its output twice against the same dedicated scratch directory. On macOS, set `CFFIXED_USER_HOME` to an existing `profile` subdirectory of that directory for both processes. The test refuses to use the normal macOS user profile.
 
 ```sh

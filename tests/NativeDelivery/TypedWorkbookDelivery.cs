@@ -21,7 +21,8 @@ internal static class TypedWorkbookDelivery
     private sealed record RestartFixture(Guid MessageId, Guid CorrelationId, Guid SessionId, Guid PublicationId,
         Guid PageId, Guid ObjectId, string Sha256);
 
-    internal static async Task<int> RunAsync(bool replay, string scratchDirectory, bool trainedImageOnly = false, bool crashWorkbook = false, bool trainedTranscript = false)
+    internal static async Task<int> RunAsync(bool replay, string scratchDirectory, bool trainedImageOnly = false,
+        bool crashWorkbook = false, bool trainedTranscript = false, bool goalWorkbook = false)
     {
         var root = Path.GetFullPath(scratchDirectory);
         Directory.CreateDirectory(root);
@@ -97,7 +98,7 @@ internal static class TypedWorkbookDelivery
             Check(state.Document.Id == fixture.PublicationId && state.CurrentPage.Id == fixture.PageId &&
                 prior.Id == fixture.ObjectId && session != fixture.SessionId, "Reopen exact effect in a new editor session.");
             CheckWorkbook(prior.WorkbookContent!, fixture.Sha256);
-            var envelope = BuildEnvelope(fixture.MessageId, fixture.CorrelationId, fixture.SessionId, workbook.RootElement);
+            var envelope = BuildEnvelope(fixture.MessageId, fixture.CorrelationId, fixture.SessionId, workbook.RootElement, goalWorkbook);
             Check(await deliveries.ApprovalTargetWarningAsync(envelope, registry) is null,
                 "A known protected request remains replayable when its original editor is gone.");
             var receipts = await Task.WhenAll(receiver.ExecuteAsync(envelope), receiver.ExecuteAsync(envelope));
@@ -117,7 +118,7 @@ internal static class TypedWorkbookDelivery
             using var conflicting = JsonDocument.Parse("""{"sheetName":"Inventory & costs","rows":[["Item"],["Replacement"]]}""");
             try
             {
-                await receiver.ExecuteAsync(BuildEnvelope(fixture.MessageId, fixture.CorrelationId, fixture.SessionId, conflicting.RootElement));
+                await receiver.ExecuteAsync(BuildEnvelope(fixture.MessageId, fixture.CorrelationId, fixture.SessionId, conflicting.RootElement, goalWorkbook));
                 throw new Exception("Conflicting replay was accepted.");
             }
             catch (InvalidOperationException exception) when (exception.Message.Contains("different request", StringComparison.Ordinal)) { }
@@ -174,7 +175,9 @@ internal static class TypedWorkbookDelivery
         }
         Check(!state.CurrentPage.Elements.OfType<SpreadsheetElement>().Any(), "Invalid input left no spreadsheet effect.");
 
-        var sent = BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), session, workbook.RootElement);
+        // The approved LocalGPT workbook handoff uses the Goal ID for both request and correlation.
+        var operation = Guid.NewGuid();
+        var sent = BuildEnvelope(operation, goalWorkbook ? operation : Guid.NewGuid(), session, workbook.RootElement, goalWorkbook);
         var stale = BuildEnvelope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), workbook.RootElement);
         Check(await deliveries.ApprovalTargetWarningAsync(stale, registry) is not null &&
             await deliveries.ApprovalTargetWarningAsync(sent, registry) is null &&
@@ -363,16 +366,21 @@ internal static class TypedWorkbookDelivery
             store.GetStatusPropertiesAsync(requester, fixture.MessageId, correlation, session, authenticated, transfers, json);
     }
 
-    private static OneWireEnvelope BuildEnvelope(Guid messageId, Guid correlationId, Guid sessionId, JsonElement workbook) =>
+    private static OneWireEnvelope BuildEnvelope(Guid messageId, Guid correlationId, Guid sessionId, JsonElement workbook,
+        bool goalWorkbook = false) =>
         new OneWireEnvelope
         {
             MessageId = messageId,
             CorrelationId = correlationId,
             CapabilityKey = OrganicDocumentCreationStore.Capability,
             MessageType = OneWireMessageType.Invoke,
-            SourcePeerId = "codex-typed-workbook-fixture",
-            Properties = new() { ["Parameters"] = JsonSerializer.SerializeToElement(
-                new { kind = "spreadsheet", title = "Typed workbook fixture", sessionId, workbook }) }
+            SourcePeerId = goalWorkbook ? "localgpt" : "codex-typed-workbook-fixture",
+            Properties = new()
+            {
+                ["Parameters"] = goalWorkbook
+                    ? JsonSerializer.SerializeToElement(new { kind = "spreadsheet", title = "Typed workbook fixture", sessionId, page = 1, workbook })
+                    : JsonSerializer.SerializeToElement(new { kind = "spreadsheet", title = "Typed workbook fixture", sessionId, workbook })
+            }
         };
 
     private static void CheckWorkbook(byte[] bytes, string sha256)

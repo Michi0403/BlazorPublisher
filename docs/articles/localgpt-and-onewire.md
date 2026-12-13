@@ -75,3 +75,16 @@ Single-file, interactive-presentation and structured website exports retain each
 The sender serializes the Council team and the complete ordered list of selected model routes into the `council.run` envelope. Host-qualified selections retain the provider, model and endpoint. LocalGPT's receiver execution record identifies which route actually ran.
 
 The PublisherStudio editor owns native insertion. For generated media it compares successive chunks, computes SHA-256, decodes the received asset and records the native object and page identity with the original content measurements. The publication serializes that record with the object. For generated text or spreadsheets, check the owning editor's DOCX text or workbook cells after saving and reopening. These checks occur after capability discovery, dispatch and approval.
+
+## Checking stock balances
+
+In **AI Assist**, choose **Spreadsheet / verified Excel workbook**. Select the open editor and page. With LocalGPT 8.5.0 or later connected, **Check stock balances** accepts one item per line. Enter the name, opening quantity, additions and removals separated by vertical bars.
+
+```text
+Pencils | 20 | 5 | 7
+Folders | 12 | 0 | 3
+```
+
+Use a unique name per row and nonnegative whole numbers. Keep the input within 254 rows and 4,096 characters. The names go in column A in the order entered. The closing quantities in B should be 18 and 9 in this example. The last row should sum them to 27.
+
+The movements go to the Council and to the separate LocalGPT calculation. LocalGPT can correct the numeric balances and SUM once before review. It leaves other columns alone. Check all source numbers and the proposed worksheet before approval. If the names or row order disagree, inspect the request before starting a new one. Leave the field empty for ordinary workbooks.

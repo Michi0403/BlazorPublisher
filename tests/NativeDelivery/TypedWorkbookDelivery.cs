@@ -126,7 +126,7 @@ internal static class TypedWorkbookDelivery
             return 0;
         }
 
-        await CheckAiAssistRequestAsync(services, registry, insertion.DescribeSession(session));
+        await CheckAiAssistRequestAsync(services, registry, insertion.DescribeSession(session), root);
         var notifications = services.GetRequiredService<IUserNotificationService>();
         foreach (var stateToCheck in Enum.GetValues<OneWireWorkStatus>())
         {
@@ -210,13 +210,14 @@ internal static class TypedWorkbookDelivery
     }
 
     private static async Task CheckAiAssistRequestAsync(IServiceProvider services, IPublisherEditorSessionRegistry registry,
-        PublisherEditorSessionSnapshot target)
+        PublisherEditorSessionSnapshot target, string root)
     {
         var connection = DispatchProxy.Create<ILocalGptConnectionService, CapturingCouncilConnection>();
         var capture = (CapturingCouncilConnection)connection;
         var directory = await services.GetRequiredService<IOrganicCapabilityCatalog>().GetCapabilitiesAsync();
         var sender = new PublisherWorkbookCouncilRequestService(connection, registry,
             services.GetRequiredService<IOrganicPermissionStore>(), services.GetRequiredService<IOptions<OrganicPluginOptions>>(),
+            services.GetRequiredService<IFileLocalizationService>(),
             NullLogger<PublisherWorkbookCouncilRequestService>.Instance);
         var goalId = Guid.NewGuid();
         var resultCorrelation = Guid.NewGuid();
@@ -303,6 +304,29 @@ internal static class TypedWorkbookDelivery
             locked.RootElement.GetProperty("WorkbookTitle").GetString() == "Document" &&
             !request.Prompt.Contains("Seed inventory", StringComparison.Ordinal), "Exact sheet names travel separately from model output and the title.");
 
+        var balances = "Acorn North | 16 | 5 | 3\r\nChipmunk | 9 | 0 | 7";
+        async Task RejectBalances(string input)
+        {
+            try { await sender.SubmitAsync(request, target, "Test", "Document", directory, balanceRows: input); }
+            catch (InvalidOperationException) { return; }
+            throw new Exception("Invalid or unsupported balance input reached the transport.");
+        }
+        await RejectBalances(balances);
+        council.UiActivationKeys.Add("localgpt.council.workbook-balances-v1");
+        foreach (var invalid in new[] { " ", "Item|4|9", "|1|2|3", "A|-2|3|4", "A|2|0.5|1", "A|1|2|3|4",
+            "A|1|2|3\n A |2|3|4", "A|2147483648|0|0", new string('a', 4097) })
+            await RejectBalances(invalid);
+        Check(capture.SendCount == 2, "Invalid balances must not be sent.");
+        await sender.SubmitAsync(request, target, "Check the two closing balances.", "Typed workbook fixture", directory,
+            "Inventory & costs", balances);
+        using var checkedRequest = JsonDocument.Parse(request.ExternalProjectContextJson);
+        var rows = checkedRequest.RootElement.GetProperty("WorkbookBalanceRows");
+        Check(capture.SendCount == 3 && rows.GetArrayLength() == 2 && rows[0][0].GetString() == "Acorn North" &&
+            rows[1][3].GetInt32() == 7 && request.Prompt.Contains(rows.GetRawText(), StringComparison.Ordinal),
+            "The original movements reach both the Council and the separate editor context.");
+        await File.WriteAllTextAsync(Path.Combine(root, "balance-context.json"), request.ExternalProjectContextJson);
+        Console.WriteLine("PASS balance input, capability negotiation and invalid movement controls");
+
         target.CurrentPage++;
         try
         {
@@ -310,7 +334,7 @@ internal static class TypedWorkbookDelivery
             throw new Exception("A stale editor page was submitted.");
         }
         catch (InvalidOperationException exception) when (exception.Message.Contains("selected editor or page changed", StringComparison.Ordinal)) { }
-        Check(capture.SendCount == 2, "A changed editor page did not dispatch another Council request.");
+        Check(capture.SendCount == 3, "A changed editor page did not dispatch another Council request.");
 
         void CheckTeamUnavailable(string selection)
         {

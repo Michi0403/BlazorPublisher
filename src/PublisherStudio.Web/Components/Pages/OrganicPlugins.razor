@@ -8,6 +8,7 @@
 @inject IOrganicRuntimeSecurityService RuntimeSecurity
 @inject IOrganicCapabilityCatalog CapabilityCatalog
 @inject IOrganicPermissionStore PermissionStore
+@inject PublisherStudio.Services.Configuration.IFileLocalizationService WorkbookText
 @inject OrganicDocumentCreationStore DocumentCreations
 @inject IOrganicWorkCoordinator WorkCoordinator
 @inject IOrganicResultStore ResultStore
@@ -127,6 +128,14 @@
                     <label>Exact worksheet name (optional)
                         <input @bind="_exactWorksheetName" maxlength="31" placeholder="Use the proposed sheet name" />
                         <small>When filled in, this replaces the proposed sheet name before review. Spaces and capitalization are preserved.</small>
+                    </label>
+                }
+                @if (WorkbookCouncil.SupportsBalanceCheck() || !string.IsNullOrEmpty(_workbookBalanceRows))
+                {
+                    <label>@WorkbookText.Get("Workbook.BalanceLabel")
+                        <DxMemo @bind-Text="_workbookBalanceRows" Rows="3" BindValueMode="BindValueMode.OnInput"
+                                aria-describedby="balance-help" />
+                        <small id="balance-help">@WorkbookText.Get("Workbook.BalanceHelp")</small>
                     </label>
                 }
                 <label>Open PublisherStudio editor
@@ -638,6 +647,7 @@
     private string _verifiedWorkbookStatus = string.Empty;
     private string _verifiedWorkbookTitle = string.Empty;
     private string _exactWorksheetName = string.Empty;
+    private string _workbookBalanceRows = string.Empty;
     private string _verifiedWorkbookTeamKey = "auto";
     private bool _verifiedWorkbookSubmitting;
     /// <summary>
@@ -1269,7 +1279,9 @@
             _verifiedWorkbookStatus = "Submitting the verified workbook request to LocalGPT.";
             var request = NewCouncilRequest(ResolveAiAssistTeamKey());
             request.ModelNames = ConfiguredAiModels;
-            _verifiedWorkbookCorrelation = await WorkbookCouncil.SubmitAsync(request, session, _textGenerationPrompt, _verifiedWorkbookTitle, _capabilities, _exactWorksheetName).ConfigureAwait(true);
+            _verifiedWorkbookCorrelation = await WorkbookCouncil.SubmitAsync(request, session, _textGenerationPrompt,
+                _verifiedWorkbookTitle, _capabilities, _exactWorksheetName, _workbookBalanceRows ?? string.Empty).ConfigureAwait(true);
+            _workbookBalanceRows = string.Empty;
             _textGenerationPrompt = string.Empty;
             _verifiedWorkbookStatus = $"Request {_verifiedWorkbookCorrelation:D} sent. Follow its progress in LocalGPT and review the workbook creation when PublisherStudio requests approval.";
             RefreshVerifiedWorkbookStatus();

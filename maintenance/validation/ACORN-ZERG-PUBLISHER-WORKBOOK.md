@@ -1,5 +1,13 @@
 # PublisherStudio typed workbook receiver
 
+## December 13, 2026 · 5.3.3 with LocalGPT 8.5.0
+
+The Release build passed with zero warnings and errors. AI Assist withheld the movement request when the Council did not advertise support. Nine invalid inputs were rejected before transport. The valid two-item case supplied the same typed facts to the Council and editor context. The test captured that context and used it in the LocalGPT Goal harness.
+
+Native create, reopen, concurrent replay, conflicting input and recovery checks passed in disposable profiles. The receiver workbook SHA-256 was `28488E5293A13CFDA389D005C07866DE8DC840E356D6CDE8127D6630A9EF6E56`. All eight sender variants passed, including an independently verified correction of B2, B3 and the total in B4. The captured request carried no authorization to insert a worksheet. Transport, model responses and approval records were simulated. Live installation and signed paired acceptance are outstanding.
+
+## Original receiver
+
 2026-12-10 · Apple silicon macOS · .NET SDK 10.0.404
 
 The existing `publisher.document.create` capability accepts a structured `workbook` for `kind: "spreadsheet"` through the usual PublisherStudio approval. Typed workbooks require verified 1-Wire protection on the request and completed response, including loopback. Existing text and CSV callers keep their original forms and transport policy. A typed request selects the editor using the existing `sessionId` and specifies a sheet name and rows. Cells accept text, numbers, booleans, nulls and `{"sum":"B2:B3"}` for a same-sheet range of explicit numeric values.

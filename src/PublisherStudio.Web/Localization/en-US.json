@@ -1,4 +1,8 @@
 {
+  "Workbook.BalanceLabel": "Check stock balances (optional)",
+  "Workbook.BalanceHelp": "Enter one row per item as Item | Opening | Added | Removed. LocalGPT checks columns A and B and can correct quantities and the total once before asking for approval.",
+  "Workbook.BalanceInvalid": "Use a unique item name and three nonnegative whole numbers per line, separated by |. Try Pens | 12 | 3 | 2.",
+  "Workbook.BalanceUnavailable": "Reconnect to a LocalGPT version with balance checks or clear the stock rows.",
   "AI Chat could not be resized.": "AI Chat could not be resized.",
   "PanelStudio.FillPanel": "Fill panel",
   "A previously linked LocalGPT was detected. Reconnect only if you approve.": "A previously linked LocalGPT was detected. Reconnect only if you approve.",

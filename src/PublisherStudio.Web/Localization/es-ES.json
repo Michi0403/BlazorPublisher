@@ -1,4 +1,8 @@
 {
+  "Workbook.BalanceLabel": "Verificar existencias (opcional)",
+  "Workbook.BalanceHelp": "Introduzca una fila por artículo con el formato Artículo | Inicial | Entradas | Salidas. LocalGPT comprueba las columnas A y B y puede corregir las cantidades y el total una vez antes de solicitar aprobación.",
+  "Workbook.BalanceInvalid": "Use un nombre de artículo único y tres enteros no negativos por línea, separados por |. Por ejemplo, Lápices | 12 | 3 | 2.",
+  "Workbook.BalanceUnavailable": "Vuelva a conectarse a una versión de LocalGPT con verificación de existencias o borre las filas de existencias.",
   "AI Chat could not be resized.": "No se pudo cambiar el tamaño del chat de IA.",
   "PanelStudio.FillPanel": "Rellenar el panel",
   "A previously linked LocalGPT was detected. Reconnect only if you approve.": "Se detectó una conexión anterior con LocalGPT. Reconecte solo con su autorización.",

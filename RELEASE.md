@@ -1,9 +1,7 @@
-# PublisherStudio 5.3.2 test candidate
+# PublisherStudio 5.3.3 test candidate
 
-Pair with LocalGPT 8.4.2 for qualification. In AI Assist you can set an exact Excel worksheet name separately from the workbook title. Keep the chosen publication open. If the editor reloads, refresh the target list and review the new request.
+Pair with LocalGPT 8.5.0 to check stock balances in AI Assist. For a verified Excel workbook, you can provide the opening quantities, additions and removals separately. Review the resulting workbook before approving insertion. The existing workbook workflow remains available without the optional rows.
 
-Review messages now distinguish approval from execution. The editor warns when the requested target is unavailable. Saved 1-Wire peers can renew trust with local MFA for up to 365 days.
+Installed acceptance, signed trained-media placement and final packaging remain open.
 
-Signed trained-media placement, reopen and replay on the installed candidate pair and final packaging are still open.
-
-[Changes](maintenance/changelogs/CHANGELOG-v5.3.2.md) · [Workbook verification](maintenance/validation/ACORN-ZERG-PUBLISHER-WORKBOOK.md) · [Paired retest](https://github.com/Michi0403/LocalGPT/blob/codex/localgpt-8.4.2/maintenance/validation/VALIDATION-20261212-APPROVAL-RETRY.md)
+[Changes](maintenance/changelogs/CHANGELOG-v5.3.3.md) · [Stock balances](docs/articles/localgpt-and-onewire.md#checking-stock-balances) · [Workbook verification](maintenance/validation/ACORN-ZERG-PUBLISHER-WORKBOOK.md)

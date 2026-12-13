@@ -1,4 +1,8 @@
 {
+  "Workbook.BalanceLabel": "在庫数を確認（任意）",
+  "Workbook.BalanceHelp": "品目ごとに「品目 | 期首在庫 | 入庫 | 出庫」の形式で1行ずつ入力します。LocalGPT は列 A と B を確認し、承認を求める前に数量と合計を1回だけ修正できます。",
+  "Workbook.BalanceInvalid": "各行に重複しない品目名と3つの非負整数を | で区切って入力してください。例として「ペン | 12 | 3 | 2」を入力します。",
+  "Workbook.BalanceUnavailable": "在庫確認に対応した LocalGPT に再接続するか、在庫の行を消去してください。",
   "AI Chat could not be resized.": "AI チャットのサイズを変更できませんでした。",
   "PanelStudio.FillPanel": "パネル全体に広げる",
   "A previously linked LocalGPT was detected. Reconnect only if you approve.": "以前接続した LocalGPT が見つかりました。承認した場合のみ再接続します。",

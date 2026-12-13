@@ -1,4 +1,8 @@
 {
+  "Workbook.BalanceLabel": "Bestände prüfen (optional)",
+  "Workbook.BalanceHelp": "Pro Artikel eine Zeile im Format Artikel | Anfangsbestand | Zugang | Abgang eingeben. LocalGPT prüft die Spalten A und B und kann Mengen und Summe einmal vor der Freigabe korrigieren.",
+  "Workbook.BalanceInvalid": "Je Zeile einen eindeutigen Artikelnamen und drei nicht negative ganze Zahlen mit | trennen. Zum Beispiel Stifte | 12 | 3 | 2.",
+  "Workbook.BalanceUnavailable": "Mit einer LocalGPT-Version mit Bestandsprüfung neu verbinden oder die Bestandszeilen löschen.",
   "AI Chat could not be resized.": "Die Größe des KI-Chats konnte nicht geändert werden.",
   "PanelStudio.FillPanel": "Panel ausfüllen",
   "A previously linked LocalGPT was detected. Reconnect only if you approve.": "Eine zuvor verbundene LocalGPT-Instanz wurde erkannt. Nur mit Ihrer Zustimmung erneut verbinden.",

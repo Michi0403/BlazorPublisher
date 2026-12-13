@@ -1,4 +1,8 @@
 {
+  "Workbook.BalanceLabel": "Vérifier les stocks (facultatif)",
+  "Workbook.BalanceHelp": "Saisissez une ligne par article au format Article | Stock initial | Entrées | Sorties. LocalGPT vérifie les colonnes A et B et peut corriger une fois les quantités et le total avant de demander votre accord.",
+  "Workbook.BalanceInvalid": "Indiquez un article unique et trois entiers positifs ou nuls par ligne, séparés par |. Par exemple, Stylos | 12 | 3 | 2.",
+  "Workbook.BalanceUnavailable": "Reconnectez-vous à une version de LocalGPT avec vérification des stocks ou effacez les lignes de stock.",
   "AI Chat could not be resized.": "Impossible de redimensionner le chat IA.",
   "PanelStudio.FillPanel": "Remplir le panneau",
   "A previously linked LocalGPT was detected. Reconnect only if you approve.": "Une connexion précédente à LocalGPT a été détectée. Reconnectez-vous uniquement avec votre accord.",

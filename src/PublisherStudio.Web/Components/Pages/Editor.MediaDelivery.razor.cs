@@ -47,7 +47,7 @@ public partial class Editor
             }
             else if (kind == "picture")
             {
-                var module = await JS.InvokeAsync<IJSObjectReference>("import", cancellation.Token, "./js/pictureStudioInterop.js?v=4.3.7").ConfigureAwait(true);
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", cancellation.Token, "./js/pictureStudioInterop.js?v=5.3.3-svg1").ConfigureAwait(true);
                 await using (module.ConfigureAwait(true))
                 {
                     var size = await module.InvokeAsync<PictureImageSize>("getPictureImageSize", cancellation.Token, dataUrl).ConfigureAwait(true);

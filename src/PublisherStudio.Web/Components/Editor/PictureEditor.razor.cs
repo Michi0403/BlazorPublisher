@@ -579,7 +579,7 @@ public partial class PictureEditor
         try
         {
             if (!Visible) return;
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/pictureStudioInterop.js?v=4.3.7").ConfigureAwait(true);
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/pictureStudioInterop.js?v=5.3.3-svg1").ConfigureAwait(true);
             _self ??= DotNetObjectReference.Create(this);
             // DevExpress may replace the popup's canvas without recreating this component.
             // Reconfirm the browser-owned binding on *every* render; JS is idempotent

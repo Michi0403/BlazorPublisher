@@ -3097,7 +3097,7 @@
                 var objectName = Files.SafeFileName(selected.Name);
                 var fileName = $"{baseName}-{objectName}.{normalized}";
                 ShowNotice($"Rendering {selected.Name} through Picture Studio as merged {normalized.ToUpperInvariant()}…");
-                var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/pictureStudioInterop.js?v=4.3.7").ConfigureAwait(true);
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/pictureStudioInterop.js?v=5.3.3-svg1").ConfigureAwait(true);
                 try
                 {
                     if (normalized == "svg")
@@ -3144,7 +3144,7 @@
                 var fileName = $"{baseName}-{objectName}-layered.svg";
                 await CloseSelectedPictureExport().ConfigureAwait(true);
                 ShowNotice($"Exporting {selected.Name} with editable Picture Studio layers…");
-                var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/pictureStudioInterop.js?v=4.3.7").ConfigureAwait(true);
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/pictureStudioInterop.js?v=5.3.3-svg1").ConfigureAwait(true);
                 try
                 {
                     await module.InvokeVoidAsync("downloadPictureStudioSvg", selected.PictureSource, fileName).ConfigureAwait(true);

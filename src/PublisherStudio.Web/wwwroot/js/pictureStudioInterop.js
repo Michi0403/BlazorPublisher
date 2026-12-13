@@ -3199,7 +3199,7 @@ export async function importPictureStudioSvg(dataUrl, fileName) { try {
                 opacity: 1,
                 visible,
                 locked: false,
-                blendMode: "Normal",
+                blendMode: 0, // PictureBlendMode.Normal is numeric in Blazor JS interop.
                 brightness: 1,
                 contrast: 1,
                 saturation: 1,
@@ -3225,7 +3225,7 @@ export async function importPictureStudioSvg(dataUrl, fileName) { try {
             layers.push({
                 $type: "svg", id: crypto.randomUUID(), name: String(fileName || "SVG").replace(/\.(?:svg|svgz)$/i, ""),
                 groupPath: "", x: 0, y: 0, width: viewport.width, height: viewport.height,
-                rotation: 0, opacity: 1, visible: true, locked: false, blendMode: "Normal",
+                rotation: 0, opacity: 1, visible: true, locked: false, blendMode: 0,
                 brightness: 1, contrast: 1, saturation: 1, hueRotation: 0, blur: 0,
                 grayscale: 0, sepia: 0, invert: 0, svgMarkup: safeWholeSvgMarkup,
                 sourceFormat: "SVG", sourceElementId: "", preserveAspectRatio: true

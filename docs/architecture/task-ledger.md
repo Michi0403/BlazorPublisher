@@ -3,12 +3,12 @@
 ## 5.3.3 candidate — optional stock balance checks
 
 - **Implemented** in AI Assist, the workbook request service and all six application catalogs. An offline test covers capability negotiation, input rejection and the separate movement rows.
-- **Open** for installed qualification with LocalGPT 8.5.0, editor sleep and reopen, explicit approval, signed delivery and replay. See the [5.3.3 changes](../../maintenance/changelogs/CHANGELOG-v5.3.3.md).
+- **Open** for installed qualification with LocalGPT 8.5.0, editor sleep and reopen, explicit approval, signed delivery and replay. See the [5.3.3 changes](https://github.com/Michi0403/BlazorPublisher/blob/main/maintenance/changelogs/CHANGELOG-v5.3.3.md).
 
 ## 5.3.2 candidate — workbook and approval recovery
 
 - **Closed in source and isolated tests** — the exact tab name uses a negotiated Council capability. Both approval surfaces check the targeted editor and show execution outcomes. Existing receipts remain replayable. See `PublisherWorkbookCouncilRequestService`, `OrganicDocumentCreationStore`, `UserNotificationService` and `tests/NativeDelivery/TypedWorkbookDelivery.cs`.
-- **Partial** — the running 5.3.0 editor disappeared in a background tab while a Council request was pending. Retest the candidate pair with editor sleep, normal save and reopen, trust renewal and trained media. [5.3.2 qualification scope](../../maintenance/changelogs/CHANGELOG-v5.3.2.md).
+- **Partial** — the running 5.3.0 editor disappeared in a background tab while a Council request was pending. Retest the candidate pair with editor sleep, normal save and reopen, trust renewal and trained media. [5.3.2 qualification scope](https://github.com/Michi0403/BlazorPublisher/blob/main/maintenance/changelogs/CHANGELOG-v5.3.2.md).
 - **Deferred** — optional build and signing work across trusted LocalGPT hosts belongs to the following version. Existing open architecture tasks below remain in force.
 
 ## 4.3.4 — Paired LocalGPT semantic-goal recovery

@@ -13,6 +13,10 @@ const js = read('src/PublisherStudio.Web/wwwroot/js/pictureStudioInterop.js');
 const state = read('src/PublisherStudio.Web/Services/PictureEditorStateService.cs');
 const documentService = read('src/PublisherStudio.Web/Services/PictureDocumentService.cs');
 const business = read('src/PublisherStudio.Web/BusinessObjects/PictureStudioModels.cs');
+const svgImport = js.slice(js.indexOf('export async function importPictureStudioSvg'));
+assert.match(business, /enum PictureBlendMode\s*\{\s*Normal,/);
+assert.equal(svgImport.match(/blendMode:\s*0,/g)?.length, 2,
+    'Blazor must receive numeric Normal on both decomposed and single-layer SVG imports.');
 assert(editor.indexOf('"initializePictureStudio"') < editor.indexOf('if (_pendingRasterInitialization'),
     'Bind the canvas before asynchronous GIF/raster loading can trigger frame callbacks.');
 assert(editor.includes('if (_module is null || !Visible || !_initialized) return;'));

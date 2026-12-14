@@ -8,6 +8,8 @@ Within the **Future2** direction it is the standalone creative/productivity side
 
 This site is the maintained product and architecture documentation. It uses the same documentation shell as LocalGPT, so navigation, search, themes, side rails, and generated API pages behave consistently. 🐾
 
+[PublisherStudio website](https://localgptbymichi0403.legendarymichi.eu/publisherstudio) · [Feature gallery](https://localgptbymichi0403.legendarymichi.eu/publisherstudio/features) · [Downloads](https://localgptbymichi0403.legendarymichi.eu/publisherstudio#downloads)
+
 ## Choose a path
 
 ### 🌸 Use PublisherStudio

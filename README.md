@@ -2,11 +2,13 @@
 
 PublisherStudio is an open-source, local-first .NET 10 and Blazor publishing environment for documents, stories, pictures, spreadsheets, presentations, websites, video, streaming, and reusable interactive panels. It is designed to remain useful as a standalone application while optionally cooperating with LocalGPT and organic 1-Wire peers.
 
+**[Official PublisherStudio website](https://localgptbymichi0403.legendarymichi.eu/publisherstudio)** · [PublisherStudio feature gallery](https://localgptbymichi0403.legendarymichi.eu/publisherstudio/features)
+
 [5.3.3 · Mediocre Meerkat](https://github.com/Michi0403/BlazorPublisher/releases/tag/v533) · [5.3.4 · Inept Impala preview](RELEASE.md) · [User guide](https://michi0403.github.io/BlazorPublisher/) · [Release history](maintenance/changelogs/)
 
 ## Install and update
 
-Download the package for your platform from the [latest release](https://github.com/Michi0403/BlazorPublisher/releases/latest). On macOS, open the `.pkg` and follow Installer, or open the DMG and drag PublisherStudio to Applications. Launch it from Applications. See the [installation guide](docs/articles/installer-and-updates.md) for platform-specific steps.
+Choose your platform on the [PublisherStudio downloads page](https://localgptbymichi0403.legendarymichi.eu/publisherstudio#downloads) or get the [latest release on GitHub](https://github.com/Michi0403/BlazorPublisher/releases/latest). On macOS, open the `.pkg` and follow Installer, or open the DMG and drag PublisherStudio to Applications. Launch it from Applications. See the [installation guide](docs/articles/installer-and-updates.md) for platform-specific steps.
 
 PublisherStudio can be used on its own. See [LocalGPT and 1-Wire](docs/articles/localgpt-and-onewire.md) to connect the applications and use PublisherStudio tools from LocalGPT.
 
@@ -14,7 +16,7 @@ PublisherStudio can be used on its own. See [LocalGPT and 1-Wire](docs/articles/
 
 PublisherStudio is the creative/productivity side of the broader **Future2** direction: user-owned software and AI infrastructure that does not require a centralized corporate or government service to own the user's data, tools, or workflow. Cloud and web services can be integrated where useful, but local operation and human authority remain first-class.
 
-Together, LocalGPT and PublisherStudio demonstrate that the same open .NET foundation can cover both AI orchestration and ordinary creative/productivity software. The intended scale ranges from one person's workstation to independently operated local infrastructure, with explicit interfaces for cooperating systems rather than mandatory platform lock-in.
+Together, [LocalGPT](https://localgptbymichi0403.legendarymichi.eu/) and PublisherStudio demonstrate that the same open .NET foundation can cover both AI orchestration and ordinary creative/productivity software. The intended scale ranges from one person's workstation to independently operated local infrastructure, with explicit interfaces for cooperating systems rather than mandatory platform lock-in.
 
 ## Build
 

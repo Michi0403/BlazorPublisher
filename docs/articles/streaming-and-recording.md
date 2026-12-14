@@ -2,6 +2,12 @@
 
 Streaming Studio combines scenes, live inputs, chat, hotkeys, recording, and output control in one local session.
 
+## Test local playback
+
+In **Streaming setup → Advanced**, use **Set up FFmpeg** for [installation guidance](pictures-and-media.md#set-up-ffmpeg). Leave the FFmpeg path blank for automatic discovery or select the executable in the streaming machine settings. Apply your settings and refresh native devices.
+
+For a private check, leave all public provider outputs disabled. Under **Company / LAN**, select **Local computer only** and **Browser + HLS**. Keep the token requirement on and verify the bind address is `127.0.0.1`. Apply, start the stream and share just the publication tab. Check playback on the same machine and use **Stop session** when finished. Treat viewing URLs as private. Automatic page following belongs to the editor tab that started the session.
+
 ## Session flow
 
 1. Open Streaming Studio.

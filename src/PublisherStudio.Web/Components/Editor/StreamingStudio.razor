@@ -585,6 +585,7 @@
                             @if (_nativeDevices.Count == 0)
                             {
                                 <div class="streaming-inline-empty">No native targets listed. Verify FFmpeg and the operating-system capture permissions, then refresh.</div>
+                                <FfmpegSetupHelp Streaming="true" />
                             }
                             else
                             {
@@ -628,6 +629,7 @@
                                 <label class="streaming-check-field compact"><input type="checkbox" @bind="_draft.FollowSelectedPage" /><span><b>Follow selected Publisher page</b><small>Use the current editor page as program.</small></span></label>
                                 <label><span>Fixed program page</span><select @bind="_draft.ProgramPageId" disabled="@_draft.FollowSelectedPage"><option value="">First page</option>@foreach (var documentPage in Document.Pages) { <option value="@documentPage.Id">@documentPage.Name</option> }</select></label>
                             </div>
+                            <FfmpegSetupHelp Streaming="true" />
                             <div class="streaming-information-box"><i class="pub-icon pub-icon-command"></i><span>Auto prefers NVENC, Quick Sync, AMF, or VideoToolbox before software encoding. Capture and encoder services run in the same PublisherStudio process; browser reconnects do not create a second application.</span></div>
                         </div>
     </Template>

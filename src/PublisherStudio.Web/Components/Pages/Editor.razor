@@ -640,6 +640,21 @@
     /// Stores the internal spreadsheet editor session identifier state used by <see cref="Editor"/> while executing its surrounding workflow.
     /// </summary>
     private Guid _spreadsheetEditorSessionId;
+    private Guid? _ownedStreamingSessionId;
+
+    /// <summary>Session notifications refresh the ribbon without feeding another editor's page into the shared stream.</summary>
+    private void StreamingStatusChanged()
+    {
+        try
+        {
+            TaskRunner.Run(nameof(Editor), nameof(StreamingStatusChanged), _ => InvokeAsync(StateHasChanged));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not refresh the streaming ribbon.");
+            throw;
+        }
+    }
     /// <summary>
     /// Stores the internal spreadsheet editor target identifier state used by <see cref="Editor"/> while executing its surrounding workflow.
     /// </summary>
@@ -885,7 +900,7 @@
         try
         {
             State.Changed += StateChanged;
-            StreamingSession.Changed += StateChanged;
+            StreamingSession.Changed += StreamingStatusChanged;
             StreamingSession.HotkeyTriggered += HandleGlobalStreamingHotkey;
             LocalGptConnection.Changed += LocalGptConnectionChanged;
             LocalGptDiscovery.Changed += OnReconnectDiscoveryChanged;
@@ -1028,7 +1043,8 @@
     {
         try
         {
-            if (StreamingSession.Snapshot.Mode != PublicationStreamSessionMode.Idle
+            if (_ownedStreamingSessionId is { } owner && StreamingSession.Snapshot.SessionId == owner
+                && StreamingSession.Snapshot.Mode != PublicationStreamSessionMode.Idle
                 && State.Document.Streaming.FollowSelectedPage
                 && StreamingSession.Snapshot.ProgramPageId != State.SelectedPageId)
                 StreamingSession.SetProgramPage(State.SelectedPageId);
@@ -5452,6 +5468,9 @@
                 await StreamingSession.StartAsync(State.Document, dryRun).ConfigureAwait(true);
                 if (StreamingSession.Snapshot.SessionId is not { } sessionId)
                     throw new InvalidOperationException(StreamingSession.Snapshot.StatusText);
+                _ownedStreamingSessionId = sessionId;
+                if (State.Document.Streaming.FollowSelectedPage)
+                    StreamingSession.SetProgramPage(State.SelectedPageId);
                 var configuredOutputBitrate = State.Document.Streaming.Outputs
                     .Where(output => output.Enabled)
                     .Select(output => (long)output.VideoBitrateKbps * 1000L)
@@ -6185,7 +6204,7 @@
             if (_disposed) return;
             _disposed = true;
             State.Changed -= StateChanged;
-            StreamingSession.Changed -= StateChanged;
+            StreamingSession.Changed -= StreamingStatusChanged;
             StreamingSession.HotkeyTriggered -= HandleGlobalStreamingHotkey;
             _mediaAiCancellation?.Cancel();
             _objectAiCancellation?.Cancel();

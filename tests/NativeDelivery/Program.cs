@@ -49,6 +49,12 @@ if (args is [var transcriptPhase, var transcriptDirectory] && transcriptPhase is
 if (args is ["--saved-trust-renewal", var trustDirectory])
     return await SavedTrustRenewal.RunAsync(trustDirectory);
 
+if (args is ["--ffmpeg-guidance"])
+{
+    await FfmpegGuidanceChecks.RunAsync();
+    return 0;
+}
+
 if (args.Length is < 1 or > 2 || !(OperatingSystem.IsWindows() || OperatingSystem.IsLinux()))
     throw new ArgumentException("Run from the repository root on Windows or Linux. Pass the FFmpeg path and optionally a new JSON evidence file path.");
 
@@ -74,6 +80,7 @@ try
     await using var app = builder.Build();
     await using var scope = app.Services.CreateAsyncScope();
     var services = scope.ServiceProvider;
+    await FfmpegGuidanceChecks.RunAsync(services);
     var routes = Enumerable.Range(1, 172).Select(index => $"Ollama — model @ http://codex-test-{index}:11434").ToArray();
     var routeParser = services.GetRequiredService<PublicationEditorTextService>();
     var envelopeFactory = services.GetRequiredService<IOrganicWireEnvelopeFactory>();

@@ -1,0 +1,4 @@
+.ffmpeg-guidance, .ffmpeg-instructions { min-width: 0; max-width: 100%; }
+.ffmpeg-instructions { border: 1px solid #8797ae70; border-radius: .55rem; padding: .8rem; overflow-wrap: anywhere; line-height: 1.45; }
+p { margin: .55rem 0; }
+code { padding: .12em .25em; background: #7182a31c; color: inherit; white-space: pre-wrap; user-select: text; }

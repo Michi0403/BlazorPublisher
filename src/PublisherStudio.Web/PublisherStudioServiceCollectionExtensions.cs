@@ -100,6 +100,7 @@ public static class PublisherStudioServiceCollectionExtensions
         AddSingleton<PublicationComponentService, PublicationComponentService>(services);
         AddSingleton<PanelDocumentService, PanelDocumentService>(services);
         AddSingleton<IMediaConversionService, MediaConversionService>(services);
+        AddSingleton<IFfmpegSetupService, FfmpegSetupService>(services);
         AddSingleton<IPublisherFileFormatCapabilityService, PublisherFileFormatCapabilityService>(services);
         AddSingleton<PublicationWebhookStore, PublicationWebhookStore>(services);
         AddSingleton<PublicationLiveDataRegistry, PublicationLiveDataRegistry>(services);

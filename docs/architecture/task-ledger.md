@@ -1,5 +1,11 @@
 # PublisherStudio release task ledger
 
+## 5.3.4 candidate — media setup and page following
+
+- **Closed** the multi-tab page feedback loop. Two editor tabs stayed open while the active publisher served a protected loopback HLS stream. A two-second fragment decoded to 120 frames with stereo audio.
+- **Closed** missing FFmpeg guidance in Media Converter and Streaming Studio. A macOS browser check kept the chosen MP4 across installation and completed a VP9/Opus export. The portable NativeDelivery checks cover all platform instructions, gated Council requests, cancellation and repeated page notifications.
+- **Partial** for hands-on Windows and Linux installation and advice from a paired production Council. The regression test uses a controlled Council response.
+
 ## 5.3.3 candidate — optional stock balance checks
 
 - **Implemented** in AI Assist, the workbook request service and all six application catalogs. An offline test covers capability negotiation, input rejection and the separate movement rows.

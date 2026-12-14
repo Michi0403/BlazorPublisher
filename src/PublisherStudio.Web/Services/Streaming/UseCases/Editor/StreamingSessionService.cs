@@ -301,6 +301,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     {
     try
     {
+            if (_snapshot.ProgramPageId == pageId) return;
             _snapshot.ProgramPageId = pageId;
             if (_snapshot.SessionId is { } sessionId)
                 _taskRunner.Run(nameof(StreamingSessionService), nameof(SetProgramPage), cancellationToken => _mediaHost.SetProgramPageAsync(sessionId, pageId, cancellationToken));

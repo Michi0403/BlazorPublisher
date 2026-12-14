@@ -1,6 +1,7 @@
 @namespace PublisherStudio.Components.Editor
 @implements IAsyncDisposable
 @inject IMediaConversionService Conversions
+@inject IFileLocalizationService SetupText
 @inject IJSRuntime JS
 @inject PublicationMediaAssetStore MediaAssets
 @inject IPublisherRuntimePolicyDataService RuntimePolicy
@@ -110,11 +111,20 @@
                     }
                     else if (!_capabilities.Available)
                     {
-                        <div class="inline-error"><strong>FFmpeg is not available</strong><p>@_capabilities.InstallationHint</p></div>
+                        <div class="inline-error"><strong>@SetupText.Get("FF.Missing")</strong></div>
+                        <FfmpegSetupHelp Recheck="RecheckFfmpegAsync" />
                     }
                     else
                     {
-                        <div class="inline-success"><strong>@_capabilities.Version</strong><small>@_capabilities.Executable</small></div>
+                        <div class="inline-success"><strong>@_capabilities.Version</strong>
+                            <DxAccordion>
+                                <Items>
+                                    <DxAccordionItem Text="@SetupText.Get("FF.Path")">
+                                        <ContentTemplate Context="ffmpegLocation"><small>@_capabilities.Executable</small></ContentTemplate>
+                                    </DxAccordionItem>
+                                </Items>
+                            </DxAccordion>
+                        </div>
                     }
 
                     <DxFormLayout CssClass="razor-section-layout-owner">
@@ -378,6 +388,28 @@
     /// Stores the internal capabilities state used by <see cref="MediaConverterStudio"/> while executing its surrounding workflow.
     /// </summary>
     private MediaConversionCapabilities? _capabilities;
+
+    /// <summary>Rechecks the local FFmpeg installation without discarding the user's source and options.</summary>
+    private async Task RecheckFfmpegAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var current = await Conversions.GetCapabilitiesAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            _capabilities = current;
+            if (current.Available) EnsurePreset();
+            _error = current.Available ? string.Empty : SetupText.Get("FF.Missing");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            Logger.LogDebug("Media Converter FFmpeg refresh canceled.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("Media Converter FFmpeg refresh failed ({Kind}).", ex.GetType().Name);
+            throw;
+        }
+    }
     /// <summary>
     /// Stores the browser file dependency used by <see cref="MediaConverterStudio"/> to delegate that application responsibility to its owning collaborator.
     /// </summary>

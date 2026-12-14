@@ -14,6 +14,18 @@ Media objects use ordered segments. You can trim, split, merge, copy, replace, a
 
 Video regions are stored as normalized source coordinates, so they remain aligned across different source sizes. Audio uses time only and does not pretend to have a two-dimensional region.
 
+## Set up FFmpeg
+
+Open **File → Media Converter Studio**. If FFmpeg is missing or fails the startup check, follow the instructions for the computer running PublisherStudio. The browser may be on another device. Follow the [FFmpeg project’s download links](https://ffmpeg.org/download.html) for other package options.
+
+- In Windows PowerShell, use `winget install --id Gyan.FFmpeg --exact --source winget`.
+- On macOS with [Homebrew](https://formulae.brew.sh/formula/ffmpeg), use `brew install ffmpeg`.
+- On Debian or Ubuntu, use `sudo apt install ffmpeg`. On other Linux distributions, use the distribution package manager.
+
+Run `ffmpeg -version` and `ffmpeg -encoders` in a new terminal. Click **Check again** to refresh the preset list with the current source still selected. If automatic detection fails, check `PublisherStudio:FFmpegPath` and then `PUBLISHERSTUDIO_FFMPEG`. The first takes priority. Set the full path to the executable or clear stale overrides. Restart PublisherStudio if you changed its environment.
+
+With LocalGPT connected and Council requests approved, **Ask LocalGPT** asks for setup advice using the operating system, studio and interface language. The request excludes the source media and executable path. Read the reply before running any commands yourself.
+
 ## Recording preview
 
 The live preview keeps the active browser media stream attached to the preview element. If Blazor replaces the video element, a bounded watchdog reattaches the stream. Saved recording data stays separate from the preview surface.

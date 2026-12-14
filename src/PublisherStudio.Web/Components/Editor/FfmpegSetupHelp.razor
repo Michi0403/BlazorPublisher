@@ -1,0 +1,154 @@
+@namespace PublisherStudio.Components.Editor
+@implements IDisposable
+@inject IFfmpegSetupService Setup
+@inject ILocalGptConnectionService Connection
+@inject IFileLocalizationService Text
+@inject ISupervisedTaskRunner Runner
+@inject ILogger<FfmpegSetupHelp> Logger
+
+<div class="razor-component-boundary">
+<DxFormLayout CssClass="razor-component-layout-owner ffmpeg-guidance">
+    <DxFormLayoutItem ColSpanMd="12">
+        <Template Context="setupInstructions">
+            <DxButton Text="@HelpTitle" RenderStyle="ButtonRenderStyle.Secondary" Click="Toggle" />
+            @if (_show)
+            {
+            <div class="ffmpeg-instructions">
+                <p>@Text.Get("FF." + Setup.Platform)</p>
+                @if (Setup.InstallCommand.Length > 0)
+                {
+                    <code>@Setup.InstallCommand</code>
+                }
+                <p><a href="https://ffmpeg.org/download.html" target="_blank" rel="noopener noreferrer">@Text.Get("FF.Sources") ↗</a></p>
+                <p>@Text.Get("FF.Check") <code>ffmpeg -version</code> · <code>ffmpeg -encoders</code></p>
+                <p>@Text.Get(Streaming ? "FF.Stream" : "FF.Convert")</p>
+                @if (Recheck.HasDelegate)
+                {
+                    <DxButton Text="@Text.Get("FF.Again")" Enabled="@(!_busy)" Click="RetryAsync" />
+                }
+                @if (Setup.CanAsk)
+                {
+                    <p>@Text.Get("FF.Share")</p>
+                    <DxButton Text="@Text.Get("Ask LocalGPT")" Enabled="@(!_busy)" Click="AskAsync" />
+                }
+                else
+                {
+                    <p>@Text.Get("FF.Link")</p>
+                }
+                <div role="status" aria-live="polite">
+                    @if (_busy)
+                    {
+                        <span>@Text.Get("FF.Wait")</span>
+                    }
+                    else if (!string.IsNullOrEmpty(_answer))
+                    {
+                        <p style="white-space:pre-wrap">@_answer</p>
+                    }
+                </div>
+            </div>
+            }
+        </Template>
+    </DxFormLayoutItem>
+</DxFormLayout>
+</div>
+
+@code {
+    /// <summary>Shows the streaming profile setting instead of the converter configuration.</summary>
+    [Parameter] public bool Streaming { get; set; }
+    /// <summary>Requests a fresh capability probe from the owning studio.</summary>
+    [Parameter] public EventCallback<CancellationToken> Recheck { get; set; }
+    private readonly CancellationTokenSource _lifetime = new();
+    private bool _busy;
+    private bool _show;
+    private string HelpTitle => $"{Text.Get("FF.Title")} · {Setup.Platform}";
+
+    private void Toggle()
+    {
+        try { _show = !_show; }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not toggle FFmpeg help.");
+            throw;
+        }
+    }
+    private bool _disposed;
+    private string? _answer;
+
+    protected override Task OnInitializedAsync()
+    {
+        try
+        {
+            _show = !Streaming;
+            Connection.Changed += OnConnectionChanged;
+            return base.OnInitializedAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not observe the LocalGPT link.");
+            throw;
+        }
+    }
+
+    private void OnConnectionChanged()
+    {
+        try
+        {
+            if (!_disposed)
+                Runner.Run(nameof(FfmpegSetupHelp), nameof(OnConnectionChanged), _ =>
+                    InvokeAsync(() => { if (!_disposed) StateHasChanged(); }));
+        }
+        catch (Exception ex) { Logger.LogWarning(ex, "Could not refresh FFmpeg help."); }
+    }
+
+    private async Task RetryAsync()
+    {
+        if (_busy || _disposed) return;
+        try
+        {
+            _busy = true;
+            _answer = null;
+            await Recheck.InvokeAsync(_lifetime.Token);
+        }
+        catch (OperationCanceledException) when (_disposed) { Logger.LogDebug("FFmpeg recheck closed."); }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("FFmpeg recheck failed ({Kind}).", ex.GetType().Name);
+            _answer = Text.Get("FF.Failed");
+            OperationalNotifications.Warning(_answer, Text.Get("FF.Title"), nameof(FfmpegSetupHelp));
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task AskAsync()
+    {
+        if (_busy || _disposed) return;
+        try
+        {
+            _busy = true;
+            _answer = null;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+            timeout.CancelAfter(TimeSpan.FromMinutes(3));
+            _answer = await Setup.AskAsync(Streaming, timeout.Token);
+        }
+        catch (OperationCanceledException) when (_disposed) { Logger.LogDebug("FFmpeg help closed."); }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("LocalGPT setup guidance unavailable ({Kind}).", ex.GetType().Name);
+            _answer = Text.Get("FF.Failed");
+        }
+        finally { _busy = false; }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        try
+        {
+            _disposed = true;
+            Connection.Changed -= OnConnectionChanged;
+            _lifetime.Cancel();
+        }
+        catch (Exception ex) { Logger.LogWarning(ex, "Could not close FFmpeg help."); }
+        finally { _lifetime.Dispose(); }
+    }
+}

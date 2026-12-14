@@ -85,8 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The hosted Arm64 runner repeatedly disconnected during the Pages Chrome check.
-        os: [windows-latest, macos-26-intel]
+        os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6

@@ -32,20 +32,28 @@ internal static partial class TrainedWireDelivery
         var editor = new PublisherWorkbookCouncilRequestService(connection, registry,
             services.GetRequiredService<IOrganicPermissionStore>(), services.GetRequiredService<IOptions<OrganicPluginOptions>>(),
             services.GetRequiredService<IFileLocalizationService>(), NullLogger<PublisherWorkbookCouncilRequestService>.Instance);
-        var request = new OneWireCouncilRequest { TeamKey = "auto", IncludeMemory = false, SaveToMemory = false };
         var capabilities = await services.GetRequiredService<IOrganicCapabilityCatalog>().GetCapabilitiesAsync();
-        await editor.SubmitAsync(request, insertion.DescribeSession(session),
-            """Keep exactly this order ["Chipmunk","Acorn North"]. Ask if the orders conflict.""",
-            "Order control", capabilities, "Inventory & costs", "Acorn North|16|5|3\nChipmunk|9|0|7");
-        Check(capture.SendCount == 1 && capture.Request == request, "Expected one workbook request.");
-        var envelope = services.GetRequiredService<IOrganicWireEnvelopeFactory>()
-            .CreateCouncilEnvelope(request, localPeer, capture.State.PeerId);
-        // No operator is present. The receiver captures the Goal without invoking a Council.
-        envelope.UserConfirmed = false;
-        await security.ProtectOutgoingAsync(envelope, token);
-        Check(envelope.SecurityMode == OneWireSecurityMode.EncryptedAndSigned && envelope.Properties is null,
-            "Unprotected editor request.");
+        var factory = services.GetRequiredService<IOrganicWireEnvelopeFactory>();
         var codec = services.GetRequiredService<IOrganicPluginProtocolCodec>();
-        await exchange.SendAsync("workbook.request", codec.Serialize(envelope));
+        var correlations = new HashSet<Guid>();
+
+        async Task SendAsync(string file, string instruction)
+        {
+            var request = new OneWireCouncilRequest { TeamKey = "auto", IncludeMemory = false, SaveToMemory = false };
+            await editor.SubmitAsync(request, insertion.DescribeSession(session), instruction,
+                "Order control", capabilities, "Inventory & costs", "Acorn North|16|5|3\nChipmunk|9|0|7");
+            var envelope = factory.CreateCouncilEnvelope(request, localPeer, capture.State.PeerId);
+            Check(envelope.CorrelationId != Guid.Empty && correlations.Add(envelope.CorrelationId) &&
+                capture.SendCount == correlations.Count && capture.Request == request, "Expected independent workbook requests.");
+            // No operator is present. The receiver captures the Goal without invoking a Council.
+            envelope.UserConfirmed = false;
+            await security.ProtectOutgoingAsync(envelope, token);
+            Check(envelope.SecurityMode == OneWireSecurityMode.EncryptedAndSigned && envelope.Properties is null,
+                "Unprotected editor request.");
+            await exchange.SendAsync(file, codec.Serialize(envelope));
+        }
+
+        await SendAsync("workbook.request", """Keep exactly this order ["Chipmunk","Acorn North"]. Ask if the orders conflict.""");
+        await SendAsync("review.request", """Keep exactly this order ["Acorn North","Chipmunk"].""");
     }
 }

@@ -47,7 +47,7 @@ internal static partial class TrainedWireDelivery
         {
             try { await SendWorkbookOrderAsync(services, exchange, security, localPeer, token); }
             finally { Check(await security.RevokeTrustAsync("localgpt"), "Workbook fixture trust cleanup failed."); }
-            Console.WriteLine("PASS signed editor request, no document creation.");
+            Console.WriteLine("PASS signed editor requests for conflicting and consistent orders, no document creation.");
             return 0;
         }
         if (storyStatus)

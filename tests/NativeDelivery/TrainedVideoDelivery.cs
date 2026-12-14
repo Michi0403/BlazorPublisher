@@ -15,7 +15,7 @@ internal static partial class TrainedWireDelivery
     private const string Mime = "video/mp4";
     private const double Duration = 9d / 4;
 
-    internal static async Task<int> RunAsync(IServiceProvider services, string directory, bool replay, bool storyStatus)
+    internal static async Task<int> RunAsync(IServiceProvider services, string directory, bool replay, bool storyStatus, bool workbookOrder)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var token = timeout.Token;
@@ -43,6 +43,13 @@ internal static partial class TrainedWireDelivery
             finally { CryptographicOperations.ZeroMemory(seed); }
         }
         Check((await security.GetTrustedPeersAsync()).Single().PeerId == "localgpt", "Wrong fixture peer.");
+        if (workbookOrder)
+        {
+            try { await SendWorkbookOrderAsync(services, exchange, security, localPeer, token); }
+            finally { Check(await security.RevokeTrustAsync("localgpt"), "Workbook fixture trust cleanup failed."); }
+            Console.WriteLine("PASS signed editor request, no document creation.");
+            return 0;
+        }
         if (storyStatus)
         {
             await VerifyStoryStatusAsync(services, exchange, security, localPeer, token);

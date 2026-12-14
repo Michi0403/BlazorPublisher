@@ -23,7 +23,7 @@ internal static class TypedWorkbookDelivery
 
     internal static async Task<int> RunAsync(bool replay, string scratchDirectory, bool trainedImageOnly = false,
         bool crashWorkbook = false, bool trainedTranscript = false, bool goalWorkbook = false, bool trainedVideo = false,
-        bool storyStatus = false)
+        bool storyStatus = false, bool workbookOrder = false)
     {
         var root = Path.GetFullPath(scratchDirectory);
         Directory.CreateDirectory(root);
@@ -55,8 +55,8 @@ internal static class TypedWorkbookDelivery
         var services = scope.ServiceProvider;
         if (trainedImageOnly)
             return await TrainedImageDelivery.RunAsync(services, root, replay);
-        if (trainedVideo || storyStatus)
-            return await TrainedWireDelivery.RunAsync(services, root, replay, storyStatus);
+        if (trainedVideo || storyStatus || workbookOrder)
+            return await TrainedWireDelivery.RunAsync(services, root, replay, storyStatus, workbookOrder);
         if (crashWorkbook)
             return await WorkbookCrashRecovery.RunAsync(services, root, replay);
         if (trainedTranscript)

@@ -32,6 +32,8 @@ if (args.Contains("-version") || args.Contains("-encoders"))
 
 if (args is [var phase, var scratchDirectory] && phase is "--typed-workbook-create" or "--typed-workbook-replay")
     return await TypedWorkbookDelivery.RunAsync(phase == "--typed-workbook-replay", scratchDirectory);
+if (args is ["--workbook-order-request", var orderDirectory])
+    return await TypedWorkbookDelivery.RunAsync(false, orderDirectory, workbookOrder: true);
 if (args is [var goalPhase, var goalDirectory] && goalPhase is "--goal-workbook-create" or "--goal-workbook-replay")
     return await TypedWorkbookDelivery.RunAsync(goalPhase == "--goal-workbook-replay", goalDirectory, goalWorkbook: true);
 if (args is [var crashPhase, var crashDirectory] && crashPhase is "--typed-workbook-crash-save" or "--typed-workbook-crash-recover")

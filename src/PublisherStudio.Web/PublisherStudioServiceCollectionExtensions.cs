@@ -1,3 +1,4 @@
+using System.Reflection;
 using PublisherStudio.Controllers;
 using PublisherStudio.Diagnostics;
 using PublisherStudio.BusinessObjects;
@@ -45,6 +46,8 @@ public static class PublisherStudioServiceCollectionExtensions
         {
         var configurationDocument = configuration.Get<PublisherStudioConfigurationDocument>()
             ?? throw new InvalidDataException("PublisherStudio configuration could not be loaded.");
+        var title = typeof(PublisherStudioServiceCollectionExtensions).Assembly.GetCustomAttribute<AssemblyTitleAttribute>()?.Title;
+        services.AddSingleton(new PublisherRelease(title ?? "PublisherStudio"));
         services.AddSingleton(configurationDocument.Twitch);
         services.AddSingleton(configurationDocument.OrganicPlugins);
         services.AddSingleton(configurationDocument.PublisherStudio);

@@ -2,6 +2,7 @@
 @page "/"
 @implements IDisposable
 @inject EditorStateService State
+@inject PublisherRelease ReleaseInfo
 @inject PublicationComponentService ComponentService
 @inject PublicationEditorTextService EditorText
 @inject PublicationFileService Files
@@ -37,7 +38,7 @@
 <DxFormLayout CssClass="razor-component-layout-owner Editor">
     <DxFormLayoutItem ColSpanMd="12">
         <Template Context="formItemContext001">
-<PageTitle>BlazorPublisher</PageTitle>
+<PageTitle>@ReleaseInfo.Title</PageTitle>
 <OrganicDocumentCreationBridge />
 
 <UserNotificationHost />

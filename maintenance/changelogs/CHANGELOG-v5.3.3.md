@@ -1,4 +1,4 @@
-# PublisherStudio 5.3.3 candidate
+# PublisherStudio 5.3.3 · Mediocre Meerkat
 
 This update follows [5.3.2](CHANGELOG-v5.3.2.md) and pairs with LocalGPT 8.5.0.
 

@@ -2,7 +2,7 @@
 
 PublisherStudio is an open-source, local-first .NET 10 and Blazor publishing environment for documents, stories, pictures, spreadsheets, presentations, websites, video, streaming, and reusable interactive panels. It is designed to remain useful as a standalone application while optionally cooperating with LocalGPT and organic 1-Wire peers.
 
-[Latest release](https://github.com/Michi0403/BlazorPublisher/releases/latest) · [User guide](https://michi0403.github.io/BlazorPublisher/) · [Release history](maintenance/changelogs/)
+[5.3.3 · Mediocre Meerkat](https://github.com/Michi0403/BlazorPublisher/releases/tag/v533) · [5.3.4 · Inept Impala preview](RELEASE.md) · [User guide](https://michi0403.github.io/BlazorPublisher/) · [Release history](maintenance/changelogs/)
 
 ## Install and update
 

@@ -1,6 +1,8 @@
 # PublisherStudio release task ledger
 
-## 5.3.4 candidate — media setup and page following
+## 5.3.4 candidate · Inept Impala
+
+- **Closed** release naming in the editor and Help. The application title carries the paired codename while protocol versions and filenames retain their numeric format.
 
 - **Closed** the multi-tab page feedback loop. Two editor tabs stayed open while the active publisher served a protected loopback HLS stream. A two-second fragment decoded to 120 frames with stereo audio.
 - **Closed** missing FFmpeg guidance in Media Converter and Streaming Studio. A macOS browser check kept the chosen MP4 across installation and completed a VP9/Opus export. The portable NativeDelivery checks cover all platform instructions, gated Council requests, cancellation and repeated page notifications.

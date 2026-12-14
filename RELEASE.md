@@ -1,4 +1,6 @@
-# PublisherStudio 5.3.4 test candidate
+# PublisherStudio 5.3.4 · Inept Impala
+
+*The Undersuperiority Series · Test candidate*
 
 Media Converter and Streaming Studio now offer [FFmpeg setup help](docs/articles/pictures-and-media.md#set-up-ffmpeg). The editor that starts a stream controls automatic page following. [Try private playback](docs/articles/streaming-and-recording.md#test-local-playback).
 

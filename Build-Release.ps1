@@ -74,6 +74,20 @@ $webProject = Join-Path $root "src/PublisherStudio.Web/PublisherStudio.Web.cspro
 $setupProject = Join-Path $root "src/PublisherStudio.InstallerConsole/PublisherStudio.InstallerConsole.csproj"
 $appVersion = Resolve-ProjectVersion -ProjectPath $webProject
 $setupVersion = Resolve-ProjectVersion -ProjectPath $setupProject
+# The paired Undersuperiority Series title is display metadata. Tags and package names stay numeric.
+$releaseAnimal = ([xml](Get-Content -LiteralPath $webProject -Raw -Encoding UTF8)).SelectSingleNode('/Project/PropertyGroup/ReleaseCodename')
+if ($null -eq $releaseAnimal -or [string]::IsNullOrWhiteSpace($releaseAnimal.InnerText)) {
+    Write-Warning 'Choose the paired animal codename for this release.'
+}
+else {
+    $releaseTitle = "PublisherStudio $appVersion $([char]0x00B7) $($releaseAnimal.InnerText.Trim())"
+    Write-Host "GitHub release title   $releaseTitle"
+    $releaseNotesPath = Join-Path $root 'RELEASE.md'
+    if (-not (Test-Path -LiteralPath $releaseNotesPath -PathType Leaf) -or
+        (Get-Content -LiteralPath $releaseNotesPath -Encoding UTF8 -TotalCount 1) -cne "# $releaseTitle") {
+        Write-Warning 'Check the release notes heading against the application version and animal codename.'
+    }
+}
 # Every publish below passes these versions explicitly, so a csproj edit during a long release run cannot mix versions between RIDs.
 if ($appVersion -ne $setupVersion) { throw "PublisherStudio application version $appVersion does not match setup version $setupVersion." }
 $buildStorageScript = Join-Path $root 'build/RepositoryBuildStorage.Common.ps1'

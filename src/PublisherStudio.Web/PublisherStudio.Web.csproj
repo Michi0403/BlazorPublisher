@@ -8,6 +8,8 @@
     <AssemblyName>PublisherStudio.Web</AssemblyName>
     <Version>5.3.4</Version>
     <Product>PublisherStudio</Product>
+    <ReleaseCodename>Inept Impala</ReleaseCodename>
+    <AssemblyTitle>$(Product) $(Version) · $(ReleaseCodename)</AssemblyTitle>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
     <ApplicationIcon>..\..\assets\PublisherStudio.ico</ApplicationIcon>

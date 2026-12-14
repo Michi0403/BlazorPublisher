@@ -3,6 +3,7 @@
 @inject PublisherStudio.Services.Documentation.IPublisherDocumentationCatalogService Documentation
 @inject IUserNotificationService Notifications
 @inject ILogger<Help> Logger
+@inject PublisherRelease ReleaseInfo
 @inject NavigationManager Navigation
 @inject IPublisherDocumentationViewerService Viewer
 @inject PublisherStudio.Services.Configuration.IApplicationPathService ApplicationPaths
@@ -11,13 +12,13 @@
 <DxFormLayout CssClass="razor-component-layout-owner Help">
     <DxFormLayoutItem ColSpanMd="12">
         <Template Context="formItemContext001">
-<PageTitle>PublisherStudio Documentation</PageTitle>
+<PageTitle>@ReleaseInfo.Title · Documentation</PageTitle>
 <UserNotificationHost />
 
 <main class="publisher-help-page">
     <header class="publisher-help-hero">
         <div class="publisher-help-copy">
-            <p class="publisher-help-kicker">PublisherStudio @Status.Version · documentation nook 🐾</p>
+            <p class="publisher-help-kicker">@ReleaseInfo.Title · documentation nook 🐾</p>
             <h1>Help and documentation</h1>
             <p>Open the complete guide, keep a PDF nearby, or jump straight to the part of the studio you are using now.</p>
             <div class="publisher-help-status" aria-label="Documentation status">

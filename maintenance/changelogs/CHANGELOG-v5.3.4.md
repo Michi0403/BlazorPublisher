@@ -1,4 +1,4 @@
-# PublisherStudio 5.3.4
+# PublisherStudio 5.3.4 · Inept Impala
 
 - Find the FFmpeg command for your computer and check the installation without choosing your source file again.
 - Ask an approved LocalGPT Council for help configuring Media Converter or Streaming Studio.

@@ -1,5 +1,10 @@
 # PublisherStudio release task ledger
 
+## Windows download sources · Unreleased
+
+- **Closed in source** — preserve the existing one-click installation and local ZIP options, choose a fixed source by command line and use the website after GitHub network failures. The maintained test is `tests/InstallerReleaseSource`.
+- **Partial verification** — checked the real 5.3.4 release pairs on x64, x86 and ARM64 with the offline test transport. Cross-publishing and both PowerShell installer guards passed. Native Windows installation and update behavior still require Windows. See the [unreleased changes](../../maintenance/changelogs/CHANGELOG-unreleased-windows-source.md).
+
 ## 5.3.4 candidate · Inept Impala
 
 - **Closed** release naming in the editor and Help. The application title carries the paired codename while protocol versions and filenames retain their numeric format.

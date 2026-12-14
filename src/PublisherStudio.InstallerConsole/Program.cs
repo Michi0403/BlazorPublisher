@@ -308,25 +308,16 @@ internal static class Program
             var zipPath = options.PublisherStudioZipPath ?? Path.Combine(Environment.CurrentDirectory, expectedApplicationAsset);
             var setupZipPath = options.PublisherStudioSetupZipPath ?? Path.Combine(Environment.CurrentDirectory, expectedSetupAsset);
 
-            await EnsureReleaseAssetAsync(
-                global::ProjectConsoleIdentity.ConsoleProductIdentity.RepositorySlug,
-                expectedApplicationAsset,
-                zipPath,
-                options.PublisherStudioZipPath,
-                logger,
-                options,
-                setupAsset: false,
-                runtimeIdentifier: runtimeIdentifier).ConfigureAwait(false);
-
-            await EnsureReleaseAssetAsync(
-                global::ProjectConsoleIdentity.ConsoleProductIdentity.RepositorySlug,
-                expectedSetupAsset,
-                setupZipPath,
-                options.PublisherStudioSetupZipPath,
-                logger,
-                options,
-                setupAsset: true,
-                runtimeIdentifier: runtimeIdentifier).ConfigureAwait(false);
+            using var releases = new WindowsReleaseDownloads(logger, SetupOperatorConsole.CancellationToken);
+            (zipPath, setupZipPath) = await releases.AcquireAsync(
+                options.ReleaseSource, expectedApplicationAsset, expectedSetupAsset, zipPath, setupZipPath,
+                options.PublisherStudioZipPath is not null, options.PublisherStudioSetupZipPath is not null,
+                setup => EnsureReleaseAssetAsync(
+                    global::ProjectConsoleIdentity.ConsoleProductIdentity.RepositorySlug,
+                    setup ? expectedSetupAsset : expectedApplicationAsset,
+                    setup ? setupZipPath : zipPath,
+                    setup ? options.PublisherStudioSetupZipPath : options.PublisherStudioZipPath,
+                    logger, options, setup, runtimeIdentifier)).ConfigureAwait(false);
 
             ValidateReleaseArchive(
                 zipPath,
@@ -344,6 +335,7 @@ internal static class Program
                 throw new InvalidOperationException("LOCALAPPDATA could not be resolved.");
 
             var targetPath = Path.Combine(localAppData, "PublisherStudio");
+            releases.CheckInstalledVersion(targetPath, GetRuntimeFolderName());
 
             if (options.ForceDelete)
                 DeleteIfExists(targetPath, logger);
@@ -1543,6 +1535,10 @@ internal static class Program
             await DownloadFileAsync(directUrl, destinationPath, logger, options, expectedSize: null).ConfigureAwait(false);
             return;
         }
+        catch (OperationCanceledException) when (SetupOperatorConsole.CancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception directException)
         {
             logger.LogWarning(directException,
@@ -2331,6 +2327,9 @@ internal sealed record ShortcutDefinition(
 /// </summary>
 internal sealed class CliOptions
 {
+    /// <summary>Source for Windows application and setup ZIPs. Explicit files take precedence.</summary>
+    public ReleaseSource ReleaseSource { get; private set; } = ReleaseSource.Auto;
+
     /// <summary>
     /// Gets or sets a value indicating whether show help applies to the CLI state.
     /// </summary>
@@ -2435,6 +2434,11 @@ internal sealed class CliOptions
     {
         List<string> argsList = args.ToList();
         var options = new CliOptions();
+        if (argsList.Count == 2 && argsList[0].Equals("--release-source", StringComparison.OrdinalIgnoreCase))
+        {
+            options.ReleaseSource = WindowsReleaseDownloads.Parse(argsList[1]);
+            argsList.Clear();
+        }
         if (argsList.Count == 0)
         {
             argsList.Add("--install-publisherstudio");
@@ -2495,6 +2499,9 @@ internal sealed class CliOptions
                     break;
                 case "--check-ffmpeg":
                     options.CheckFfmpeg = true;
+                    break;
+                case "--release-source":
+                    options.ReleaseSource = WindowsReleaseDownloads.Parse(NextValue(argsList, ref i, arg));
                     break;
                 case "--publisherstudio-zip":
                 case "--blazorpublisher-zip":
@@ -2609,6 +2616,7 @@ Options:
   --install-ffmpeg                   Check for FFmpeg and install it with an available OS package manager.
   --check-ffmpeg                     Report whether FFmpeg is available without installing it.
   --skip-ffmpeg                      Skip the automatic FFmpeg check/install during application installation or update.
+  --release-source <mode>   Windows ZIPs: auto (GitHub then website), github or website.
   --publisherstudio-zip <path>       Override the local PublisherStudio application ZIP download path.
   --publisherstudio-setup-zip <path> Override the local PublisherStudio setup ZIP download path.
   --publisherstudio-exe <path>       Override the PublisherStudio.Web executable path.

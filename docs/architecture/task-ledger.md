@@ -3,9 +3,12 @@
 ## Windows download sources · Unreleased
 
 - **Closed in source** — preserve the existing one-click installation and local ZIP options, choose a fixed source by command line and use the website after GitHub network failures. The maintained test is `tests/InstallerReleaseSource`.
-- **Partial verification** — checked the real 5.3.4 release pairs on x64, x86 and ARM64 with the offline test transport. Cross-publishing and both PowerShell installer guards passed. Native Windows installation and update behavior still require Windows. See the [unreleased changes](../../maintenance/changelogs/CHANGELOG-unreleased-windows-source.md).
+- **Verified** all three 5.3.4 Windows pairs offline and over HTTPS. Cross-publishing and both PowerShell installer checks passed. The [Windows runner](https://github.com/Michi0403/BlazorPublisher/actions/runs/49424776352) tested setup help with standard input closed, invalid source arguments and simulated GitHub outages.
+- **Pending** a native Windows installation and upgrade. See the [unreleased changes](../../maintenance/changelogs/CHANGELOG-unreleased-windows-source.md).
 
-## 5.3.4 candidate · Inept Impala
+## 5.3.4 · Inept Impala
+
+- **Published** [v534](https://github.com/Michi0403/BlazorPublisher/releases/tag/v534) at `bdc13abc`. Verified all 26 public file hashes and the four notarized Mac installers. The [download page](https://localgptbymichi0403.legendarymichi.eu/publisherstudio#downloads) serves ten installer and application files directly.
 
 - **Closed** release naming in the editor and Help. The application title carries the paired codename while protocol versions and filenames retain their numeric format.
 

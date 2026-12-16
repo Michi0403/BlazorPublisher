@@ -1,10 +1,10 @@
 # PublisherStudio release task ledger
 
-## Windows download sources · Unreleased
+## 5.3.5 · Jittery Jackrabbit
 
 - **Closed in source** — preserve the existing one-click installation and local ZIP options, choose a fixed source by command line and use the website after GitHub network failures. The maintained test is `tests/InstallerReleaseSource`.
 - **Verified** all three 5.3.4 Windows pairs offline and over HTTPS. Cross-publishing and both PowerShell installer checks passed. The [Windows runner](https://github.com/Michi0403/BlazorPublisher/actions/runs/49424776352) tested setup help with standard input closed, invalid source arguments and simulated GitHub outages.
-- **Pending** a native Windows installation and upgrade. See the [unreleased changes](https://github.com/Michi0403/BlazorPublisher/blob/main/maintenance/changelogs/CHANGELOG-unreleased-windows-source.md).
+- **Pending** a native Windows installation and upgrade. See the [5.3.5 changes](https://github.com/Michi0403/BlazorPublisher/blob/main/maintenance/changelogs/CHANGELOG-v5.3.5.md).
 
 ## 5.3.4 · Inept Impala
 

@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
     <title>@ReleaseInfo.Title</title>
+    <meta name="publisherstudio-version" content="@(typeof(App).Assembly.GetName().Version?.ToString(3))" />
     <script src="js/javascript-diagnostics.js"></script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23059669'/%3E%3Cpath d='M20 14h17c10 0 16 5 16 14S47 42 37 42h-7v10H20V14zm10 9v10h7c4 0 6-2 6-5s-2-5-6-5h-7z' fill='white'/%3E%3C/svg%3E" />
     @DxResourceManager.RegisterTheme(Themes.OfficeWhite)
@@ -44,7 +45,7 @@
     <script src="js/tooltipRuntime.js"></script>
     <script src="js/automationInterop.js?v=4.8.7"></script>
     <script src="js/secureCaptureInterop.js"></script>
-    <script type="module" src="js/publisherInterop.js?v=5.2.2-media"></script>
+    <script type="module" src="js/publisherInterop.js?v=@(typeof(App).Assembly.GetName().Version?.ToString(3))"></script>
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>

@@ -8488,6 +8488,23 @@ body{margin:0;font-family:Segoe UI,system-ui,sans-serif;user-select:text}
 @media (prefers-reduced-motion:reduce){.ps-slide,.website-publication [data-publication-element]{animation-duration:.001ms!important;animation-delay:0ms!important}}
 @media print{html,body{width:auto;height:auto;overflow:visible!important;background:#fff!important}.website-publication{position:static;display:block!important;overflow:visible}.ps-stage{position:static;left:auto;top:auto;width:auto!important;height:auto!important;overflow:visible;transform:none!important;box-shadow:none}.ps-slide,.ps-slide[hidden]{position:relative;display:block!important;inset:auto;overflow:hidden;break-after:page}.website-publication .print-page{position:relative;left:auto;top:auto;margin:0 auto;box-shadow:none;transform:none!important}.ps-controls{display:none!important}}
 `;
+    // Keep each offline filename beside its source so ZIP and single-file exports share the same load order.
+    const scripts = [
+        ['js/vendor/jquery.min.js', jquerySource],
+        ['js/vendor/devextreme.js', devExtremeSource],
+        ['js/vendor/devextreme-license.js', devExtremeLicenseSource],
+        ['js/vendor/vectormap-world.js', worldMapSource],
+        ['js/vendor/vectormap-europe.js', europeMapSource],
+        ['js/vendor/vectormap-eurasia.js', eurasiaMapSource],
+        ['js/vendor/vectormap-africa.js', africaMapSource],
+        ['js/vendor/vectormap-usa.js', usaMapSource],
+        ['js/vendor/vectormap-canada.js', canadaMapSource],
+        ['js/live-data-runtime.js', liveDataSource],
+        ['js/component-runtime.js', componentRuntimeSource],
+        ['js/tooltip-runtime.js', tooltipRuntimeSource],
+        ['js/publisher-runtime.js', runtime]
+    ];
+    exportOptions.scriptPaths?.push(...scripts.map(([path]) => path));
     const exportCulture = String(source.dataset.publicationCulture || document.documentElement.lang || 'en-US');
     return `<!doctype html>
 <html lang="${escapeHtml(exportCulture)}">
@@ -8501,24 +8518,9 @@ ${css}
 ${modeCss}
 </style>
 </head>
-<body>${publication.outerHTML}<script>${safeScript(jquerySource)}</script><script>${safeScript(devExtremeSource)}</script><script>${safeScript(devExtremeLicenseSource)}</script><script>${safeScript(worldMapSource)}</script><script>${safeScript(europeMapSource)}</script><script>${safeScript(eurasiaMapSource)}</script><script>${safeScript(africaMapSource)}</script><script>${safeScript(usaMapSource)}</script><script>${safeScript(canadaMapSource)}</script><script>${safeScript(liveDataSource)}</script><script>${safeScript(componentRuntimeSource)}</script><script>${safeScript(tooltipRuntimeSource)}</script><script>${safeScript(runtime)}</script></body>
+<body>${publication.outerHTML}${scripts.map(([, code]) => `<script>${safeScript(code)}</script>`).join('')}</body>
 </html>`;
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:buildPublisherSingleHtml@7328', __javascriptError); throw __javascriptError; }}
-
-const structuredExportScriptPaths = [
-    'js/vendor/jquery.min.js',
-    'js/vendor/devextreme.js',
-    'js/vendor/vectormap-world.js',
-    'js/vendor/vectormap-europe.js',
-    'js/vendor/vectormap-eurasia.js',
-    'js/vendor/vectormap-africa.js',
-    'js/vendor/vectormap-usa.js',
-    'js/vendor/vectormap-canada.js',
-    'js/vendor/devextreme-license.js',
-    'js/live-data-runtime.js',
-    'js/component-runtime.js',
-    'js/publisher-runtime.js'
-];
 
 function structuredWebsiteOptions(options = {}) { try {
     const imageMode = ['preserve', 'png', 'webp', 'avif'].includes(String(options.imageMode || '').toLowerCase())
@@ -8793,7 +8795,9 @@ async function replaceStructuredDataUrls(value, prefix, resolveAsset) { try {
 
 async function buildPublisherStructuredSite(title, rawOptions = {}) { try {
     const options = structuredWebsiteOptions(rawOptions);
+    const scriptPaths = [];
     const standaloneHtml = await buildPublisherSingleHtml(options.mode, title, {
+        scriptPaths,
         aiChatEndpointPath: rawOptions.aiChatEndpointPath,
         deferMediaOptimization: true
     });
@@ -8901,9 +8905,12 @@ async function buildPublisherStructuredSite(title, rawOptions = {}) { try {
     }
 
     const scripts = [...exportedDocument.querySelectorAll('script')];
+    // Publication content can contain scripts before the runtime appended at the end of the body.
+    const runtimeStart = scripts.length - scriptPaths.length;
+    if (runtimeStart < 0) throw new Error('The exported website is missing required runtime scripts.');
     for (let index = 0; index < scripts.length; index++) {
         const script = scripts[index];
-        const path = structuredExportScriptPaths[index] || `js/runtime-${String(index + 1).padStart(2, '0')}.js`;
+        const path = scriptPaths[index - runtimeStart] || `js/runtime-${String(index + 1).padStart(2, '0')}.js`;
         addFile(path, new Blob([script.textContent || ''], { type: 'text/javascript;charset=utf-8' }), true);
         script.textContent = '';
         script.setAttribute('src', path);
@@ -8911,7 +8918,7 @@ async function buildPublisherStructuredSite(title, rawOptions = {}) { try {
 
     const uniqueWarnings = [...new Set(warnings)];
     const manifest = {
-        publisherStudioVersion: '2.2.4',
+        publisherStudioVersion: document.querySelector('meta[name="publisherstudio-version"]')?.content || null,
         kind: options.mode,
         generatedUtc: new Date().toISOString(),
         assetCount,

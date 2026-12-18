@@ -1,5 +1,9 @@
 # PublisherStudio release task ledger
 
+## 5.3.6 · Klutzy Kiwi
+
+- **Partial** — 5.3.5 was withdrawn because the Mac package restricted access to root. Verify the replacement on an installed Mac before publication. The release scripts are unchanged.
+
 ## 5.3.5 · Jittery Jackrabbit
 
 - **Closed in source** — preserve the existing one-click installation and local ZIP options, choose a fixed source by command line and use the website after GitHub network failures. The maintained test is `tests/InstallerReleaseSource`.

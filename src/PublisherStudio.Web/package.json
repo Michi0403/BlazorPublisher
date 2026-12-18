@@ -61,9 +61,9 @@
     "test:media-recording-preview": "node ../../tests/mediaRecordingPreviewResilience.test.mjs"
   },
   "dependencies": {
-    "devexpress-aspnetcore-spreadsheet": "26.1.6",
-    "devextreme": "26.1.6",
-    "devextreme-dist": "26.1.6",
+    "devexpress-aspnetcore-spreadsheet": "26.2.3",
+    "devextreme": "26.2.3",
+    "devextreme-dist": "26.2.3",
     "jquery": "3.7.1"
   }
 }

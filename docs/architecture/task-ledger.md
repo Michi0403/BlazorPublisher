@@ -1,5 +1,9 @@
 # PublisherStudio release task ledger
 
+## 5.3.7 · Lost Lemur
+
+- **Partial** — Upgrade the editor, Spreadsheet and website export assets together to 26.2.3 with .NET 10.0.16. Verify the signed package on an installed Mac and open an exported site offline.
+
 ## 5.3.6 · Klutzy Kiwi
 
 - **Partial** — 5.3.5 was withdrawn because the Mac package restricted access to root. Verify the replacement on an installed Mac before publication. The release scripts are unchanged.

@@ -1,29 +1,29 @@
 {
   "schemaVersion": 5,
-  "devExtremeVersion": "26.1.6",
+  "devExtremeVersion": "26.2.3",
   "authoritativeRuntimePackage": "devextreme",
-  "authoritativeRuntimePackageVersion": "26.1.6",
-  "restoredPackageVersion": "26.1.6",
-  "lockedPackageVersion": "26.1.6",
-  "lockedPackageResolved": "https://registry.npmjs.org/devextreme-dist/-/devextreme-dist-26.1.6.tgz",
-  "lockedPackageIntegrity": "sha512-FJxphNXxBFGMGz83pHZeiCYVty4eK/jkdJEZ+y1j97ej196E7ZzHO1CyPSvOXFSW6UBuKAlY08kuIHgjmYnRSw==",
+  "authoritativeRuntimePackageVersion": "26.2.3",
+  "restoredPackageVersion": "26.2.3",
+  "lockedPackageVersion": "26.2.3",
+  "lockedPackageResolved": "https://registry.npmjs.org/devextreme-dist/-/devextreme-dist-26.2.3.tgz",
+  "lockedPackageIntegrity": "sha512-fdo+cpV0NZmSlGa9p7nqpKb7lmqEHB941gDA44CUtG5UpDrj7f6EU9QQGbiRl8wY1+nmQDP++IG4uCYjRqQFfQ==",
   "lockVerification": "npm-sri",
-  "restoredPackageMetadataVersion": "26.1.6",
-  "copiedPackageMetadataVersion": "26.1.6",
-  "preparedAtUtc": "2026-11-26T00:25:28.359Z",
+  "restoredPackageMetadataVersion": "26.2.3",
+  "copiedPackageMetadataVersion": "26.2.3",
+  "preparedAtUtc": "2026-12-18T19:07:38.233Z",
   "package": "devextreme-dist",
   "assets": [
     {
       "path": "devextreme-dist/js/dx.all.js",
       "source": "wwwroot/vendor/devextreme-dist/js/dx.all.js",
-      "bytes": 5992420,
-      "sha256": "fb84029df8af8680e2858050a0cd0206310139fbe9a12b6918b93025c5d46e80"
+      "bytes": 6168725,
+      "sha256": "3327d62024b3a265384494a0da66bd0e697cd807117d23a98442231600ac2959"
     },
     {
       "path": "devextreme-dist/css/dx.light.css",
       "source": "wwwroot/vendor/devextreme-dist/css/dx.light.css",
-      "bytes": 708199,
-      "sha256": "a6096e06eb3410adf8a5ab577e9456e29a86c26296c3c93686f93215b251cd36"
+      "bytes": 722623,
+      "sha256": "d2f40dc2906986ef71678be27390951e1ca1b3f05a308c788c913c33800d76f3"
     }
   ]
 }

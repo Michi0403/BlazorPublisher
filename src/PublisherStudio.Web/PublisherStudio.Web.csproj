@@ -6,14 +6,14 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <RootNamespace>PublisherStudio</RootNamespace>
     <AssemblyName>PublisherStudio.Web</AssemblyName>
-    <Version>5.3.6</Version>
+    <Version>5.3.7</Version>
     <Product>PublisherStudio</Product>
-    <ReleaseCodename>Klutzy Kiwi</ReleaseCodename>
+    <ReleaseCodename>Lost Lemur</ReleaseCodename>
     <AssemblyTitle>$(Product) $(Version) · $(ReleaseCodename)</AssemblyTitle>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
     <ApplicationIcon>..\..\assets\PublisherStudio.ico</ApplicationIcon>
-    <DevExpressVersion>26.1.6</DevExpressVersion>
+    <DevExpressVersion>26.2.3</DevExpressVersion>
     <RuntimeIdentifiers>win-x64;win-x86;win-arm64;linux-x64;linux-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
     <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
     <PublishTrimmed>false</PublishTrimmed>
@@ -50,10 +50,10 @@
     <PackageReference Include="DevExpress.Blazor.RichEdit.ja" Version="$(DevExpressVersion)" />
     <PackageReference Include="DevExpress.AspNetCore.Spreadsheet" Version="$(DevExpressVersion)" />
     <PackageReference Include="DevExpress.Drawing.Skia" Version="$(DevExpressVersion)" />
-    <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="10.0.15" />
-    <PackageReference Include="System.CodeDom" Version="10.0.15" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.15" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="10.0.16" />
+    <PackageReference Include="System.CodeDom" Version="10.0.16" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageReference Include="System.ServiceModel.Http" Version="10.0.652802" />
     <PackageReference Include="System.ServiceModel.NetTcp" Version="10.0.652802" />
     <PackageReference Include="System.ServiceModel.Primitives" Version="10.0.652802" />

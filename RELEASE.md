@@ -1,4 +1,8 @@
-# PublisherStudio 5.3.7 · Lost Lemur
+# PublisherStudio 5.3.8 · Mumbling Mole
+
+**In development.** [Editor export changes](maintenance/changelogs/CHANGELOG-v5.3.8.md)
+
+## PublisherStudio 5.3.7 · Lost Lemur
 
 ## .NET 10.0.16 and DevExpress 26.2.3
 

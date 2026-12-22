@@ -51,3 +51,71 @@ try{$null=$service.ExportTableText([string[]]@('same','Same'),$rows,$false,$fals
 try{$null=$service.ExportStoryText((Convert-StoryTestDocument '<!DOCTYPE xml [<!ENTITY x "x">]><xml>&x;</xml>'),$false)}catch{$invalid++}
 if($invalid -ne 2){throw 'Bad input accepted'}
 Write-Output 'Story Markdown and JSON, selection Markdown and JSON, UTF-8, escaping, source integrity, 42 rows and invalid inputs passed.'
+
+# Exercise the compiled editor registry through callbacks only. No server, publication or profile writes.
+[void][Reflection.Assembly]::LoadFrom((Join-Path $shared 'Microsoft.Extensions.Options.dll'))
+$sessionLog = [Microsoft.Extensions.Logging.Abstractions.NullLogger[PublisherStudio.Services.OrganicPlugins.PublisherEditorSessionRegistry]]::Instance
+$options = [Microsoft.Extensions.Options.Options]::Create[PublisherStudio.BusinessObjects.OrganicPluginOptions]([PublisherStudio.BusinessObjects.OrganicPluginOptions]::new())
+$registry = [PublisherStudio.Services.OrganicPlugins.PublisherEditorSessionRegistry]::new($options, $null, $sessionLog)
+$script:targets = @{}
+$script:deliveryCalls = 0
+$describe = {
+    param([guid]$id)
+    [Threading.Tasks.Task]::FromResult[PublisherStudio.BusinessObjects.PublisherEditorSessionSnapshot]($script:targets[$id])
+}
+$create = {
+    param($request)
+    $script:deliveryCalls++
+    $result = [PublisherStudio.BusinessObjects.PublisherDocumentCreateResult]@{ Success = $true }
+    [Threading.Tasks.Task]::FromResult[PublisherStudio.BusinessObjects.PublisherDocumentCreateResult]($result)
+}
+function Register-DeliveryTestPage([guid]$publication, [guid]$page) {
+    $id = $registry.Register($describe, $create, $null)
+    $script:targets[$id] = [PublisherStudio.BusinessObjects.PublisherEditorSessionSnapshot]@{
+        Id = $id
+        CurrentPage = 1
+        PublicationId = $publication
+        CurrentPageId = $page
+        Title = 'Identical title'
+    }
+    return $script:targets[$id]
+}
+function Assert-DeliveryTestRoute([string]$id, [guid]$expected) {
+    $r = $registry.CreateAsync($id, $order, [Threading.CancellationToken]::None, $null).GetAwaiter().GetResult()
+    if ($r.Success -ne ($expected -ne [guid]::Empty) -or ($r.Success -and $r.SessionId -ne $expected)) {
+        throw 'Document delivery did not honor the selected page and session.'
+    }
+}
+$sessions = foreach ($index in 1..10) { Register-DeliveryTestPage ([guid]::NewGuid()) ([guid]::NewGuid()) }
+$chosen = $sessions[6]
+$order = [PublisherStudio.BusinessObjects.PublisherDocumentCreateRequest]@{
+    Kind = 'pdf'
+    ExpectedPageId = $chosen.CurrentPageId
+    ExpectedPublicationId = $chosen.PublicationId
+    TargetPage = 1
+}
+Assert-DeliveryTestRoute '' ([guid]::Empty)
+Assert-DeliveryTestRoute $chosen.Id $chosen.Id
+$registry.Unregister($chosen.Id)
+Assert-DeliveryTestRoute $chosen.Id ([guid]::Empty)
+$reconnected = Register-DeliveryTestPage $chosen.PublicationId $chosen.CurrentPageId
+Assert-DeliveryTestRoute $chosen.Id $reconnected.Id
+$null = Register-DeliveryTestPage $chosen.PublicationId $chosen.CurrentPageId
+Assert-DeliveryTestRoute $chosen.Id ([guid]::Empty)
+if ($script:deliveryCalls -ne 2) { throw 'Unexpected document delivery callback count.' }
+Write-Output 'Selected page, missing tab, unique reconnect and ambiguous reconnect passed with ten same-title sessions.'
+
+$layoutLog = [Microsoft.Extensions.Logging.Abstractions.NullLogger[PublisherStudio.Services.Publication.PublicationElementLayoutService]]::Instance
+$layout = [PublisherStudio.Services.Publication.PublicationElementLayoutService]::new($layoutLog)
+$existing = [PublisherStudio.BusinessObjects.PublicationElement[]]@(
+    [PublisherStudio.BusinessObjects.TextFrameElement]@{ X=21; Y=25; Width=165; Height=35; Visible=$true }
+    [PublisherStudio.BusinessObjects.TextFrameElement]@{ X=20; Y=67; Width=170; Height=6; Visible=$true }
+)
+foreach ($width in 90,125) {
+    $height = if ($width -eq 90) { 45 } else { 78 }
+    $slot = $layout.FindAvailablePlacement($existing, $width, $height, 210, 297)
+    if ($slot.Y -lt 73 -or $slot.Y + $height -gt 297 -or $slot.X -lt 0 -or $slot.X + $width -gt 210) {
+        throw 'The incoming Story would cover the starter title or extend beyond the page.'
+    }
+}
+Write-Output 'Both Story placements clear existing elements and page edges.'

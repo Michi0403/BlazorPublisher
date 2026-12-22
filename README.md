@@ -4,7 +4,7 @@ PublisherStudio is an open-source, local-first .NET 10 and Blazor publishing env
 
 **[Official PublisherStudio website](https://localgptbymichi0403.legendarymichi.eu/publisherstudio)** · [PublisherStudio feature gallery](https://localgptbymichi0403.legendarymichi.eu/publisherstudio/features)
 
-[Latest download](https://github.com/Michi0403/BlazorPublisher/releases/latest) · [5.3.8 · Mumbling Mole (in development)](RELEASE.md) · [User guide](https://michi0403.github.io/BlazorPublisher/) · [Release history](maintenance/changelogs/)
+[Latest download](https://github.com/Michi0403/BlazorPublisher/releases/latest) · [5.3.8 · Mumbling Mole](RELEASE.md) · [User guide](https://michi0403.github.io/BlazorPublisher/) · [Release history](maintenance/changelogs/)
 
 ## Install and update
 

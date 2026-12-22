@@ -1,6 +1,20 @@
 # PublisherStudio 5.3.8 · Mumbling Mole
 
-**In development.** [Editor export changes](maintenance/changelogs/CHANGELOG-v5.3.8.md)
+## Take your work into another editor
+
+Story now exports text and tables as Markdown or UTF-8 JSON. In Spreadsheet, select the cells you need and download the reviewed range in either format. Keep your original for images, formulas and page layout.
+
+## Send results to the right page
+
+With LocalGPT 9.0.9, choose the publication and page before approving a document. PublisherStudio can render a text PDF on the server while the publication stays in the background. The editable Story goes into available space on that page. If a connection drops, a unique match can resume the handoff. If several tabs match, choose the destination again.
+
+## Review a page or a video frame
+
+Open a PDF in your browser or pause a video. In Picture Studio, choose Capture, then Tab or screen. Select the intended tab in the browser picker. Review the captured image with a local vision model and check the text before sending it to Edit Story.
+
+[Changes and test coverage](maintenance/changelogs/CHANGELOG-v5.3.8.md) · [Qualification](docs/architecture/task-ledger.md)
+
+Release notes written and contributed by Codex.
 
 ## PublisherStudio 5.3.7 · Lost Lemur
 

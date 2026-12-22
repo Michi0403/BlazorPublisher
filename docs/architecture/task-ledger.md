@@ -1,5 +1,11 @@
 # PublisherStudio release task ledger
 
+## 5.3.8 · Mumbling Mole
+
+- **Closed** for the portable text conversion checks. The maintained export test covers Markdown, JSON, UTF-8, range selection, original document integrity and rejected input.
+- **Partial** for document delivery. The session registry test checks a selected destination, a closed tab, a unique reconnect and an ambiguous reconnect. Placement checks protect the existing title. A paired development run returned a readable PDF with the publication in the background.
+- **Partial** for media review. An approved Edge tab still reached LocalGPT and local OCR read all four lines. Verify recording, editable Story placement, input devices and website export on the installed build before publication.
+
 ## 5.3.7 · Lost Lemur
 
 - **Partial** — Upgrade the editor, Spreadsheet and website export assets together to 26.2.3 with .NET 10.0.16. Verify the signed package on an installed Mac and open an exported site offline.

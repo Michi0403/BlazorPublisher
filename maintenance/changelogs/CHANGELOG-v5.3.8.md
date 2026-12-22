@@ -1,13 +1,16 @@
 # PublisherStudio 5.3.8 · Mumbling Mole
 
-**In development.**
-
-## Editor export checklist
+## Editor and delivery checklist
 
 - [ ] Use existing ribbon command paths and verify keyboard, mouse, pen, touch and controller access.
 - [ ] Preserve selection, unsaved edits and native project save. Check modal and notification behavior on failure or cancellation.
 - [ ] Check UTF-8 output, escaped Markdown, explicit formatting loss and download cleanup.
-- [ ] Verify native and website export contracts and license assets. No canvas objects, layer ordering or media renderer changes are planned.
+- [ ] Verify native and website export contracts and license assets.
+- [ ] Check selection, movement, sizing, rotation, duplication, deletion and layer ordering for captured images and Stories.
+- [ ] Check overlay stacking, cancelled browser selections, capture track cleanup, error notifications and disconnect handling.
+- [ ] Check page placement and the rendered result in preview, PDF, website, raster, SVG and video exports where supported.
+
+**Closed** in the automated export checks are portable text encoding, original document integrity and validation of unsupported inputs. **Partial** coverage remains for tab capture, document delivery and the editor interactions above. The paired development apps returned the selected poem PDF and a still of its browser tab. Full installed-app qualification is pending.
 
 ## Portable copies
 

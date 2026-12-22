@@ -38,9 +38,12 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
                 Kind = ReadString(parameters, "kind"),
                 Title = ReadString(parameters, "title"),
                 Content = ReadString(parameters, "content"),
+                UseMarkdown = ReadString(parameters, "contentFormat") == "markdown",
                 Presentation = ReadString(parameters, "presentation"),
                 TargetPage = parameters.TryGetProperty("page", out var page) && page.ValueKind == JsonValueKind.Number && page.TryGetInt32(out var pageNumber) ? pageNumber : null
             };
+            if (request.UseMarkdown && request.Kind != "text")
+                throw new ArgumentException("Only a Word Story can accept Markdown.");
             if (parameters.TryGetProperty("targetPageId", out var targetPage))
             {
                 if (targetPage.ValueKind != JsonValueKind.String || !targetPage.TryGetGuid(out var pageId) || pageId == Guid.Empty ||

@@ -219,6 +219,7 @@ public static class PublisherStudioServiceCollectionExtensions
         services.AddHostedService<LocalGptDiscoveryHostedService>();
 
         AddScoped<EditorStateService, EditorStateService>(services);
+        AddScoped<BrowserCaptureService, BrowserCaptureService>(services);
         AddScoped<PublisherAiDocumentInsertionService, PublisherAiDocumentInsertionService>(services);
         AddScoped<PictureEditorStateService, PictureEditorStateService>(services);
         AddArchitectureDescriptors(services);

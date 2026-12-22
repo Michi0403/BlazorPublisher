@@ -31,6 +31,9 @@
 
             <DxRibbon CssClass="picture-studio-ribbon categorized-ribbon" SizeMode="SizeMode.Medium" AdaptivityAutoCollapseItemsToGroups="true">
                 <DxRibbonTab Text='@LT("Home")'>
+                    <DxRibbonGroup Text='@LT("Capture")'>
+                        <DxRibbonItem IconCssClass="pub-icon pub-icon-picture" Text='@LT("Tab or screen")' Click="ToggleCapturePanel" />
+                    </DxRibbonGroup>
                     <DxRibbonGroup Text='@LT("History")'>
                         <DxRibbonItem IconCssClass="pub-icon pub-icon-undo" Text='@LT("Undo")' Enabled="State.CanUndo" Click="State.Undo" />
                         <DxRibbonItem IconCssClass="pub-icon pub-icon-redo" Text='@LT("Redo")' Enabled="State.CanRedo" Click="State.Redo" />
@@ -95,6 +98,7 @@
                 {
                     <DxRibbonTab Text='@LT("LocalGPT AI")'>
                         <DxRibbonGroup Text='@LT("Text recognition")' IconCssClass="pub-icon pub-icon-text">
+                            <DxRibbonItem IconCssClass="pub-icon pub-icon-picture" Text='@LT("Choose model")' Click="ToggleCapturePanel" />
                             <DxRibbonItem IconCssClass="pub-icon pub-icon-picture" Text='@LT("Recognize text")' IsPrimary="true" Enabled="@(!_ocrBusy && !IsPictureExporting)" Click="StartLocalGptOcrAsync" />
                             <DxRibbonItem IconCssClass="pub-icon pub-icon-text" Text='@LT("Insert OCR text layer")' Enabled="HasOcrText" Click="InsertOcrTextLayer" />
                             <DxRibbonItem IconCssClass="pub-icon pub-icon-delete" Text='@LT("Clear OCR result")' Enabled="HasOcrText" Click="ClearOcrText" />
@@ -844,19 +848,47 @@
                 </aside>
             </div>
 
-            @if (!string.IsNullOrWhiteSpace(_ocrStatus) || HasOcrText)
+            @if (_showCapture || !string.IsNullOrWhiteSpace(_ocrStatus) || HasOcrText)
             {
                 <DxFormLayout CssClass="razor-section-layout-owner">
     <DxFormLayoutItem ColSpanMd="12">
         <Template Context="formItemContext015">
         <div class="picture-ocr-review" aria-live="polite">
-                    <header><strong>@LT("LocalGPT OCR")</strong><span>@_ocrStatus</span></header>
+                    <header><strong>@LT("Capture and review")</strong><span>@_ocrStatus</span></header>
+                    @if (_showCapture)
+                    {
+                        <div>
+                            <span>@LT("Fit a page or pause a video in a separate tab. Choose that tab in the browser picker.")</span>
+                            <div>
+                                <input type="file" data-picture-media accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.webm,.mp4,.mov,.mp3,.wav,.m4a,.flac,.ogg" aria-label='@LT("Open a local PDF or media file")' />
+                                <a hidden target="_blank" rel="noopener noreferrer" data-enhance-nav="false">@LT("Open in browser tab")</a>
+                            </div>
+                            <DxButton Text='@LT("Capture as new layer")' Click="CaptureLayerAsync" Enabled="@(!_capturing && !_ocrBusy && !IsPictureExporting)" />
+                            <DxButton Text='@LT("Hide capture")' Click="ToggleCapturePanel" RenderStyleMode="ButtonRenderStyleMode.Text" />
+                        </div>
+                    }
+                    @if (CanUseLocalGptOcr)
+                    {
+                        <div>
+                            <DxTextBox @bind-Text="_visionModel" NullText='@LT("Installed vision model or configured default")' Enabled="@(!_ocrBusy)" />
+                            <DxButton Text='@LT("Read canvas")' Click="StartLocalGptOcrAsync" Enabled="@(!_ocrBusy && !IsPictureExporting)" />
+                            <DxButton Text='@LT("Describe frame")' Click="DescribeFrameAsync" Enabled="@(!_ocrBusy && !IsPictureExporting)" />
+                        </div>
+                    }
                     @if (HasOcrText)
                     {
                         <textarea rows="6" @bind="_ocrText" @bind:event="oninput" aria-label='@LT("Recognized text review")'></textarea>
                         <div>
-                            <button type="button" class="primary-button" @onclick="InsertOcrTextLayer">@LT("Insert as editable text layer")</button>
-                            <button type="button" @onclick="ClearOcrText">@LT("Clear")</button>
+                            <DxButton Text='@LT("Insert as editable text layer")' Click="InsertOcrTextLayer" Enabled="@(!_ocrBusy)" />
+                            @if (CanUseLocalGptOcr)
+                            {
+                                <DxButton Text='@LT("Compare canvas and format Story")' Click="CompareDraftAsync" Enabled="@(!_ocrBusy && !IsPictureExporting)" />
+                            }
+                            @if (StoryRequested.HasDelegate)
+                            {
+                                <DxButton Text='@LT("Add reviewed Story to publication")' Click="CreateStoryAsync" Enabled="@(!_ocrBusy && !_addingStory && !IsPictureExporting)" />
+                            }
+                            <DxButton Text='@LT("Clear")' Click="ClearOcrText" Enabled="@(!_ocrBusy)" RenderStyleMode="ButtonRenderStyleMode.Outline" />
                         </div>
                     }
                 </div>

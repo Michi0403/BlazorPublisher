@@ -6,7 +6,7 @@
 @inject IOrganicWorkCoordinator WorkCoordinator
 @inject ILocalGptConnectionService Connection
 @inject IUserNotificationService Notifications
-@inject IJSRuntime JS
+@inject BrowserCaptureService Capture
 @inject NavigationManager Navigation
 
 @inject ILogger<OrganicApprovalBar> Logger
@@ -218,7 +218,7 @@ else if (!_visible && _pending.Count > 0)
                 }
                 if (string.Equals(pending.CapabilityKey, "publisher.screen.capture", StringComparison.OrdinalIgnoreCase))
                 {
-                    var captureJson = await JS.InvokeAsync<string>("publisherSecureCapture.captureScreen").ConfigureAwait(true);
+                    var captureJson = await Capture.ReadAsync().ConfigureAwait(true);
                     if (!WorkCoordinator.UpdateInteractionValue(pending.Id, captureJson))
                         throw new InvalidOperationException("The approved browser screenshot could not be attached to the current 1-Wire work item.");
                 }
@@ -226,7 +226,7 @@ else if (!_visible && _pending.Count > 0)
                 {
                     var maximumSeconds = TryReadIntParameter(pending.Request, "maximumSeconds", 10);
                     var includeAudio = TryReadBooleanParameter(pending.Request, "includeAudio", false);
-                    var captureJson = await JS.InvokeAsync<string>("publisherSecureCapture.recordScreen", maximumSeconds, includeAudio).ConfigureAwait(true);
+                    var captureJson = await Capture.ReadAsync(true, maximumSeconds, includeAudio).ConfigureAwait(true);
                     if (!WorkCoordinator.UpdateInteractionValue(pending.Id, captureJson))
                         throw new InvalidOperationException("The approved browser screen recording could not be attached to the current 1-Wire work item.");
                 }

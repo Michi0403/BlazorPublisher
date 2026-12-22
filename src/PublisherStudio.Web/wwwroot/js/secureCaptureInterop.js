@@ -91,7 +91,60 @@ var publisherStudioDiagnostics = globalThis.publisherStudioJavaScriptDiagnostics
         }
      } catch (__javascriptError) { publisherStudioDiagnostics.report('js/secureCaptureInterop.js:recordScreen@52', __javascriptError); throw __javascriptError; }}
 
-    window.publisherSecureCapture = { captureScreen, recordScreen };
+    // A server-side Blazor round trip may outlive user activation. As in presentation export,
+    // start the picker from a fresh native click when the original gesture is no longer active.
+    async function transfer(record, seconds, audio) {
+        try {
+            const start = () => record ? recordScreen(seconds, audio) : captureScreen();
+            if (navigator.userActivation?.isActive)
+                return new Blob([await start()], { type: 'application/json' });
+            const dialog = document.createElement('dialog');
+            const button = document.createElement('button');
+            button.textContent = record ? 'Choose tab or screen to record' : 'Choose tab or screen to capture';
+            button.className = 'primary-button';
+            const cancel = document.createElement('button');
+            cancel.textContent = 'Cancel';
+            dialog.append(button, cancel);
+            document.body.append(dialog);
+            try {
+                const captured = new Promise((resolve, reject) => {
+                    button.onclick = () => {
+                        button.disabled = true;
+                        dialog.oncancel = null;
+                        dialog.close();
+                        resolve(start());
+                    };
+                    dialog.oncancel = cancel.onclick = () => reject(new DOMException('Capture cancelled.', 'AbortError'));
+                });
+                dialog.showModal();
+                return new Blob([await captured], { type: 'application/json' });
+            } finally { dialog.remove(); }
+        } catch (error) {
+            publisherStudioDiagnostics.report('js/secureCaptureInterop.js:transfer', error);
+            throw error;
+        }
+    }
+
+    // Open only the chosen local file, never an address or a script supplied in an AI message.
+    document.addEventListener('change', event => {
+        try {
+            const input = event.target;
+            if (!(input instanceof HTMLInputElement) || !input.matches('[data-picture-media]')) return;
+            const link = input.parentElement.querySelector('a');
+            if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
+            link.hidden = true;
+            link.removeAttribute('href');
+            const file = input.files?.[0];
+            if (!file || !/^(application\/pdf|image\/(png|jpeg|webp|gif)|video\/(mp4|webm|quicktime)|audio\/(mpeg|mp4|wav|webm|ogg|flac))$/.test(file.type)) return;
+            link.href = URL.createObjectURL(file);
+            link.hidden = false;
+        } catch (error) {
+            publisherStudioDiagnostics.report('js/secureCaptureInterop.js:open-media', error);
+            throw error;
+        }
+    });
+
+    window.publisherSecureCapture = { captureScreen, recordScreen, transfer };
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/secureCaptureInterop.js:FunctionExpression@2', __javascriptError); throw __javascriptError; }})();
 
 // Guard exported browser namespaces after the file has initialized.

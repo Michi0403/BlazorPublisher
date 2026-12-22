@@ -362,7 +362,8 @@
                    Cancelled="CloseSpreadsheetEditor" />
 
 <PictureEditor Visible="@_pictureEditorVisible"
-               SessionId="@_pictureEditorSessionId"
+               SessionId="@_pictureEditorSessionId" PublicationId="@State.Document.Id" PageId="@State.SelectedPageId"
+               StoryRequested="AddPictureStoryAsync"
                InitialDocument="@_pictureEditorInitialDocument"
                InitialRasterDataUrl="@_pictureEditorInitialRaster"
                InitialName="@_pictureEditorInitialName"
@@ -818,6 +819,25 @@
     /// Stores the internal picture editor session identifier state used by <see cref="Editor"/> while executing its surrounding workflow.
     /// </summary>
     private Guid _pictureEditorSessionId;
+    private Guid? _pictureStoryId;
+
+    private async Task AddPictureStoryAsync(PublisherDocumentCreateRequest request)
+    {
+        if (!_pictureEditorVisible || request.ExpectedPublicationId != State.Document.Id ||
+            request.ExpectedPageId != State.SelectedPageId) throw new InvalidOperationException("The selected page changed.");
+        var result = await AiInsertion.CreateDocumentAsync(request,
+            (_, _) => throw new InvalidOperationException("Only a native Story can be created from a frame.")).ConfigureAwait(true);
+        if (!result.Success) throw new InvalidOperationException(result.Message);
+        _pictureStoryId = result.ObjectId;
+    }
+
+    private Task EditAddedStoryAsync()
+    {
+        var story = _pictureStoryId;
+        _pictureStoryId = null;
+        return story is Guid id && State.CurrentPage.Elements.Any(item => item.Id == id && item is TextFrameElement)
+            ? OpenStoryEditorById(id) : Task.CompletedTask;
+    }
     /// <summary>
     /// Stores the internal picture editor target identifier state used by <see cref="Editor"/> while executing its surrounding workflow.
     /// </summary>
@@ -4897,7 +4917,7 @@
             _pictureEditorInitialDocument = null;
             _pictureEditorInitialRaster = null;
             ShowNotice("Picture Studio image inserted into the publication.");
-            return Task.CompletedTask;
+            return EditAddedStoryAsync();
     
         }
         catch (Exception __componentMethodException)
@@ -4919,7 +4939,7 @@
             _pictureEditorTargetId = null;
             _pictureEditorInitialDocument = null;
             _pictureEditorInitialRaster = null;
-            return Task.CompletedTask;
+            return EditAddedStoryAsync();
     
         }
         catch (Exception __componentMethodException)

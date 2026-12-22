@@ -20,6 +20,10 @@ public sealed class PublisherDocumentCreateRequest
     /// <value>The delivered content.</value>
     public string Content { get; set; } = string.Empty;
 
+    /// <summary>Apply the native Story Markdown importer only to explicitly reviewed Word drafts.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseMarkdown { get; set; }
+
     /// <summary>Gets or sets the approved typed worksheet in place of legacy CSV content.</summary>
     /// <value>The signed workbook object, or null for a legacy request.</value>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

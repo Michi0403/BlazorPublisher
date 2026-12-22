@@ -277,10 +277,14 @@ public sealed class PublisherAiDocumentInsertionService(
             }
             else
             {
-                storyContent = richText.CreateOpenXmlFromPlainText(request.Content);
+                if (request.UseMarkdown && (kind != "text" || request.Transcript != null))
+                    return CreateFailure("Formatted text needs a new, editable Story without a verified verbatim transcript.");
+                storyContent = request.UseMarkdown ? richText.CreateOpenXmlFromMarkdown(request.Content) :
+                    richText.CreateOpenXmlFromPlainText(request.Content);
                 if (request.Transcript is not null && richText.ReadGeneratedPlainText(storyContent) != request.Content)
                     return CreateFailure("The generated Story did not preserve the exact approved transcript.");
-                storyPreview = "<p>" + WebUtility.HtmlEncode(request.Content).Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "<br/>", StringComparison.Ordinal) + "</p>";
+                storyPreview = request.UseMarkdown ? files.CreateOpenXmlPreviewHtml(storyContent, title) :
+                    "<p>" + WebUtility.HtmlEncode(request.Content).Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "<br/>", StringComparison.Ordinal) + "</p>";
             }
 
             var publicationId = editor.Document.Id;

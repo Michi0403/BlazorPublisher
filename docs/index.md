@@ -60,3 +60,9 @@ The conceptual pages are built together with compiler-generated XML documentatio
 The packaged PDF is built from the same reviewed Kawaii HTML tree as the website. It contains every maintained PublisherStudio chapter and every generated API namespace/type page; a tiny source-only or fallback PDF is rejected by the release and Pages gates.
 
 [🐾 Download the Kawaii handbook](~/PublisherStudio-5.3.8.pdf)
+
+## Save a text copy
+
+In Story, use **Export → Download document → Text and tables only** to save Markdown or JSON. The copy uses the current edited body. Standard headings, direct bold and italic runs and simple tables can carry into Markdown. Lists become bullets, links keep their text, and media and page layout are omitted.
+
+In Spreadsheet, select the cells and open **Create data object from selection**. Check the first-row setting and column names. Choose **Markdown** or **JSON** to download the whole selected range as text. Close the preview without creating a data object if you only need the file. Keep the original workbook for formulas and formatting.

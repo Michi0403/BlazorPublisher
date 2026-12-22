@@ -1,4 +1,7 @@
 {
+  "TextExport.Story": "Solo texto y tablas · sin diseño de página ni multimedia",
+  "TextExport.Selection": "Solo valores seleccionados · sin fórmulas ni formato",
+  "TextExport.Error": "Comprueba el documento o los nombres de las columnas e inténtalo de nuevo.",
   "FF.Title": "Configurar FFmpeg",
   "FF.Sources": "Descargas de FFmpeg",
   "FF.Missing": "Falta FFmpeg o no se pudo iniciar.",

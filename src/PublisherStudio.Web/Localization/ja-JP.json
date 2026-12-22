@@ -1,4 +1,7 @@
 {
+  "TextExport.Story": "テキストと表のみ · ページレイアウトとメディアを除く",
+  "TextExport.Selection": "選択した値のみ · 数式と書式を除く",
+  "TextExport.Error": "文書または列名を確認し、もう一度お試しください。",
   "FF.Title": "FFmpeg の設定",
   "FF.Sources": "FFmpeg のダウンロード",
   "FF.Missing": "FFmpeg がないか、起動できません。",

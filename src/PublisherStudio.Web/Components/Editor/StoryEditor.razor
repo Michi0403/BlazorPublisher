@@ -91,6 +91,10 @@
                             <DxRibbonItem IconCssClass="pub-icon pub-icon-download" Text="RTF" Click="ExportRtf" />
                             <DxRibbonItem IconCssClass="pub-icon pub-icon-download" Text="Plain text" Click="ExportText" />
                             <DxRibbonItem IconCssClass="pub-icon pub-icon-download" Text="HTML" Click="ExportHtml" />
+                            <DxRibbonItem IconCssClass="pub-icon pub-icon-download" Text='@StoryLocalization.Get("TextExport.Story")' DropDownCssClass="publisher-ribbon-menu">
+                                <DxRibbonItem Text="Markdown (.md)" Click='@(() => ExportStory(DocumentFormat.OpenXml, ".md", "text/markdown;charset=utf-8"))' />
+                                <DxRibbonItem Text="JSON (.json)" Click='@(() => ExportStory(DocumentFormat.OpenXml, ".json", "application/json"))' />
+                            </DxRibbonItem>
                         </DxRibbonItem>
                     </DxRibbonGroup>
                     <DxRibbonGroup Text="Output"><DxRibbonItem Text="Print" IconCssClass="pub-icon pub-icon-print" Click="PrintStory" /></DxRibbonGroup>
@@ -1910,8 +1914,12 @@
             if (_richEdit is null || TextFrame is null) return;
             try
             {
+                var frame = TextFrame;
                 var content = await _richEdit.ExportDocumentAsync(format).ConfigureAwait(true);
-                if (format == DocumentFormat.Html)
+                if (frame != TextFrame || !Visible) return;
+                if (extension is ".md" or ".json")
+                    content = StoryMarkup.ExportStoryText(content, extension == ".json");
+                else if (format == DocumentFormat.Html)
                 {
                     var openXml = await _richEdit.ExportDocumentAsync(DocumentFormat.OpenXml).ConfigureAwait(true);
                     var prepared = await PrepareStoryPreview(
@@ -1929,9 +1937,15 @@
                 using var reference = new DotNetStreamReference(stream);
                 await JS.InvokeVoidAsync("publisherStudio.downloadStream", baseName + extension, reference, mimeType).ConfigureAwait(true);
             }
+            catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException)
+            {
+                Logger.LogDebug(ex, "Story download interrupted.");
+            }
             catch (Exception ex)
             {
-                _error = ex.Message;
+                Logger.LogError(ex, "Story download failed for {Extension}.", extension);
+                _error = StoryLocalization.Get("TextExport.Error");
+                Notifications.Error(_error, StoryLocalization.Get("Common.Export"), nameof(StoryEditor));
             }
     
         }

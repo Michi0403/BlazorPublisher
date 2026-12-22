@@ -8,3 +8,7 @@
 - [ ] Preserve selection, unsaved edits and native project save. Check modal and notification behavior on failure or cancellation.
 - [ ] Check UTF-8 output, escaped Markdown, explicit formatting loss and download cleanup.
 - [ ] Verify native and website export contracts and license assets. No canvas objects, layer ordering or media renderer changes are planned.
+
+## Portable copies
+
+In Story, open **Export → Download document → Text and tables only**. In the Spreadsheet editor, choose **Create data object from selection** and download the reviewed range without creating a data object. Both offer Markdown and UTF-8 JSON. Keep the original file for layout, images, annotations, formulas and formatting.

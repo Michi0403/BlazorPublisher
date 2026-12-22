@@ -1,6 +1,9 @@
 @namespace PublisherStudio.Components.Editor
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject IPublicationMarkupService SelectionMarkup
+@inject PublisherStudio.Services.Configuration.IFileLocalizationService SelectionLocalization
+@inject PublisherStudio.Services.UserExperience.IUserNotificationService SelectionNotifications
 @inject SpreadsheetSessionStore Sessions
 @inject PublicationDataService DataService
 @inject ILogger<SpreadsheetEditor> Logger
@@ -164,6 +167,11 @@
                         {
                             <div class="inline-error">@_selectionError</div>
                         }
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <small>@SelectionLocalization.Get("TextExport.Selection")</small>
+                            <DxButton Text="Markdown (.md)" Click="@(() => ExportSelectionAsync(false))" RenderStyleMode="ButtonRenderStyleMode.Outline" />
+                            <DxButton Text="JSON (.json)" Click="@(() => ExportSelectionAsync(true))" RenderStyleMode="ButtonRenderStyleMode.Outline" />
+                        </div>
                     </main>
                     <footer>
                         <span>The selected cells are embedded as a snapshot and immediately become available to charts and data tables.</span>
@@ -592,6 +600,32 @@
         {
             Logger.LogError(__componentMethodException, $"Component method {nameof(SpreadsheetEditor)}.{nameof(Download)} failed.");
             throw;
+        }
+    }
+
+    /// <summary>Downloads the reviewed selection without applying it to the publication.</summary>
+    /// <param name="json">Select the structured JSON representation.</param>
+    /// <returns>The asynchronous browser download.</returns>
+    private async Task ExportSelectionAsync(bool json)
+    {
+        try
+        {
+            if (_dataSelection is not { } selection) return;
+            var bytes = SelectionMarkup.ExportTableText(_selectionColumnNames, selection.Rows, _selectionFirstRowHeaders, json);
+            var file = SelectionMarkup.SafeFileName(selection.SheetName) + (json ? ".json" : ".md");
+            using var stream = new DotNetStreamReference(new MemoryStream(bytes, writable: false));
+            await JS.InvokeVoidAsync("publisherStudio.downloadStream", file, stream,
+                json ? "application/json" : "text/markdown;charset=utf-8").ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException)
+        {
+            Logger.LogDebug(ex, "Spreadsheet selection download interrupted.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Spreadsheet selection download failed.");
+            _selectionError = SelectionLocalization.Get("TextExport.Error");
+            SelectionNotifications.Error(_selectionError, SelectionLocalization.Get("Common.Export"), nameof(SpreadsheetEditor));
         }
     }
 

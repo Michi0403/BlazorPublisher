@@ -1,4 +1,7 @@
 {
+  "TextExport.Story": "Text and tables only · no page layout or media",
+  "TextExport.Selection": "Selected values only · no formulas or formatting",
+  "TextExport.Error": "Check the document or column names and try again.",
   "FF.Title": "Set up FFmpeg",
   "FF.Sources": "FFmpeg downloads",
   "FF.Missing": "FFmpeg is missing or could not start.",

@@ -1,4 +1,8 @@
-# PublisherStudio 5.3.8 · Mumbling Mole
+# PublisherStudio 5.3.9 · Startled Stoat
+
+**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.3.9.md)
+
+## PublisherStudio 5.3.8 · Mumbling Mole
 
 ## Take your work into another editor
 

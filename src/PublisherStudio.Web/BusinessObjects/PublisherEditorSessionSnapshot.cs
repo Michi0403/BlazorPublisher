@@ -13,6 +13,9 @@ public sealed class PublisherEditorSessionSnapshot
     /// <value>The publication identifier.</value>
     public Guid PublicationId { get; set; }
 
+    /// <summary>Stable identity of the selected page, independent of its position in the publication.</summary>
+    public Guid? CurrentPageId { get; set; }
+
     /// <summary>Gets or sets the title of the open publication.</summary>
     /// <value>The publication name.</value>
     public string Title { get; set; } = string.Empty;

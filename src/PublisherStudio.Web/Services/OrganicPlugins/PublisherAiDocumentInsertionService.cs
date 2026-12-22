@@ -1,3 +1,6 @@
+using PublisherStudio.Services.Publication;
+using SkiaSharp;
+using SkiaSharp.HarfBuzz;
 using System.Net;
 using System.Text;
 using PublisherStudio.BusinessObjects;
@@ -16,6 +19,7 @@ namespace PublisherStudio.Services.OrganicPlugins;
 /// <param name="recovery">Normal publication recovery store.</param>
 /// <param name="documentCreations">Protected workbook operation ownership and prepared result identity.</param>
 /// <param name="organicOptions">Configured 1-Wire transport limits.</param>
+/// <param name="layout">Finds a free position on the approved page.</param>
 /// <param name="logger">Structured diagnostics for insertion and skipped proposals.</param>
 public sealed class PublisherAiDocumentInsertionService(
     EditorStateService editor,
@@ -25,8 +29,65 @@ public sealed class PublisherAiDocumentInsertionService(
     PublicationRecoveryService recovery,
     OrganicDocumentCreationStore documentCreations,
     Microsoft.Extensions.Options.IOptions<OrganicPluginOptions> organicOptions,
+    IPublicationElementLayoutService layout,
     ILogger<PublisherAiDocumentInsertionService> logger)
 {
+    private byte[] ExportApprovedStoryPdf(string text)
+    {
+        try
+        {
+            // The input is approved plain text, never arbitrary DOCX or markup. Keep the editable
+            // OpenXML Story separate from this server-side print rendition.
+            using var stream = new MemoryStream();
+            using var paint = new SKPaint { Color = SKColors.Black, IsAntialias = true };
+            using var face = SKTypeface.FromFamilyName("Arial") ?? SKTypeface.Default;
+            using var font = new SKFont(face, 12);
+            using (var pdf = SKDocument.CreatePdf(stream) ?? throw new InvalidDataException("PDF renderer unavailable."))
+            {
+                const int width = 595, height = 842, margin = 52, spacing = 18;
+                var canvas = pdf.BeginPage(width, height);
+                var y = margin + spacing;
+                foreach (var line in text.ReplaceLineEndings("\n").Replace("\t", "    ").Split('\n'))
+                {
+                    var offset = 0;
+                    do
+                    {
+                        if (y > height - margin)
+                        {
+                            pdf.EndPage();
+                            canvas = pdf.BeginPage(width, height);
+                            y = margin + spacing;
+                        }
+                        if (offset < line.Length)
+                        {
+                            var part = line.Substring(offset, Math.Min(512, line.Length - offset));
+                            var count = font.BreakText(part, width - margin * 2, paint);
+                            if (count < part.Length && count > 0 && part.LastIndexOf(' ', count - 1) is > 0 and var split)
+                                count = split + 1;
+                            if (count > 0 && char.IsHighSurrogate(part[count - 1])) count--;
+                            if (count <= 0 || !font.ContainsGlyphs(part[..count]))
+                                throw new InvalidDataException("The server font cannot print this text. Choose DOCX to preserve it.");
+                            canvas.DrawShapedText(part[..count], margin, y, SKTextAlign.Left, font, paint);
+                            offset += count;
+                        }
+                        y += spacing;
+                    } while (offset < line.Length);
+                }
+                pdf.EndPage();
+                pdf.Close();
+            }
+            var file = stream.ToArray();
+            if (!file.AsSpan().StartsWith("%PDF-"u8) || file.AsSpan().LastIndexOf("%%EOF"u8) < 0)
+                throw new InvalidDataException("Incomplete Story PDF.");
+            return file;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError("Unable to render a Story before publication insertion ({Failure}).", exception.GetType().Name);
+            throw;
+        }
+    }
+
     private sealed record PendingInsertion(Guid DocumentId, Guid PageId, Guid? ElementId, string Kind);
     private readonly Dictionary<string, PendingInsertion> pending = new(StringComparer.Ordinal);
 
@@ -139,6 +200,7 @@ public sealed class PublisherAiDocumentInsertionService(
             {
                 Id = sessionId,
                 PublicationId = document.Id,
+                CurrentPageId = editor.SelectedPageId,
                 Title = document.Name,
                 PageCount = document.Pages.Count,
                 CurrentPage = document.Pages.FindIndex(page => page.Id == editor.SelectedPageId) + 1
@@ -149,7 +211,7 @@ public sealed class PublisherAiDocumentInsertionService(
                 {
                     var kind = element is SpreadsheetElement ? "spreadsheet" : element is TextFrameElement ? "text" : string.Empty;
                     if (kind.Length == 0) continue;
-                    snapshot.Objects.Add(new PublisherEditorObjectSnapshot { Id = element.Id, Kind = kind, Title = element.Name, Page = pageIndex + 1 });
+                    snapshot.Objects.Add(new PublisherEditorObjectSnapshot { Id = element.Id, PageId = document.Pages[pageIndex].Id, Kind = kind, Title = element.Name, Page = pageIndex + 1 });
                 }
             }
             return snapshot;
@@ -176,7 +238,7 @@ public sealed class PublisherAiDocumentInsertionService(
         {
             var kind = (request.Kind ?? string.Empty).Trim().ToLowerInvariant();
             var presentation = string.Equals((request.Presentation ?? string.Empty).Trim(), "silent", StringComparison.OrdinalIgnoreCase) ? "silent" : "visible";
-            if (request.Transcript is not null && request.ExpectedPublicationId != editor.Document.Id)
+            if ((request.Transcript is not null || request.ExpectedPublicationId.HasValue) && request.ExpectedPublicationId != editor.Document.Id)
                 return CreateFailure("The requested publication is no longer open in the selected editor session.");
             var pages = editor.Document.Pages;
             var targetIndex = request.TargetPage is { } requested ? requested - 1 : pages.FindIndex(page => page.Id == editor.SelectedPageId);
@@ -223,6 +285,8 @@ public sealed class PublisherAiDocumentInsertionService(
 
             var publicationId = editor.Document.Id;
             var targetPageId = pages[targetIndex].Id;
+            if (request.ExpectedPageId is Guid expected && targetPageId != expected)
+                return CreateFailure("The target page changed. Select the intended publication page again.");
             var documentBytes = kind switch
             {
                 "spreadsheet" => bytes,
@@ -230,6 +294,9 @@ public sealed class PublisherAiDocumentInsertionService(
                 // Plain text is returned exactly as requested (UTF-8) instead of round-tripping through the layout engine.
                 "txt" => new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(request.Content),
                 "text" => storyContent,
+                // The approved plain-text Story already exists as native OpenXML. Rendering it on the
+                // server avoids depending on animation frames in a background browser tab.
+                "pdf" => ExportApprovedStoryPdf(request.Content),
                 _ => await exportStoryAsync(storyContent, kind).ConfigureAwait(true)
             };
             var fileLimit = Math.Max(1, organicOptions.Value.MediaTools.MaximumTransferFileBytes);
@@ -239,6 +306,17 @@ public sealed class PublisherAiDocumentInsertionService(
             if (editor.Document.Id != publicationId || targetIndex >= editor.Document.Pages.Count ||
                 editor.Document.Pages[targetIndex].Id != targetPageId)
                 return CreateFailure("The publication or target page changed while exporting the document.");
+
+            var destination = editor.Document.Pages[targetIndex];
+            var width = isSpreadsheet ? EditorStateService.SheetWidth : EditorStateService.TextFrameWidth;
+            var height = isSpreadsheet ? EditorStateService.SheetHeight : EditorStateService.TextFrameHeight;
+            var slot = layout.FindAvailablePlacement(destination.Elements, width, height, destination.WidthMm, destination.HeightMm);
+            if (slot.Width < width || slot.Height < height || destination.Elements.Any(other => other.Visible &&
+                other.X < slot.X + width && other.X + other.Width > slot.X &&
+                other.Y < slot.Y + height && other.Y + other.Height > slot.Y))
+                return CreateFailure("No clear space on the selected page. Make room or choose a different page.");
+            var centerX = slot.X + width / 2;
+            var centerY = slot.Y + height / 2;
 
             var result = new PublisherDocumentCreateResult
             {
@@ -264,17 +342,12 @@ public sealed class PublisherAiDocumentInsertionService(
                 var fileName = new string(title.Where(character => char.IsLetterOrDigit(character) || character is ' ' or '-' or '_').ToArray()).Trim();
                 var workbookFileName = (fileName.Length == 0 ? "AI spreadsheet" : fileName) + ".xlsx";
                 created = result.ObjectId == Guid.Empty
-                    ? editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx)
-                    : editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx, null, null, result.ObjectId, title);
-            }
-            else if (request.Transcript is { } transcript)
-            {
-                created = editor.AddText(null, null, storyContent, storyPreview, title, transcript);
+                    ? editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx, centerX, centerY)
+                    : editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx, centerX, centerY, result.ObjectId, title);
             }
             else
             {
-                created = editor.AddText();
-                editor.UpdateTextDocument(storyContent, storyPreview, "transparent");
+                created = editor.AddText(centerX, centerY, storyContent, storyPreview, title, request.Transcript);
             }
             created.Name = title;
             result.ObjectId = created.Id;

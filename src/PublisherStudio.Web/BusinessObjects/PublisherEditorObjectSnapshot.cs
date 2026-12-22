@@ -10,6 +10,9 @@ public sealed class PublisherEditorObjectSnapshot
     /// <value>The element identifier.</value>
     public Guid Id { get; set; }
 
+    /// <summary>Stable page identity to verify placement even after pages have moved.</summary>
+    public Guid PageId { get; set; }
+
     /// <summary>Gets or sets the object kind, either "spreadsheet" or "text".</summary>
     /// <value>The lower-case kind name used by the 1-Wire document capabilities.</value>
     public string Kind { get; set; } = string.Empty;

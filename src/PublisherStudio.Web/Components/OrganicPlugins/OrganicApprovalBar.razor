@@ -7,6 +7,7 @@
 @inject ILocalGptConnectionService Connection
 @inject IUserNotificationService Notifications
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 @inject ILogger<OrganicApprovalBar> Logger
 @inject ISupervisedTaskRunner TaskRunner
@@ -27,11 +28,22 @@
                 <div class="organic-approval-summary">
                     <strong>@current.CapabilityKey</strong>
                     <span>@DescribeInteraction(current.Request)</span>
+                    @if (current.CapabilityKey == "publisher.document.create")
+                    {
+                        @if (TryReadParameter(current.Request, "kind", out var documentKind))
+                        {
+                            <span>Format · @documentKind</span>
+                        }
+                        <span>Check the destination page in the main publication. No separate media editor is required.</span>
+                        @if (new Uri(Navigation.Uri).AbsolutePath != new Uri(Navigation.BaseUri).AbsolutePath)
+                        {
+                            <a href="/" target="_blank" rel="noopener">Open main publication if it is closed</a>
+                        }
+                    }
                     <small>@(string.IsNullOrWhiteSpace(current.Request.WorkOrderKey) ? current.CorrelationId.ToString("N") : current.Request.WorkOrderKey)</small>
                 </div>
                 @if (current.CapabilityKey == "publisher.document.create" &&
                      current.Request.Properties?.GetValueOrDefault("Parameters") is { ValueKind: System.Text.Json.JsonValueKind.Object } transcript &&
-                     transcript.TryGetProperty("transcript", out _) &&
                      TryReadParameter(current.Request, "content", out var transcriptText))
                 {
                     TryReadParameter(current.Request, "title", out var transcriptTitle);
@@ -40,7 +52,7 @@
                         @if (transcript.TryGetProperty("page", out var transcriptPage) && transcriptPage.ValueKind == System.Text.Json.JsonValueKind.Number &&
                              transcriptPage.TryGetInt32(out var pageNumber))
                         {
-                            <span>@($"Page {pageNumber}")</span>
+                            <span class="ms-2">@($"Page {pageNumber}")</span>
                         }
                         <pre>@transcriptText</pre>
                     </div>

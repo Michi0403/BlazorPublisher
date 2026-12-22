@@ -41,6 +41,16 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
                 Presentation = ReadString(parameters, "presentation"),
                 TargetPage = parameters.TryGetProperty("page", out var page) && page.ValueKind == JsonValueKind.Number && page.TryGetInt32(out var pageNumber) ? pageNumber : null
             };
+            if (parameters.TryGetProperty("targetPageId", out var targetPage))
+            {
+                if (targetPage.ValueKind != JsonValueKind.String || !targetPage.TryGetGuid(out var pageId) || pageId == Guid.Empty ||
+                    !Guid.TryParse(ReadString(parameters, "publicationId"), out var documentId) || documentId == Guid.Empty ||
+                    !Guid.TryParse(ReadString(parameters, "sessionId"), out var targetSession) || targetSession == Guid.Empty ||
+                    request.TargetPage is null or < 1)
+                    throw new ArgumentException("Page delivery requires a specific session, publication and page.");
+                request.ExpectedPublicationId = documentId;
+                request.ExpectedPageId = pageId;
+            }
             if (parameters.TryGetProperty("workbook", out var workbook))
             {
                 if (workbook.ValueKind != JsonValueKind.Object)
@@ -90,6 +100,8 @@ public sealed class PublisherDocumentCreateOrganicHandler(IPublisherEditorSessio
                 if (previous.WorkbookBytes is not null)
                     return creations.OfferWorkbook(previous, transfers);
                 var prior = previous.Receipt;
+                if (previous.StoryBytes is { Length: > 0 } story)
+                    return creations.OfferStory(prior, story, transfers);
                 var replay = new Dictionary<string, object?> { ["Kind"] = prior.Kind };
                 replay["Success"] = true;
                 replay["SessionId"] = prior.SessionId;

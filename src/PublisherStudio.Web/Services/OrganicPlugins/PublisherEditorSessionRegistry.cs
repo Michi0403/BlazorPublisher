@@ -107,6 +107,17 @@ public sealed class PublisherEditorSessionRegistry(IOptions<OrganicPluginOptions
     {
         try
         {
+            // Only a page-bound, freshly approved Story may follow a reconnected browser circuit.
+            // Workbook and transcript receipts retain their original session contracts.
+            if (request.ExpectedPublicationId is Guid publication && request.ExpectedPageId is Guid page &&
+                request.Transcript is null && !request.Workbook.HasValue && Guid.TryParse(sessionId, out var previous) &&
+                !sessions.ContainsKey(previous))
+            {
+                var available = await GetSessionsAsync(cancellationToken).ConfigureAwait(false);
+                var restored = available.Where(item => item.PublicationId == publication && item.CurrentPageId == page).ToArray();
+                if (restored.Length != 1) return Failure("The approved publication and page are not uniquely available.");
+                sessionId = restored[0].Id.ToString("D");
+            }
             if (SelectSession(sessionId, out var failure) is not { } target)
                 return Failure(failure);
 

@@ -999,7 +999,7 @@
                 {
                     var previous = await JS.InvokeAsync<string?>("localStorage.getItem", "publisherstudio.localgpt.lastLinkedPeer").ConfigureAwait(true);
                     var prompted = await JS.InvokeAsync<string?>("sessionStorage.getItem", "publisherstudio.localgpt.reconnectPrompted").ConfigureAwait(true);
-                    if (!string.IsNullOrWhiteSpace(previous) && !string.Equals(prompted, "yes", StringComparison.Ordinal))
+                    if (!LocalGptConnection.State.IsConnected && !string.IsNullOrWhiteSpace(previous) && !string.Equals(prompted, "yes", StringComparison.Ordinal))
                     {
                         _reconnectPeerId = previous;
                         _reconnectPromptVisible = true;
@@ -1092,6 +1092,11 @@
             TaskRunner.Run(nameof(Editor), nameof(LocalGptConnectionChanged), async _ => await InvokeAsync(async () =>
             {
                 var connection = LocalGptConnection.State;
+                if (connection.IsConnected && connection.IsLinked)
+                {
+                    _reconnectPromptVisible = false;
+                    _reconnectRequested = false;
+                }
                 // A HelloAck confirms the frontend link, but not the subsequently received capability directory.
                 // Never advertise a restored AI session until a capability response has been received and accepted.
                 if (connection.IsConnected && connection.IsLinked && connection.RemoteCapabilities.Count > 0 &&

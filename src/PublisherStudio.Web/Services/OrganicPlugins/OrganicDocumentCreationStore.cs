@@ -50,18 +50,44 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
     {
         try
         {
-            if (!RequiresProtectedDocumentRequest(envelope))
+            if (envelope.CapabilityKey != Capability || envelope.Properties is null ||
+                !envelope.Properties.TryGetValue("Parameters", out var parameters) || parameters.ValueKind != JsonValueKind.Object)
                 return null;
-            var parameters = envelope.Properties!["Parameters"];
-            if (!parameters.TryGetProperty("sessionId", out var session))
-                return null;
+            if (!parameters.TryGetProperty("sessionId", out var session) || session.ValueKind == JsonValueKind.Null)
+            {
+                if (Read(envelope.MessageId) is { } saved && Matches(saved, envelope.SourcePeerId, envelope.CorrelationId, Guid.Empty))
+                    return null;
+                var open = await sessions.GetSessionsAsync().ConfigureAwait(false);
+                return open.Count switch
+                {
+                    0 => "Open the main publication and choose Create document there. This request is still pending.",
+                    1 => null,
+                    _ => "More than one publication is open. Select the intended publication in LocalGPT before requesting delivery."
+                };
+            }
             if (session.ValueKind != JsonValueKind.String || !session.TryGetGuid(out var id) || id == Guid.Empty)
                 return "This request has an invalid editor identity. Request a new delivery from the intended publication.";
 
             // Existing receipts remain recoverable after the original editor is gone.
             if (Read(envelope.MessageId) is { } entry && Matches(entry, envelope.SourcePeerId, envelope.CorrelationId, id))
                 return null;
-            var target = (await sessions.GetSessionsAsync().ConfigureAwait(false)).SingleOrDefault(item => item.Id == id);
+            var available = await sessions.GetSessionsAsync().ConfigureAwait(false);
+            var target = available.SingleOrDefault(item => item.Id == id);
+            if (target is null && !RequiresProtectedDocumentRequest(envelope) &&
+                parameters.TryGetProperty("targetPageId", out var pageIdentity) && pageIdentity.ValueKind == JsonValueKind.String &&
+                pageIdentity.TryGetGuid(out var wantedPage) && parameters.TryGetProperty("publicationId", out var document) &&
+                document.ValueKind == JsonValueKind.String && document.TryGetGuid(out var wantedDocument))
+            {
+                var restored = available.Where(item => item.PublicationId == wantedDocument && item.CurrentPageId == wantedPage).ToArray();
+                if (restored.Length == 1) target = restored[0];
+            }
+            if (target is not null && parameters.TryGetProperty("targetPageId", out var pageKey) &&
+                (pageKey.ValueKind != JsonValueKind.String || !pageKey.TryGetGuid(out var expectedPage) || target.CurrentPageId != expectedPage))
+                return "Open the original page in the main publication. This order remains pending.";
+            if (target is not null && parameters.TryGetProperty("targetPageId", out _) &&
+                (!parameters.TryGetProperty("page", out var originalPosition) || originalPosition.ValueKind != JsonValueKind.Number ||
+                 !originalPosition.TryGetInt32(out var requestedPage) || requestedPage != target.CurrentPage))
+                return "The selected page moved. Check the publication again before requesting a new order.";
             if (target is null)
                 return "The selected editor is unavailable. Bring its tab to the front and retry. If it reloaded, restore the publication, refresh open editors and send a new request. This request is still pending.";
             if (parameters.TryGetProperty("publicationId", out var publication) &&
@@ -90,7 +116,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
             Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request))), null,
             WorkbookInputSha256: request.Workbook is { } workbook
                 ? Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(workbook)))
-                : null, ApprovedTranscript: request.Transcript, ApprovedPublicationId: request.ExpectedPublicationId);
+                : null, ApprovedTranscript: request.Transcript, ApprovedPublicationId: request.ExpectedPublicationId, ApprovedPageId: request.ExpectedPageId);
         var existing = Read(claim.RequestMessageId);
         if (existing is null)
         {
@@ -116,7 +142,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         var receipt = existing.Receipt ?? throw new InvalidOperationException(
             "The exact document creation was already started and its outcome is unconfirmed. Check the original publication before attempting another creation.");
         VerifyWorkbookBytes(receipt.Workbook, existing.WorkbookBytes);
-        return new CompletedCreation(receipt, existing.WorkbookBytes, existing.WorkbookTitle, existing.WorkbookMessage);
+        return new CompletedCreation(receipt, existing.WorkbookBytes, existing.WorkbookTitle, existing.WorkbookMessage, existing.StoryBytes);
     }
 
     internal void PrepareWorkbook(PublisherApprovedWorkbookOperation operation, PublisherDocumentCreateResult result)
@@ -167,7 +193,9 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
                 if (result.Workbook is not null && (entry.PreparedWorkbook != receipt || entry.WorkbookTitle != result.Title || entry.WorkbookMessage != result.Message))
                     throw new InvalidOperationException("The saved workbook did not match the originally prepared receipt.");
 
-                Write(entry with { Receipt = receipt, WorkbookBytes = workbookBytes, PreparedWorkbook = null }, overwrite: true);
+                // Re-offer the exact approved file on a status check without executing the insertion again.
+                Write(entry with { Receipt = receipt, WorkbookBytes = workbookBytes, PreparedWorkbook = null,
+                    StoryBytes = result.Workbook is null && result.Transcript is null ? result.DocumentBytes : null }, overwrite: true);
                 return receipt;
             }
         }
@@ -175,6 +203,29 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         {
             logger.LogWarning("Could not confirm document creation request {RequestMessageId}: {ErrorType}.",
                 envelope.MessageId, exception.GetType().Name);
+            throw;
+        }
+    }
+
+    internal Dictionary<string, object?> OfferStory(Receipt receipt, byte[] story, OrganicFileTransferStore transfers)
+    {
+        try
+        {
+            var result = transfers.Offer(receipt.PeerId, story, receipt.Kind, "application/octet-stream", string.Empty);
+            result["Success"] = true;
+            result["SessionId"] = receipt.SessionId;
+            result["PublicationId"] = receipt.PublicationId;
+            result["PageId"] = receipt.PageId;
+            result["Page"] = receipt.Page;
+            result["ObjectId"] = receipt.ObjectId;
+            result["Presentation"] = receipt.Presentation;
+            result[ReceiptProperty] = receipt;
+            return result;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Cannot return the original Story for {RequestMessageId} ({ErrorType}).",
+                receipt.RequestMessageId, exception.GetType().Name);
             throw;
         }
     }
@@ -196,19 +247,21 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
             {
                 [ReceiptProperty] = JsonSerializer.SerializeToElement(receipt, json)
             };
-            if (entry.WorkbookBytes is null) return properties;
+            if (entry.WorkbookBytes is null && (entry.StoryBytes is null || !authenticated)) return properties;
 
             try
             {
-                var offered = OfferWorkbook(new(receipt, entry.WorkbookBytes, entry.WorkbookTitle, entry.WorkbookMessage), transfers);
+                var offered = entry.StoryBytes is { Length: > 0 } story
+                    ? OfferStory(receipt, story, transfers)
+                    : OfferWorkbook(new(receipt, entry.WorkbookBytes, entry.WorkbookTitle, entry.WorkbookMessage), transfers);
                 properties["Status"] = JsonSerializer.SerializeToElement(nameof(OrganicWorkStatus.Completed), json);
                 properties["ResultJson"] = JsonSerializer.SerializeToElement(JsonSerializer.Serialize(offered, json), json);
             }
             catch (InvalidOperationException exception)
             {
-                logger.LogWarning("A verified workbook was saved but could not be offered for request {RequestMessageId}: {ErrorType}.",
+                logger.LogWarning("A verified document was saved but could not be offered for request {RequestMessageId}: {ErrorType}.",
                     messageId, exception.GetType().Name);
-                properties["WorkbookArtifactError"] = JsonSerializer.SerializeToElement(exception.Message, json);
+                properties[entry.StoryBytes is null ? "WorkbookArtifactError" : "DocumentArtifactError"] = JsonSerializer.SerializeToElement(exception.Message, json);
             }
             return properties;
         }
@@ -264,7 +317,10 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         {
             if (!result.Success || result.SessionId == Guid.Empty || result.PublicationId == Guid.Empty ||
                 result.PageId == Guid.Empty || result.ObjectId == Guid.Empty ||
-                (entry.RequestedSessionId != Guid.Empty && entry.RequestedSessionId != result.SessionId))
+                (entry.ApprovedPageId.HasValue && entry.ApprovedPageId != result.PageId) ||
+                (entry.RequestedSessionId != Guid.Empty && entry.RequestedSessionId != result.SessionId &&
+                    !(entry.ApprovedPageId == result.PageId && entry.ApprovedPublicationId == result.PublicationId &&
+                      entry.WorkbookInputSha256 is null && entry.ApprovedTranscript is null)))
                 throw new InvalidOperationException("The editor did not confirm the exact document creation identities.");
             return new Receipt(entry.RequestMessageId, entry.CorrelationId, entry.PeerId, entry.RequestedSessionId,
                 result.SessionId, result.PublicationId, result.PageId, result.ObjectId, result.Kind, result.Page, result.Presentation, result.Workbook, result.Transcript);
@@ -382,7 +438,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PublisherWorkbookVerification? Workbook = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PublisherGraftTranscript? Transcript = null);
 
-    internal sealed record CompletedCreation(Receipt Receipt, byte[]? WorkbookBytes, string? Title, string? Message);
+    internal sealed record CompletedCreation(Receipt Receipt, byte[]? WorkbookBytes, string? Title, string? Message, byte[]? StoryBytes = null);
 
     private sealed record Entry(Guid RequestMessageId, Guid CorrelationId, string PeerId, Guid RequestedSessionId,
         string RequestDigest, Receipt? Receipt,
@@ -392,5 +448,7 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WorkbookInputSha256 = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Receipt? PreparedWorkbook = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PublisherGraftTranscript? ApprovedTranscript = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ApprovedPublicationId = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ApprovedPublicationId = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ApprovedPageId = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] byte[]? StoryBytes = null);
 }

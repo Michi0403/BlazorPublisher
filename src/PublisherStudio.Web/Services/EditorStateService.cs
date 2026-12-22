@@ -715,6 +715,9 @@ public sealed class EditorStateService : IDisposable
         }
     }
 
+    internal const double TextFrameWidth = 90, TextFrameHeight = 45;
+    internal const double SheetWidth = 125, SheetHeight = 78;
+
     internal TextFrameElement AddText(double? centerX, double? centerY, byte[]? content, string? preview,
         string? title, PublisherGraftTranscript? transcript)
     {
@@ -727,8 +730,8 @@ public sealed class EditorStateService : IDisposable
                         Name = title ?? NextName("Text Box"),
                         X = 25,
                         Y = 25,
-                        Width = 90,
-                        Height = 45,
+                        Width = TextFrameWidth,
+                        Height = TextFrameHeight,
                         ZIndex = NextZ(),
                         PreviewHtml = preview is null ? "<p style=\"margin:0;font:12pt Segoe UI\">New text box</p>" : _files.SanitizePreviewHtml(preview),
                         DocumentContent = content ?? _richTextFactory.CreateOpenXml("New text box"),
@@ -793,8 +796,8 @@ public sealed class EditorStateService : IDisposable
                         ActiveSheetName = activeSheetName,
                         X = 28,
                         Y = 35,
-                        Width = 125,
-                        Height = 78,
+                        Width = SheetWidth,
+                        Height = SheetHeight,
                         ZIndex = NextZ()
                     };
                     PlaceAt(element, centerX, centerY);

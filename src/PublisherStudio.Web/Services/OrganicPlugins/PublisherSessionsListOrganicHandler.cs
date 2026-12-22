@@ -26,8 +26,8 @@ public sealed class PublisherSessionsListOrganicHandler(IPublisherEditorSessionR
                 Sessions = sessions,
                 SessionCount = sessions.Count,
                 Note = sessions.Count == 0
-                    ? "No PublisherStudio editor is open. Ask the user to open PublisherStudio in the browser, then call publisher.sessions.list again."
-                    : "Sessions are the interactive PublisherStudio browser windows currently connected to this server; objects listed are the spreadsheet and text objects of each open publication. Use publisher.document.create to add a new one."
+                    ? "Open the main publication, then call publisher.sessions.list again. A separate media editor is not required."
+                    : "Use publisher.document.create with sessionId, publicationId, page and targetPageId from the chosen main publication. Verify the resulting ObjectId and PageId here before reporting success."
             };
         }
         catch (Exception exception)

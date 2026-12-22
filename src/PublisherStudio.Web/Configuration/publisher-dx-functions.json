@@ -8,7 +8,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.screen.capture",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"selector\":{\"type\":\"string\"},\"format\":{\"type\":\"string\"},\"quality\":{\"type\":\"number\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"selector\":{\"type\":\"string\"},\"format\":{\"type\":\"string\"},\"quality\":{\"type\":\"number\"}},\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"client\",\"method\":\"publisher.screen.capture\",\"requires\":[\"browser\"]}]}",
       "organs": [
         "eyes"
       ],
@@ -56,7 +56,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.screen.record",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"maximumSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":15},\"includeAudio\":{\"type\":\"boolean\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"maximumSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":15},\"includeAudio\":{\"type\":\"boolean\"}},\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"client\",\"method\":\"publisher.screen.record\",\"requires\":[\"browser\"]}]}",
       "organs": [
         "eyes"
       ],
@@ -104,7 +104,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.screen.capture.result",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"requestId\"],\"properties\":{\"requestId\":{\"type\":\"string\"},\"includeData\":{\"type\":\"boolean\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"requestId\"],\"properties\":{\"requestId\":{\"type\":\"string\"},\"includeData\":{\"type\":\"boolean\"}},\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.screen.capture.result\"}]}",
       "organs": [
         "eyes"
       ],
@@ -154,7 +154,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.screenreader.start",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"selector\":{\"type\":\"string\"},\"prompt\":{\"type\":\"string\"},\"intervalSeconds\":{\"type\":\"integer\",\"minimum\":15}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"selector\":{\"type\":\"string\"},\"prompt\":{\"type\":\"string\"},\"intervalSeconds\":{\"type\":\"integer\",\"minimum\":15}},\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"client\",\"method\":\"publisher.screenreader.start\",\"requires\":[\"browser\"]}]}",
       "organs": [
         "eyes"
       ],
@@ -206,7 +206,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.screenreader.stop",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"sessionId\"],\"properties\":{\"sessionId\":{\"type\":\"string\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"sessionId\"],\"properties\":{\"sessionId\":{\"type\":\"string\"}},\"x-1wire-workflow\":[{\"id\":\"stop\",\"method\":\"publisher.screenreader.stop\",\"side\":\"server\",\"requires\":[\"sessionId\"]}]}",
       "organs": [
         "eyes"
       ],
@@ -258,7 +258,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.input.execute",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"kind\"],\"properties\":{\"points\":{\"type\":\"array\",\"minItems\":2,\"description\":\"Ordered points for kind BrushStroke only. Select Brush in Picture Studio and use selector #picture-studio-canvas. Coordinates refer to the full canvas bounds.\",\"items\":{\"type\":\"object\",\"required\":[\"x\",\"y\"],\"properties\":{\"x\":{\"type\":\"number\",\"minimum\":0,\"exclusiveMaximum\":1},\"y\":{\"type\":\"number\",\"minimum\":0,\"exclusiveMaximum\":1}}}},\"tabId\":{\"type\":\"string\",\"format\":\"uuid\"},\"kind\":{\"type\":\"string\"},\"selector\":{\"type\":\"string\"},\"text\":{\"type\":\"string\"},\"key\":{\"type\":\"string\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"kind\"],\"properties\":{\"points\":{\"type\":\"array\",\"minItems\":2,\"description\":\"Ordered points for kind BrushStroke only. Select Brush in Picture Studio and use selector #picture-studio-canvas. Coordinates refer to the full canvas bounds.\",\"items\":{\"type\":\"object\",\"required\":[\"x\",\"y\"],\"properties\":{\"x\":{\"type\":\"number\",\"minimum\":0,\"exclusiveMaximum\":1},\"y\":{\"type\":\"number\",\"minimum\":0,\"exclusiveMaximum\":1}}}},\"tabId\":{\"type\":\"string\",\"format\":\"uuid\"},\"kind\":{\"type\":\"string\"},\"selector\":{\"type\":\"string\"},\"text\":{\"type\":\"string\"},\"key\":{\"type\":\"string\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"x-1wire-workflow\":[{\"id\":\"enqueue\",\"method\":\"publisher.input.execute\",\"side\":\"server\"},{\"id\":\"execute\",\"side\":\"client\",\"method\":\"publisher.input.execute\",\"requires\":[\"browser\"]},{\"id\":\"verify\",\"method\":\"publisher.input.result\",\"side\":\"server\",\"requires\":[\"requestId\"]}]}",
       "organs": [
         "hands"
       ],
@@ -308,7 +308,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.browser.view.inspect",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"tabId\":{\"type\":\"string\",\"format\":\"uuid\"},\"selector\":{\"type\":\"string\",\"maxLength\":160}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"tabId\":{\"type\":\"string\",\"format\":\"uuid\"},\"selector\":{\"type\":\"string\",\"maxLength\":160}},\"x-1wire-workflow\":[{\"id\":\"enqueue\",\"method\":\"publisher.browser.view.inspect\",\"side\":\"server\"},{\"id\":\"execute\",\"side\":\"client\",\"method\":\"publisher.browser.view.inspect\",\"requires\":[\"browser\"]},{\"id\":\"verify\",\"method\":\"publisher.input.result\",\"side\":\"server\",\"requires\":[\"requestId\"]}]}",
       "organs": [
         "eyes"
       ],
@@ -350,7 +350,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.input.result",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"requestId\"],\"properties\":{\"tabId\":{\"type\":\"string\",\"format\":\"uuid\"},\"requestId\":{\"type\":\"string\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"requestId\"],\"properties\":{\"tabId\":{\"type\":\"string\",\"format\":\"uuid\"},\"requestId\":{\"type\":\"string\"}},\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.input.result\"}]}",
       "organs": [
         "eyes"
       ],
@@ -400,7 +400,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.openscad.generate",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"document\"],\"properties\":{\"document\":{\"type\":\"object\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"document\"],\"properties\":{\"document\":{\"type\":\"object\"}},\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.openscad.generate\"}]}",
       "organs": [
         "hands"
       ],
@@ -452,7 +452,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.spreadsheet.inspect",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"sessionId\"],\"properties\":{\"sessionId\":{\"type\":\"string\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"sessionId\"],\"properties\":{\"sessionId\":{\"type\":\"string\"}},\"x-1wire-workflow\":[{\"id\":\"execute\",\"method\":\"publisher.spreadsheet.inspect\",\"side\":\"server\"}]}",
       "organs": [
         "eyes"
       ],
@@ -501,7 +501,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.text.insert.propose",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"text\"],\"properties\":{\"target\":{\"type\":\"string\"},\"text\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"text\"],\"properties\":{\"target\":{\"type\":\"string\"},\"text\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}},\"x-1wire-workflow\":[{\"id\":\"propose\",\"method\":\"publisher.text.insert.propose\",\"side\":\"server\"},{\"id\":\"review\",\"method\":\"publisher.text.insert.propose\",\"side\":\"client\",\"requires\":[\"storyEditor\",\"userApproval\"]}]}",
       "organs": [
         "hands"
       ],
@@ -548,7 +548,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.text.edit.request",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\"},\"question\":{\"type\":\"string\"},\"initialText\":{\"type\":\"string\"}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\"},\"question\":{\"type\":\"string\"},\"initialText\":{\"type\":\"string\"}},\"x-1wire-workflow\":[{\"id\":\"execute\",\"method\":\"publisher.text.edit.request\",\"side\":\"client\",\"requires\":[\"browser\"]}]}",
       "organs": [
         "hands"
       ],
@@ -594,7 +594,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.website.content.request",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"format\":{\"enum\":[\"html\",\"div\",\"document\"]},\"sourceUrl\":{\"type\":\"string\"},\"maximumCharacters\":{\"type\":\"integer\",\"minimum\":1}}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"format\":{\"enum\":[\"html\",\"div\",\"document\"]},\"sourceUrl\":{\"type\":\"string\"},\"maximumCharacters\":{\"type\":\"integer\",\"minimum\":1}},\"x-1wire-workflow\":[{\"id\":\"execute\",\"method\":\"publisher.website.content.request\",\"side\":\"client\",\"requires\":[\"browser\"]}]}",
       "organs": [
         "eyes"
       ],
@@ -642,7 +642,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.business-context",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"x-1wire-workflow\":[{\"id\":\"execute\",\"method\":\"publisher.business-context\",\"side\":\"server\"}]}",
       "organs": [
         "eyes"
       ],
@@ -686,7 +686,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.media.capabilities",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.media.capabilities\"}]}",
       "organs": [
         "eyes"
       ],
@@ -736,7 +736,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.file.formats",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.file.formats\"}]}",
       "organs": [
         "eyes"
       ],
@@ -792,7 +792,7 @@
       "controller": "Documentation",
       "method": "GET",
       "route": "/api/documentation/profile",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{}}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.documentation.profile\"}]}",
       "organs": [
         "eyes"
       ],
@@ -837,7 +837,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.media.jobs",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.media.jobs\"}]}",
       "organs": [
         "eyes"
       ],
@@ -887,7 +887,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.media.profiles",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.media.profiles\"}]}",
       "organs": [
         "eyes"
       ],
@@ -937,7 +937,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.media.cancel",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"jobId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false,\"required\":[\"jobId\"]}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"jobId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false,\"required\":[\"jobId\"],\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.media.cancel\"}]}",
       "organs": [
         "eyes"
       ],
@@ -987,7 +987,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.file.read",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"transferId\"],\"properties\":{\"transferId\":{\"type\":\"string\",\"format\":\"uuid\"},\"offset\":{\"type\":\"integer\",\"minimum\":0}},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"transferId\"],\"properties\":{\"transferId\":{\"type\":\"string\",\"format\":\"uuid\"},\"offset\":{\"type\":\"integer\",\"minimum\":0}},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.file.read\"}]}",
       "organs": [
         "hands"
       ],
@@ -1030,7 +1030,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.export.formats",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.export.formats\"}]}",
       "organs": [
         "eyes"
       ],
@@ -1087,7 +1087,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.media.convert",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"fileName\",\"mimeType\",\"contentBase64\"],\"properties\":{\"presetId\":{\"type\":\"string\"},\"profileId\":{\"type\":\"string\",\"format\":\"uuid\"},\"fileName\":{\"type\":\"string\"},\"mimeType\":{\"type\":\"string\"},\"contentBase64\":{\"type\":\"string\",\"contentEncoding\":\"base64\"},\"range\":{\"type\":\"object\",\"description\":\"Extract this audio or video interval. The end must be after the start. This range takes precedence over the conversion profile's trim settings.\",\"required\":[\"startSeconds\",\"endSeconds\"],\"properties\":{\"startSeconds\":{\"type\":\"number\",\"minimum\":0},\"endSeconds\":{\"type\":\"number\",\"exclusiveMinimum\":0}},\"additionalProperties\":false},\"options\":{\"type\":\"object\",\"description\":\"Optional conversion options such as startSeconds, durationSeconds, width, height, scaleMode, frameRate, crf, videoBitrateKbps, audioBitrateKbps, audioSampleRate, audioChannels, disableAudio, disableVideo, normalizeAudio, deinterlace and outputFileName.\"}},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"fileName\",\"mimeType\",\"contentBase64\"],\"properties\":{\"presetId\":{\"type\":\"string\"},\"profileId\":{\"type\":\"string\",\"format\":\"uuid\"},\"fileName\":{\"type\":\"string\"},\"mimeType\":{\"type\":\"string\"},\"contentBase64\":{\"type\":\"string\",\"contentEncoding\":\"base64\"},\"range\":{\"type\":\"object\",\"description\":\"Extract this audio or video interval. The end must be after the start. This range takes precedence over the conversion profile's trim settings.\",\"required\":[\"startSeconds\",\"endSeconds\"],\"properties\":{\"startSeconds\":{\"type\":\"number\",\"minimum\":0},\"endSeconds\":{\"type\":\"number\",\"exclusiveMinimum\":0}},\"additionalProperties\":false},\"options\":{\"type\":\"object\",\"description\":\"Optional conversion options such as startSeconds, durationSeconds, width, height, scaleMode, frameRate, crf, videoBitrateKbps, audioBitrateKbps, audioSampleRate, audioChannels, disableAudio, disableVideo, normalizeAudio, deinterlace and outputFileName.\"}},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.media.convert\"},{\"id\":\"verify\",\"method\":\"publisher.media.job\",\"side\":\"server\",\"requires\":[\"jobId\"]},{\"id\":\"output\",\"method\":\"publisher.media.output\",\"side\":\"server\",\"requires\":[\"jobId\"]}]}",
       "organs": [
         "hands"
       ],
@@ -1138,7 +1138,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.media.trim",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"fileName\",\"mimeType\",\"contentBase64\",\"range\"],\"properties\":{\"presetId\":{\"type\":\"string\",\"description\":\"Installed encoding preset from publisher.export.formats. Omit presetId and profileId to preserve a supported source format.\"},\"profileId\":{\"type\":\"string\",\"format\":\"uuid\"},\"fileName\":{\"type\":\"string\"},\"mimeType\":{\"type\":\"string\"},\"contentBase64\":{\"type\":\"string\",\"contentEncoding\":\"base64\"},\"range\":{\"type\":\"object\",\"required\":[\"startSeconds\",\"endSeconds\"],\"properties\":{\"startSeconds\":{\"type\":\"number\",\"minimum\":0},\"endSeconds\":{\"type\":\"number\",\"exclusiveMinimum\":0}},\"additionalProperties\":false},\"options\":{\"type\":\"object\",\"description\":\"Optional conversion settings such as outputFileName.\"}},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"fileName\",\"mimeType\",\"contentBase64\",\"range\"],\"properties\":{\"presetId\":{\"type\":\"string\",\"description\":\"Installed encoding preset from publisher.export.formats. Omit presetId and profileId to preserve a supported source format.\"},\"profileId\":{\"type\":\"string\",\"format\":\"uuid\"},\"fileName\":{\"type\":\"string\"},\"mimeType\":{\"type\":\"string\"},\"contentBase64\":{\"type\":\"string\",\"contentEncoding\":\"base64\"},\"range\":{\"type\":\"object\",\"required\":[\"startSeconds\",\"endSeconds\"],\"properties\":{\"startSeconds\":{\"type\":\"number\",\"minimum\":0},\"endSeconds\":{\"type\":\"number\",\"exclusiveMinimum\":0}},\"additionalProperties\":false},\"options\":{\"type\":\"object\",\"description\":\"Optional conversion settings such as outputFileName.\"}},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.media.trim\"},{\"id\":\"verify\",\"method\":\"publisher.media.job\",\"side\":\"server\",\"requires\":[\"jobId\"]},{\"id\":\"output\",\"method\":\"publisher.media.output\",\"side\":\"server\",\"requires\":[\"jobId\"]}]}",
       "organs": [
         "hands"
       ],
@@ -1189,7 +1189,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.media.job",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"jobId\"],\"properties\":{\"jobId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"jobId\"],\"properties\":{\"jobId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.media.job\"}]}",
       "organs": [
         "eyes"
       ],
@@ -1239,7 +1239,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.media.output",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"jobId\"],\"properties\":{\"jobId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"jobId\"],\"properties\":{\"jobId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"server\",\"method\":\"publisher.media.output\"},{\"id\":\"download\",\"method\":\"publisher.file.read\",\"side\":\"server\",\"requires\":[\"transfer\"]}]}",
       "organs": [
         "hands"
       ],
@@ -1289,7 +1289,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.publication.prepare",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"publication\"],\"properties\":{\"publication\":{\"type\":\"object\",\"required\":[\"name\",\"pages\"],\"properties\":{\"name\":{\"type\":\"string\",\"minLength\":1},\"pages\":{\"type\":\"array\",\"minItems\":1,\"items\":{\"type\":\"object\"}}},\"description\":\"Complete native PublisherStudio publication. Use $type first in polymorphic elements, such as text, image, shape, dataVisual, or panel. Omit machine-local streaming settings.\"},\"edits\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":32,\"description\":\"Optional replacements for top-level elements. All other pages and elements are preserved.\",\"items\":{\"type\":\"object\",\"required\":[\"pageId\",\"elementId\",\"element\"],\"properties\":{\"pageId\":{\"type\":\"string\",\"format\":\"uuid\"},\"elementId\":{\"type\":\"string\",\"format\":\"uuid\"},\"element\":{\"type\":\"object\",\"required\":[\"$type\"],\"properties\":{\"$type\":{\"type\":\"string\",\"minLength\":1}},\"description\":\"Complete native replacement element. The previous element ID is preserved.\"}},\"additionalProperties\":false}}},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"publication\"],\"properties\":{\"publication\":{\"type\":\"object\",\"required\":[\"name\",\"pages\"],\"properties\":{\"name\":{\"type\":\"string\",\"minLength\":1},\"pages\":{\"type\":\"array\",\"minItems\":1,\"items\":{\"type\":\"object\"}}},\"description\":\"Complete native PublisherStudio publication. Use $type first in polymorphic elements, such as text, image, shape, dataVisual, or panel. Omit machine-local streaming settings.\"},\"edits\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":32,\"description\":\"Optional replacements for top-level elements. All other pages and elements are preserved.\",\"items\":{\"type\":\"object\",\"required\":[\"pageId\",\"elementId\",\"element\"],\"properties\":{\"pageId\":{\"type\":\"string\",\"format\":\"uuid\"},\"elementId\":{\"type\":\"string\",\"format\":\"uuid\"},\"element\":{\"type\":\"object\",\"required\":[\"$type\"],\"properties\":{\"$type\":{\"type\":\"string\",\"minLength\":1}},\"description\":\"Complete native replacement element. The previous element ID is preserved.\"}},\"additionalProperties\":false}}},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"method\":\"publisher.publication.prepare\",\"side\":\"server\"},{\"id\":\"download\",\"method\":\"publisher.file.read\",\"side\":\"server\",\"requires\":[\"transfer\"]}]}",
       "organs": [
         "hands"
       ],
@@ -1334,7 +1334,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.publication.export",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"scope\",\"format\"],\"properties\":{\"scope\":{\"enum\":[\"page\",\"element\",\"pages\",\"presentation\",\"site\",\"structured-site\"]},\"format\":{\"enum\":[\"png\",\"jpg\",\"svg\",\"html\",\"zip\"]},\"page\":{\"type\":\"integer\",\"minimum\":1},\"elementId\":{\"type\":\"string\"},\"dpi\":{\"type\":\"integer\",\"minimum\":1},\"sessionId\":{\"type\":\"string\"}},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"scope\",\"format\"],\"properties\":{\"scope\":{\"enum\":[\"page\",\"element\",\"pages\",\"presentation\",\"site\",\"structured-site\"]},\"format\":{\"enum\":[\"png\",\"jpg\",\"svg\",\"html\",\"zip\"]},\"page\":{\"type\":\"integer\",\"minimum\":1},\"elementId\":{\"type\":\"string\"},\"dpi\":{\"type\":\"integer\",\"minimum\":1},\"sessionId\":{\"type\":\"string\"}},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"execute\",\"side\":\"client\",\"method\":\"publisher.publication.export\",\"requires\":[\"browser\"]},{\"id\":\"download\",\"method\":\"publisher.file.read\",\"side\":\"server\",\"requires\":[\"transfer\"]}]}",
       "organs": [
         "hands"
       ],
@@ -1385,7 +1385,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.panel.modules.inspect",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"enqueue\",\"method\":\"publisher.panel.modules.inspect\",\"side\":\"server\"},{\"id\":\"execute\",\"method\":\"publisher.panel.modules.inspect\",\"side\":\"client\",\"requires\":[\"browser\"]},{\"id\":\"verify\",\"method\":\"publisher.input.result\",\"side\":\"server\",\"requires\":[\"requestId\"]}]}",
       "organs": [
         "eyes"
       ],
@@ -1435,7 +1435,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.panel.module.invoke",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"elementId\":{\"type\":\"string\",\"format\":\"uuid\"},\"method\":{\"type\":\"string\",\"maxLength\":40},\"value\":{}},\"required\":[\"elementId\",\"method\"],\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{\"elementId\":{\"type\":\"string\",\"format\":\"uuid\"},\"method\":{\"type\":\"string\",\"maxLength\":40},\"value\":{}},\"required\":[\"elementId\",\"method\"],\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"enqueue\",\"method\":\"publisher.panel.module.invoke\",\"side\":\"server\"},{\"id\":\"execute\",\"side\":\"client\",\"method\":\"publisher.panel.module.invoke\",\"requires\":[\"browser\"]},{\"id\":\"verify\",\"method\":\"publisher.input.result\",\"side\":\"server\",\"requires\":[\"requestId\"]}]}",
       "organs": [
         "hands"
       ],
@@ -1485,7 +1485,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.document.create",
-      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"kind\"],\"properties\":{\"kind\":{\"enum\":[\"spreadsheet\",\"text\",\"pdf\",\"rtf\",\"html\",\"txt\",\"csv\"]},\"title\":{\"type\":\"string\",\"maxLength\":120},\"content\":{\"type\":\"string\"},\"presentation\":{\"enum\":[\"visible\",\"silent\"]},\"page\":{\"type\":\"integer\",\"minimum\":1},\"sessionId\":{\"type\":\"string\"},\"workbook\":{\"type\":\"object\",\"required\":[\"sheetName\",\"rows\"],\"additionalProperties\":false,\"properties\":{\"sheetName\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":31},\"rows\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":64,\"items\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"null\"},{\"type\":\"object\",\"required\":[\"sum\"],\"additionalProperties\":false,\"properties\":{\"sum\":{\"type\":\"string\",\"maxLength\":15}}}]}}}}},\"publicationId\":{\"type\":\"string\",\"format\":\"uuid\"},\"transcript\":{\"type\":\"object\",\"properties\":{\"jobId\":{\"type\":\"string\",\"format\":\"uuid\"},\"testDeploymentId\":{\"type\":\"string\",\"format\":\"uuid\"},\"modelId\":{\"const\":\"openai/whisper-tiny\"},\"modelRevision\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{40}$\"},\"checkpointSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"adapterSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"approvalSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"audioSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"transcriptSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"language\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":40}},\"required\":[\"jobId\",\"testDeploymentId\",\"modelId\",\"modelRevision\",\"checkpointSha256\",\"adapterSha256\",\"approvalSha256\",\"audioSha256\",\"transcriptSha256\",\"language\"],\"additionalProperties\":false}},\"additionalProperties\":false,\"oneOf\":[{\"required\":[\"content\"]},{\"required\":[\"workbook\"],\"properties\":{\"kind\":{\"const\":\"spreadsheet\"}}}],\"allOf\":[{\"if\":{\"required\":[\"transcript\"]},\"then\":{\"required\":[\"content\",\"sessionId\",\"publicationId\",\"page\"],\"properties\":{\"kind\":{\"const\":\"text\"}}}}]}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"required\":[\"kind\"],\"properties\":{\"kind\":{\"enum\":[\"spreadsheet\",\"text\",\"pdf\",\"rtf\",\"html\",\"txt\",\"csv\"]},\"title\":{\"type\":\"string\",\"maxLength\":120},\"content\":{\"type\":\"string\"},\"presentation\":{\"enum\":[\"visible\",\"silent\"]},\"page\":{\"type\":\"integer\",\"minimum\":1},\"sessionId\":{\"type\":\"string\"},\"workbook\":{\"type\":\"object\",\"required\":[\"sheetName\",\"rows\"],\"additionalProperties\":false,\"properties\":{\"sheetName\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":31},\"rows\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":64,\"items\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"null\"},{\"type\":\"object\",\"required\":[\"sum\"],\"additionalProperties\":false,\"properties\":{\"sum\":{\"type\":\"string\",\"maxLength\":15}}}]}}}}},\"publicationId\":{\"type\":\"string\",\"format\":\"uuid\"},\"transcript\":{\"type\":\"object\",\"properties\":{\"jobId\":{\"type\":\"string\",\"format\":\"uuid\"},\"testDeploymentId\":{\"type\":\"string\",\"format\":\"uuid\"},\"modelId\":{\"const\":\"openai/whisper-tiny\"},\"modelRevision\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{40}$\"},\"checkpointSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"adapterSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"approvalSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"audioSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"transcriptSha256\":{\"type\":\"string\",\"pattern\":\"^[A-Fa-f0-9]{64}$\"},\"language\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":40}},\"required\":[\"jobId\",\"testDeploymentId\",\"modelId\",\"modelRevision\",\"checkpointSha256\",\"adapterSha256\",\"approvalSha256\",\"audioSha256\",\"transcriptSha256\",\"language\"],\"additionalProperties\":false},\"targetPageId\":{\"type\":\"string\",\"format\":\"uuid\",\"description\":\"Pin the current page with sessionId, publicationId and page from publisher.sessions.list.\"}},\"additionalProperties\":false,\"oneOf\":[{\"required\":[\"content\"]},{\"required\":[\"workbook\"],\"properties\":{\"kind\":{\"const\":\"spreadsheet\"}}}],\"allOf\":[{\"if\":{\"required\":[\"transcript\"]},\"then\":{\"required\":[\"content\",\"sessionId\",\"publicationId\",\"page\"],\"properties\":{\"kind\":{\"const\":\"text\"}}}}],\"x-1wire-workflow\":[{\"id\":\"target\",\"side\":\"server\",\"method\":\"publisher.sessions.list\",\"requires\":[\"mainframe\"]},{\"id\":\"approval\",\"side\":\"client\",\"method\":\"publisher.document.create\",\"requires\":[\"userApproval\"]},{\"id\":\"render\",\"side\":\"server\",\"method\":\"publisher.document.create\",\"kinds\":[\"pdf\",\"text\",\"txt\",\"csv\",\"spreadsheet\"],\"requires\":[\"backendRenderer\"]},{\"id\":\"render\",\"side\":\"client\",\"method\":\"publisher.document.create\",\"kinds\":[\"html\",\"rtf\"],\"requires\":[\"storyEditor\"]},{\"id\":\"insert\",\"side\":\"client\",\"method\":\"publisher.document.create\",\"requires\":[\"mainframe\"]},{\"id\":\"verify\",\"side\":\"server\",\"method\":\"publisher.sessions.list\",\"requires\":[\"objectId\",\"publicationId\",\"pageId\"]},{\"id\":\"download\",\"side\":\"server\",\"method\":\"publisher.file.read\",\"requires\":[\"transfer\"]}]}",
       "organs": [
         "hands"
       ],
@@ -1514,7 +1514,7 @@
       "requiresHumanInteractionOnTargetSystem": true,
       "requiresAutomatedInteractionOnTargetSystem": false,
       "interactionValueSchemaJson": "{\"type\":\"object\",\"properties\":{}}",
-      "inputContract": "kind spreadsheet with workbook {sheetName, rows} or CSV content, kind csv with CSV content, or text (Word DOCX), pdf, rtf, html or txt with plain-text content. Workbook cells can be text, numbers, booleans, null or a same-sheet numeric sum object such as {sum: B2:B4}. Supply workbook or content. Optional title, presentation visible (default) or silent, page (1-based) and sessionId (required only when several editors are open).",
+      "inputContract": "List sessions first. Copy sessionId, publicationId, page (CurrentPage) and targetPageId (CurrentPageId) together. Approve once in the main publication. PDF uses the server renderer. RTF and HTML use the client Story control. Confirm the returned ObjectId on the same publication and page before closing the task. kind spreadsheet with workbook {sheetName, rows} or CSV content, kind csv with CSV content, or text (Word DOCX), pdf, rtf, html or txt with plain-text content. Workbook cells can be text, numbers, booleans, null or a same-sheet numeric sum object such as {sum: B2:B4}. Supply workbook or content. Optional title, presentation visible (default) or silent, page (1-based) and sessionId (required only when several editors are open).",
       "outputContract": "created object id, kind, title, page and presentation, or a clear failure. Typed XLSX responses include DocumentCreation.Workbook evidence and can re-offer the same verified file on exact replay. Verified transcripts return DocumentCreation.Transcript evidence bound to the exact native Story. Visible selects the new object; it does not open the editor dialog.",
       "securityContract": "Existing linked-peer permissions and fresh PublisherStudio approval for every request. Typed workbook and verified transcript requests and results require MFA-verified protected 1-Wire transport, including loopback. Content is validated by the native spreadsheet and story validators.",
       "organicUseCase": "Create a new spreadsheet or text document in the connected PublisherStudio publication.",
@@ -1537,7 +1537,7 @@
       "controller": "OrganicPlugins",
       "method": "POST",
       "route": "/api/organic/capabilities/publisher.sessions.list",
-      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      "parameterSchemaJson": "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false,\"x-1wire-workflow\":[{\"id\":\"inspect\",\"side\":\"server\",\"method\":\"publisher.sessions.list\",\"reads\":\"mainframe\"}]}",
       "organs": [
         "eyes"
       ],

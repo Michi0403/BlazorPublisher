@@ -41,6 +41,10 @@ public sealed class PublisherDocumentCreateRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? ExpectedPublicationId { get; set; }
 
+    /// <summary>Approved main publication page. A changed or removed page must never receive the insertion.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? ExpectedPageId { get; set; }
+
     [JsonIgnore]
     internal PublisherApprovedWorkbookOperation? ApprovedWorkbookOperation { get; set; }
 }

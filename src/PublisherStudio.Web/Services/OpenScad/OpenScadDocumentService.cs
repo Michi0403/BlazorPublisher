@@ -9,7 +9,8 @@ namespace PublisherStudio.Services.OpenScad;
 /// <param name="catalog">Open openscad catalog service dependency used by the open OpenSCAD document workflow to provide the corresponding application capability.</param>
 /// <param name="values">Open openscad value formatter dependency used by the open OpenSCAD document workflow to provide the corresponding application capability.</param>
 /// <param name="renderers">Open openscad node renderer dependency used by the open OpenSCAD document workflow to provide the corresponding application capability.</param>
-public sealed class OpenScadDocumentService(
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class OpenScadDocumentService(ILogger<OpenScadDocumentService> diagnosticLogger,
     IOpenScadCatalogService catalog,
     IOpenScadValueFormatter values,
     IEnumerable<IOpenScadNodeRenderer> renderers) : IOpenScadDocumentService
@@ -81,7 +82,7 @@ public sealed class OpenScadDocumentService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadDocumentService.Validate failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadDocumentService.Validate failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -137,7 +138,7 @@ public sealed class OpenScadDocumentService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadDocumentService.Generate failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadDocumentService.Generate failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -204,7 +205,7 @@ public sealed class OpenScadDocumentService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadDocumentService.CreateExampleDocument failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadDocumentService.CreateExampleDocument failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -223,7 +224,7 @@ public sealed class OpenScadDocumentService(
             var renderer = _renderers.FirstOrDefault(candidate => candidate.CanRender(node));
             if (renderer is null) return $"{new string(' ', depth * 4)}// No renderer registered for {node.Kind}";
             var context = new OpenScadRenderContext
-            {
+            (diagnosticLogger) {
                 Values = values,
                 Depth = depth,
                 RenderNode = (child, childDepth) => RenderNode(document, child, childDepth)
@@ -258,7 +259,7 @@ public sealed class OpenScadDocumentService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadDocumentService.RenderNode failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadDocumentService.RenderNode failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -301,7 +302,7 @@ public sealed class OpenScadDocumentService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadDocumentService.ValidateParameter failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadDocumentService.ValidateParameter failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -329,7 +330,7 @@ public sealed class OpenScadDocumentService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadDocumentService.TrackExpression failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadDocumentService.TrackExpression failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -350,7 +351,7 @@ public sealed class OpenScadDocumentService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadDocumentService.IndentBlock failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadDocumentService.IndentBlock failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -367,7 +368,7 @@ public sealed class OpenScadDocumentService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadDocumentService.Number failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadDocumentService.Number failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -379,18 +380,25 @@ public sealed class OpenScadDocumentService(
     /// <returns>The collection produced by the operation.</returns>
     private IEnumerable<OpenScadNode> Enumerate(IEnumerable<OpenScadNode> nodes)
     {
-        System.Diagnostics.Trace.TraceInformation("Entering iterator OpenScadDocumentService.Enumerate.");
         try
         {
-            foreach (var node in nodes)
+            System.Diagnostics.Trace.TraceInformation("Entering iterator OpenScadDocumentService.Enumerate.");
+            try
             {
-                yield return node;
-                foreach (var child in Enumerate(node.Children)) yield return child;
+                foreach (var node in nodes)
+                {
+                    yield return node;
+                    foreach (var child in Enumerate(node.Children)) yield return child;
+                }
+            }
+            finally
+            {
+                System.Diagnostics.Trace.TraceInformation("Completed iterator OpenScadDocumentService.Enumerate.");
             }
         }
         finally
         {
-            System.Diagnostics.Trace.TraceInformation("Completed iterator OpenScadDocumentService.Enumerate.");
+            diagnosticLogger.LogTrace("OpenScadDocumentService.Enumerate enumeration ended.");
         }
     }
 }

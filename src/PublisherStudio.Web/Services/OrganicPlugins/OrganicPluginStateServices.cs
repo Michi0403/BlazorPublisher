@@ -916,7 +916,8 @@ public sealed class OrganicReplayGuard(
 /// </summary>
 /// <param name="codec">Organic plugin protocol codec dependency used by the organic result workflow to provide the corresponding application capability.</param>
 /// <param name="storyProposals">Durable store for native StoryEditor proposals.</param>
-public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec, OrganicStoryProposalStore storyProposals) : IOrganicResultStore
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class OrganicResultStore(ILogger<OrganicResultStore> diagnosticLogger, IOrganicPluginProtocolCodec codec, OrganicStoryProposalStore storyProposals) : IOrganicResultStore
 {
     /// <summary>
     /// Stores the internal results state used by <see cref="OrganicResultStore"/> while executing its surrounding workflow.
@@ -942,7 +943,7 @@ public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec, Organi
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicResultStore.GetResults failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicResultStore.GetResults failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -966,7 +967,7 @@ public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec, Organi
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicResultStore.RecordEnvelope failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicResultStore.RecordEnvelope failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -984,7 +985,7 @@ public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec, Organi
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicResultStore.AddTextProposal failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicResultStore.AddTextProposal failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -999,7 +1000,7 @@ public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec, Organi
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicResultStore.GetTextProposals failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicResultStore.GetTextProposals failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1017,7 +1018,7 @@ public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec, Organi
         }
         catch (Exception exception)
         {
-            System.Diagnostics.Trace.TraceError("Could not store text proposal {0}: {1}.", request.MessageId, exception.GetType().Name);
+            diagnosticLogger.LogError("OrganicResultStore.RecordTextProposal failed ({FailureType}).", exception.GetType().Name);
             throw;
         }
     }
@@ -1037,7 +1038,7 @@ public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec, Organi
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicResultStore.RemoveTextProposal failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicResultStore.RemoveTextProposal failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1068,7 +1069,7 @@ public sealed class OrganicResultStore(IOrganicPluginProtocolCodec codec, Organi
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicResultStore.ResolveStatus failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicResultStore.ResolveStatus failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

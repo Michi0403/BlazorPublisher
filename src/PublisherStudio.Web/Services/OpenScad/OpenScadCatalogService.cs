@@ -7,6 +7,8 @@ namespace PublisherStudio.Services.OpenScad;
 /// </summary>
 public sealed class OpenScadCatalogService : IOpenScadCatalogService
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<OpenScadCatalogService> diagnosticLogger;
     /// <summary>
     /// Stores the in-memory definitions collection maintained internally by <see cref="OpenScadCatalogService"/> for its current workflow state.
     /// </summary>
@@ -19,8 +21,9 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     /// <summary>
     /// Initializes a new <see cref="OpenScadCatalogService"/> instance and captures the dependencies or initial state required by its open OpenSCAD catalog workflow.
     /// </summary>
-    public OpenScadCatalogService()
+    public OpenScadCatalogService(ILogger<OpenScadCatalogService> diagnosticLogger)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _definitions = BuildDefinitions();
         _byKind = _definitions.ToDictionary(definition => definition.Kind, StringComparer.OrdinalIgnoreCase);
     }
@@ -36,7 +39,7 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadCatalogService.GetDefinitions failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadCatalogService.GetDefinitions failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -52,7 +55,7 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadCatalogService.Find failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadCatalogService.Find failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -164,7 +167,7 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadCatalogService.BuildDefinitions failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadCatalogService.BuildDefinitions failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -184,7 +187,7 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadCatalogService.Primitive failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadCatalogService.Primitive failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -204,7 +207,7 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadCatalogService.Wrapper failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadCatalogService.Wrapper failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -225,7 +228,7 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadCatalogService.Wrapper failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadCatalogService.Wrapper failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -246,7 +249,7 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadCatalogService.Wrapper failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadCatalogService.Wrapper failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -273,7 +276,7 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadCatalogService.Wrapper failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadCatalogService.Wrapper failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -296,7 +299,7 @@ public sealed class OpenScadCatalogService : IOpenScadCatalogService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadCatalogService.Parameter failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadCatalogService.Parameter failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

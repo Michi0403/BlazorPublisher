@@ -301,6 +301,8 @@
         }
         catch (Exception exception)
         {
+            OperationalLoggerFactory.CreateLogger(nameof(OrganicSecurityPanel)).LogDebug("OrganicSecurityPanel.RefreshPublicPairingTicketAsync handled an exception ({FailureType}).", exception.GetType().Name);
+
             Report(exception, "The public pairing ticket could not be refreshed.");
         }
     }
@@ -424,16 +426,32 @@
     /// <param name="peer">The reviewed binding and its pinned keys.</param>
     private void BeginTrustRenewal(OneWireTrustedPeerDescriptor peer)
     {
-        _renewMfaCode = string.Empty;
-        _renewForMinutes = 10080;
-        _peerToRenew = peer;
+        try
+        {
+            _renewMfaCode = string.Empty;
+            _renewForMinutes = 10080;
+            _peerToRenew = peer;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("OrganicSecurityPanel.BeginTrustRenewal failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>Closes the renewal form and clears the authenticator code.</summary>
     private void CancelTrustRenewal()
     {
-        _renewMfaCode = string.Empty;
-        _peerToRenew = null;
+        try
+        {
+            _renewMfaCode = string.Empty;
+            _peerToRenew = null;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("OrganicSecurityPanel.CancelTrustRenewal failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>Renews the reviewed binding after verification of the current local authenticator code.</summary>
@@ -460,6 +478,8 @@
         }
         catch (Exception exception)
         {
+            OperationalLoggerFactory.CreateLogger(nameof(OrganicSecurityPanel)).LogDebug("OrganicSecurityPanel.RenewTrustAsync handled an exception ({FailureType}).", exception.GetType().Name);
+
             Report(exception, "Could not renew the saved 1-Wire trust binding.");
         }
         finally

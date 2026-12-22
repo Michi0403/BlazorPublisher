@@ -157,12 +157,22 @@
     /// <value>The panel style value exposed by <see cref="PanelView"/>.</value>
     private string PanelStyle => GetPanelStyleForRender();
 
-    private bool IsFullCanvasChatView(PublicationPanelView view) =>
-        Item.LayoutMode == PublicationPanelLayoutMode.FixedCanvas &&
+    private bool IsFullCanvasChatView(PublicationPanelView view)
+    {
+        try
+        {
+            return Item.LayoutMode == PublicationPanelLayoutMode.FixedCanvas &&
         view.Elements.Where(element => element.Visible).Take(2).ToArray() is
             [DevExtremeComponentElement { ComponentKind: PublicationComponentKind.Chat, Rotation: 0, X: 0, Y: 0 } chat] &&
         Math.Abs(chat.Width - Item.CanvasWidth) < .001 &&
         Math.Abs(chat.Height - Item.CanvasHeight) < .001;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("PanelView.IsFullCanvasChatView failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Performs element style for <see cref="PanelView"/>, keeping the operation consistent with the state and invariants of the surrounding panel view workflow.

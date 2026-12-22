@@ -7,14 +7,26 @@ namespace PublisherStudio.Hubs.Streaming.Chat;
 /// session processing stays in Services/Streaming; controllers only own HTTP negotiation.
 /// </summary>
 /// <param name="useCases">Use cases value supplied to the platform chat hub operation and used when producing its result.</param>
-public sealed class PlatformChatHub(StreamingChatUseCases useCases)
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class PlatformChatHub(ILogger<PlatformChatHub> diagnosticLogger, StreamingChatUseCases useCases)
 {
     /// <summary>
     /// Determines whether open for <see cref="PlatformChatHub"/>, keeping the operation consistent with the state and invariants of the surrounding platform chat hub workflow.
     /// </summary>
     /// <returns>The bool can open GUID session identifier use cases produced by the operation.</returns>
     /// <param name="sessionId">Identifier of the session to use for this operation.</param>
-    public bool CanOpen(Guid sessionId) => useCases.CanOpen(sessionId);
+    public bool CanOpen(Guid sessionId)
+    {
+        try
+        {
+            return useCases.CanOpen(sessionId);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("PlatformChatHub.CanOpen failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Performs run subscriber for <see cref="PlatformChatHub"/>, keeping the operation consistent with the state and invariants of the surrounding platform chat hub workflow.
@@ -28,6 +40,16 @@ public sealed class PlatformChatHub(StreamingChatUseCases useCases)
         Guid sessionId,
         Guid outputId,
         WebSocket socket,
-        CancellationToken cancellationToken) =>
-        useCases.RunSubscriberAsync(sessionId, outputId, socket, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return useCases.RunSubscriberAsync(sessionId, outputId, socket, cancellationToken);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("PlatformChatHub.RunSubscriberAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 }

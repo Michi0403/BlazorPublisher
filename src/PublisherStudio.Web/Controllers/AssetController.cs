@@ -8,9 +8,10 @@ namespace PublisherStudio.Controllers;
 /// Exposes the asset application operations through PublisherStudio's web/API boundary and delegates domain work to the corresponding services.
 /// </summary>
 /// <param name="mediaAssets">Publication media asset store dependency used by the asset workflow to provide the corresponding application capability.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/assets")]
-public sealed class AssetController(PublicationMediaAssetStore mediaAssets) : ControllerBase
+public sealed class AssetController(ILogger<AssetController> diagnosticLogger, PublicationMediaAssetStore mediaAssets) : ControllerBase
 {
     /// <summary>
     /// Stores the in-memory allowed types collection maintained internally by <see cref="AssetController"/> for its current workflow state.
@@ -28,12 +29,20 @@ public sealed class AssetController(PublicationMediaAssetStore mediaAssets) : Co
     [HttpGet("media/{id:guid}")]
     public IActionResult GetMedia(Guid id)
     {
-        if (!mediaAssets.TryGet(id, out var bytes, out var mimeType, out var version))
-            return NotFound();
+        try
+        {
+            if (!mediaAssets.TryGet(id, out var bytes, out var mimeType, out var version))
+                return NotFound();
 
-        Response.Headers[HeaderNames.CacheControl] = "private, max-age=31536000, immutable";
-        Response.Headers[HeaderNames.ETag] = $"\"{version}\"";
-        return File(bytes, mimeType, enableRangeProcessing: true);
+            Response.Headers[HeaderNames.CacheControl] = "private, max-age=31536000, immutable";
+            Response.Headers[HeaderNames.ETag] = $"\"{version}\"";
+            return File(bytes, mimeType, enableRangeProcessing: true);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AssetController.GetMedia failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -46,19 +55,27 @@ public sealed class AssetController(PublicationMediaAssetStore mediaAssets) : Co
     [DisableRequestSizeLimit]
     public async Task<IActionResult> UploadImage(IFormFile file, CancellationToken cancellationToken)
     {
-        if (file.Length == 0 || !AllowedTypes.Contains(file.ContentType))
-            return BadRequest("Select a supported image file.");
-        var source = file.OpenReadStream();
-        await using var configuredSourceAsyncDisposal = source.ConfigureAwait(false);
-        var buffer = new MemoryStream();
-        await using var configuredBufferAsyncDisposal = buffer.ConfigureAwait(false);
-        await source.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-        return Ok(new
+        try
         {
-            file.FileName,
-            file.ContentType,
-            DataUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(buffer.ToArray())}"
-        });
+            if (file.Length == 0 || !AllowedTypes.Contains(file.ContentType))
+                return BadRequest("Select a supported image file.");
+            var source = file.OpenReadStream();
+            await using var configuredSourceAsyncDisposal = source.ConfigureAwait(false);
+            var buffer = new MemoryStream();
+            await using var configuredBufferAsyncDisposal = buffer.ConfigureAwait(false);
+            await source.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            return Ok(new
+            {
+                file.FileName,
+                file.ContentType,
+                DataUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(buffer.ToArray())}"
+            });
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AssetController.UploadImage failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -71,18 +88,26 @@ public sealed class AssetController(PublicationMediaAssetStore mediaAssets) : Co
     [DisableRequestSizeLimit]
     public async Task<IActionResult> UploadDroppedAsset(Guid id, CancellationToken cancellationToken)
     {
-        if (id == Guid.Empty) return BadRequest("A valid asset id is required.");
-        var mimeType = string.IsNullOrWhiteSpace(Request.ContentType)
-            ? "application/octet-stream"
-            : Request.ContentType.Split(';', 2)[0].Trim();
+        try
+        {
+            if (id == Guid.Empty) return BadRequest("A valid asset id is required.");
+            var mimeType = string.IsNullOrWhiteSpace(Request.ContentType)
+                ? "application/octet-stream"
+                : Request.ContentType.Split(';', 2)[0].Trim();
 
-        var buffer = new MemoryStream();
-        await using var configuredBufferAsyncDisposal = buffer.ConfigureAwait(false);
-        await Request.Body.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-        var bytes = buffer.ToArray();
-        if (bytes.Length == 0) return BadRequest("The dropped file is empty.");
+            var buffer = new MemoryStream();
+            await using var configuredBufferAsyncDisposal = buffer.ConfigureAwait(false);
+            await Request.Body.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            var bytes = buffer.ToArray();
+            if (bytes.Length == 0) return BadRequest("The dropped file is empty.");
 
-        var url = mediaAssets.RegisterBytes(id, bytes, mimeType);
-        return Ok(new { Id = id, MimeType = mimeType, Size = bytes.LongLength, Url = url });
+            var url = mediaAssets.RegisterBytes(id, bytes, mimeType);
+            return Ok(new { Id = id, MimeType = mimeType, Size = bytes.LongLength, Url = url });
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AssetController.UploadDroppedAsset failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }

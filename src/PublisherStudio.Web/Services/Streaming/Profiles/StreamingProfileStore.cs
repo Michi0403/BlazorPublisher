@@ -9,6 +9,8 @@ namespace PublisherStudio.Services.Streaming.Profiles;
 /// </summary>
 public sealed class StreamingProfileStore
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<StreamingProfileStore> diagnosticLogger;
     /// <summary>
     /// Stores the data protector dependency used by <see cref="StreamingProfileStore"/> to delegate that application responsibility to its owning collaborator.
     /// </summary>
@@ -30,8 +32,10 @@ public sealed class StreamingProfileStore
     /// Initializes a new <see cref="StreamingProfileStore"/> instance and captures the dependencies or initial state required by its streaming profile workflow.
     /// </summary>
     /// <param name="protectionProvider">Data protection provider dependency used by the streaming profile workflow to provide the corresponding application capability.</param>
-    public StreamingProfileStore(IDataProtectionProvider protectionProvider)
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public StreamingProfileStore(ILogger<StreamingProfileStore> diagnosticLogger, IDataProtectionProvider protectionProvider)
     {
+        this.diagnosticLogger = diagnosticLogger;
         // Keep the original purpose string so existing v1 streaming secrets remain readable.
         _protector = protectionProvider.CreateProtector("PublisherStudio.StreamingProfiles.v1");
         var directory = PublisherApplicationDataPaths.ResolveUserPath("Streaming");
@@ -61,7 +65,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.LoadAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.LoadAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -134,7 +138,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.SaveProviderAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.SaveProviderAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -164,7 +168,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.DeleteProviderAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.DeleteProviderAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -214,7 +218,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.SaveMachineOptionsAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.SaveMachineOptionsAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -232,7 +236,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.ResolveSecretAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.ResolveSecretAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -250,7 +254,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.ResolveChatSecretAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.ResolveChatSecretAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -302,7 +306,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.ReadOAuthCredentialsAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.ReadOAuthCredentialsAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -355,7 +359,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.SaveTwitchOAuthConnectionAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.SaveTwitchOAuthConnectionAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -403,7 +407,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.SaveOAuthTokensAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.SaveOAuthTokensAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -445,7 +449,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.MarkOAuthValidatedAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.MarkOAuthValidatedAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -487,7 +491,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.UpdateTwitchIngestAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.UpdateTwitchIngestAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -524,7 +528,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.ClearOAuthSessionAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.ClearOAuthSessionAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -565,7 +569,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.ResolveProtectedValueAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.ResolveProtectedValueAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -593,7 +597,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.LoadCoreAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.LoadCoreAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -634,7 +638,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.ToPublic failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.ToPublic failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -666,7 +670,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.LoadStoredAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.LoadStoredAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -690,7 +694,7 @@ public sealed class StreamingProfileStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingProfileStore.SaveStoredAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingProfileStore.SaveStoredAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

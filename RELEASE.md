@@ -2,6 +2,10 @@
 
 **In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.3.9.md)
 
+### Public downloads
+
+Check the shared LocalGPT website catalog during every GitHub upload. Keep public links on the latest published installers during draft review. After publication, update the PublisherStudio entry with `build/Sync-PublicSiteRelease.ps1` in the LocalGPT checkout. Deploy the shared site once and run its `-VerifyLive` check before reporting release completion.
+
 ## PublisherStudio 5.3.8 · Mumbling Mole
 
 ## Take your work into another editor

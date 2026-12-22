@@ -6,7 +6,8 @@ namespace PublisherStudio.Services.OpenScad;
 
 /// <summary>Creates catalog-backed nodes with typed defaults for property panels and future visual builders.</summary>
 /// <param name="catalog">Open openscad catalog service dependency used by the open OpenSCAD node factory workflow to provide the corresponding application capability.</param>
-public sealed class OpenScadNodeFactoryService(IOpenScadCatalogService catalog) : IOpenScadNodeFactoryService
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class OpenScadNodeFactoryService(ILogger<OpenScadNodeFactoryService> diagnosticLogger, IOpenScadCatalogService catalog) : IOpenScadNodeFactoryService
 {
     /// <summary>
     /// Performs create as part of the open OpenSCAD node factory service workflow, applying the service's runtime policy, state management, and diagnostics as required.
@@ -29,7 +30,7 @@ public sealed class OpenScadNodeFactoryService(IOpenScadCatalogService catalog) 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadNodeFactoryService.Create failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadNodeFactoryService.Create failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -61,7 +62,7 @@ public sealed class OpenScadNodeFactoryService(IOpenScadCatalogService catalog) 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadNodeFactoryService.ParseDefault failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadNodeFactoryService.ParseDefault failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -85,7 +86,7 @@ public sealed class OpenScadNodeFactoryService(IOpenScadCatalogService catalog) 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadNodeFactoryService.Unquote failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadNodeFactoryService.Unquote failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -109,7 +110,7 @@ public sealed class OpenScadNodeFactoryService(IOpenScadCatalogService catalog) 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadNodeFactoryService.ParseDoubleRows failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadNodeFactoryService.ParseDoubleRows failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -129,7 +130,7 @@ public sealed class OpenScadNodeFactoryService(IOpenScadCatalogService catalog) 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadNodeFactoryService.ParseIntegerRows failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadNodeFactoryService.ParseIntegerRows failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

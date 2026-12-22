@@ -1084,16 +1084,24 @@ public partial class MediaStudio
     /// <returns>The double start double end produced by the operation.</returns>
     private (double Start, double End) NormalizeTrimRange(double start, double end, double duration)
     {
-        var safeDuration = double.IsFinite(duration) ? Math.Max(0, duration) : 0;
-        if (safeDuration <= 0) return (0, 0);
+        try
+        {
+            var safeDuration = double.IsFinite(duration) ? Math.Max(0, duration) : 0;
+            if (safeDuration <= 0) return (0, 0);
 
-        var minimumSpan = Math.Min(.01, safeDuration);
-        var maximumStart = Math.Max(0, safeDuration - minimumSpan);
-        var safeStart = double.IsFinite(start) ? Math.Clamp(start, 0, maximumStart) : 0;
-        var requestedEnd = double.IsFinite(end) ? end : safeDuration;
-        var minimumEnd = Math.Min(safeDuration, safeStart + minimumSpan);
-        var safeEnd = Math.Clamp(requestedEnd, minimumEnd, safeDuration);
-        return (safeStart, safeEnd);
+            var minimumSpan = Math.Min(.01, safeDuration);
+            var maximumStart = Math.Max(0, safeDuration - minimumSpan);
+            var safeStart = double.IsFinite(start) ? Math.Clamp(start, 0, maximumStart) : 0;
+            var requestedEnd = double.IsFinite(end) ? end : safeDuration;
+            var minimumEnd = Math.Min(safeDuration, safeStart + minimumSpan);
+            var safeEnd = Math.Clamp(requestedEnd, minimumEnd, safeDuration);
+            return (safeStart, safeEnd);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("MediaStudio.NormalizeTrimRange failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>

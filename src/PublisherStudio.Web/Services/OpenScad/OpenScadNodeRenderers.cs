@@ -6,7 +6,8 @@ namespace PublisherStudio.Services.OpenScad;
 /// Renders open OpenSCAD primitive node state into the representation required by the surrounding UI, export, or publishing workflow.
 /// </summary>
 /// <param name="catalog">Open openscad catalog service dependency used by the open OpenSCAD primitive node workflow to provide the corresponding application capability.</param>
-public sealed class OpenScadPrimitiveNodeRenderer(IOpenScadCatalogService catalog) : IOpenScadNodeRenderer
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class OpenScadPrimitiveNodeRenderer(ILogger<OpenScadPrimitiveNodeRenderer> diagnosticLogger, IOpenScadCatalogService catalog) : IOpenScadNodeRenderer
 {
     /// <summary>
     /// Stores the in-memory categories collection maintained internally by <see cref="OpenScadPrimitiveNodeRenderer"/> for its current workflow state.
@@ -26,7 +27,7 @@ public sealed class OpenScadPrimitiveNodeRenderer(IOpenScadCatalogService catalo
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadPrimitiveNodeRenderer.CanRender failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadPrimitiveNodeRenderer.CanRender failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -50,7 +51,7 @@ public sealed class OpenScadPrimitiveNodeRenderer(IOpenScadCatalogService catalo
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadPrimitiveNodeRenderer.Render failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadPrimitiveNodeRenderer.Render failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -60,7 +61,8 @@ public sealed class OpenScadPrimitiveNodeRenderer(IOpenScadCatalogService catalo
 /// Renders open OpenSCAD wrapper node state into the representation required by the surrounding UI, export, or publishing workflow.
 /// </summary>
 /// <param name="catalog">Open openscad catalog service dependency used by the open OpenSCAD wrapper node workflow to provide the corresponding application capability.</param>
-public sealed class OpenScadWrapperNodeRenderer(IOpenScadCatalogService catalog) : IOpenScadNodeRenderer
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class OpenScadWrapperNodeRenderer(ILogger<OpenScadWrapperNodeRenderer> diagnosticLogger, IOpenScadCatalogService catalog) : IOpenScadNodeRenderer
 {
     /// <summary>
     /// Stores the in-memory categories collection maintained internally by <see cref="OpenScadWrapperNodeRenderer"/> for its current workflow state.
@@ -80,7 +82,7 @@ public sealed class OpenScadWrapperNodeRenderer(IOpenScadCatalogService catalog)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadWrapperNodeRenderer.CanRender failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadWrapperNodeRenderer.CanRender failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -105,7 +107,7 @@ public sealed class OpenScadWrapperNodeRenderer(IOpenScadCatalogService catalog)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadWrapperNodeRenderer.Render failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadWrapperNodeRenderer.Render failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -114,7 +116,7 @@ public sealed class OpenScadWrapperNodeRenderer(IOpenScadCatalogService catalog)
 /// <summary>
 /// Renders open OpenSCAD raw node state into the representation required by the surrounding UI, export, or publishing workflow.
 /// </summary>
-public sealed class OpenScadRawNodeRenderer : IOpenScadNodeRenderer
+public sealed class OpenScadRawNodeRenderer(ILogger<OpenScadRawNodeRenderer> diagnosticLogger) : IOpenScadNodeRenderer
 {
     /// <summary>
     /// Determines whether render for <see cref="OpenScadRawNodeRenderer"/>, keeping the operation consistent with the state and invariants of the surrounding open OpenSCAD raw node workflow.
@@ -128,7 +130,7 @@ public sealed class OpenScadRawNodeRenderer : IOpenScadNodeRenderer
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadRawNodeRenderer.CanRender failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadRawNodeRenderer.CanRender failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -149,7 +151,7 @@ public sealed class OpenScadRawNodeRenderer : IOpenScadNodeRenderer
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadRawNodeRenderer.Render failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadRawNodeRenderer.Render failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -159,7 +161,8 @@ public sealed class OpenScadRawNodeRenderer : IOpenScadNodeRenderer
 /// Renders open OpenSCAD module call node state into the representation required by the surrounding UI, export, or publishing workflow.
 /// </summary>
 /// <param name="values">Open openscad value formatter dependency used by the open OpenSCAD module call node workflow to provide the corresponding application capability.</param>
-public sealed class OpenScadModuleCallNodeRenderer(IOpenScadValueFormatter values) : IOpenScadNodeRenderer
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class OpenScadModuleCallNodeRenderer(ILogger<OpenScadModuleCallNodeRenderer> diagnosticLogger, IOpenScadValueFormatter values) : IOpenScadNodeRenderer
 {
     /// <summary>
     /// Determines whether render for <see cref="OpenScadModuleCallNodeRenderer"/>, keeping the operation consistent with the state and invariants of the surrounding open OpenSCAD module call node workflow.
@@ -173,7 +176,7 @@ public sealed class OpenScadModuleCallNodeRenderer(IOpenScadValueFormatter value
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadModuleCallNodeRenderer.CanRender failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadModuleCallNodeRenderer.CanRender failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -198,7 +201,7 @@ public sealed class OpenScadModuleCallNodeRenderer(IOpenScadValueFormatter value
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadModuleCallNodeRenderer.Render failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadModuleCallNodeRenderer.Render failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

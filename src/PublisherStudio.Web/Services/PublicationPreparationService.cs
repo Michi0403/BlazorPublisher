@@ -23,16 +23,20 @@ public sealed class PublicationPreparationService(
                 !publication.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(name.GetString()) ||
                 !publication.TryGetProperty("pages", out var pages) || pages.ValueKind != JsonValueKind.Array || pages.GetArrayLength() == 0 ||
                 pages.EnumerateArray().Any(page => page.ValueKind != JsonValueKind.Object))
-                throw new ArgumentException("Provide a native publication object with a name and at least one page object.");
+                throw new PublicationInputException("Provide a native publication object with a name and at least one page object.");
 
             var json = publication.GetRawText();
             var maximumCharacters = Math.Max(1, options.Value.DocumentCreation.MaximumContentCharacters);
             var editCharacters = edits.ValueKind == JsonValueKind.Undefined ? 0 : edits.GetRawText().Length;
             if ((long)json.Length + editCharacters > maximumCharacters)
-                throw new ArgumentException($"The publication and edits exceed the configured limit of {maximumCharacters} characters.");
+                throw new PublicationInputException($"The publication and edits exceed the configured limit of {maximumCharacters} characters.");
             if (files.HasEmbeddedStreamingSettings(json))
-                throw new ArgumentException("Remove the streaming property before preparing a publication.");
+                throw new PublicationInputException("Remove the streaming property before preparing a publication.");
 
+            // Preparation only returns a new file. Never infer a page, element or operation.
+            var singleEdit = edits.ValueKind == JsonValueKind.Object;
+            if (singleEdit && (long)json.Length + editCharacters + 2 > maximumCharacters)
+                throw new PublicationInputException("The prepared edits exceed the configured size limit.");
             if (edits.ValueKind != JsonValueKind.Undefined)
                 json = ApplyEdits(publication, edits);
 
@@ -40,8 +44,11 @@ public sealed class PublicationPreparationService(
             var fileName = files.SafeFileName(document.Name) + ".pubstudio.json";
             var bytes = Encoding.UTF8.GetBytes(files.Serialize(document));
             logger.LogDebug("Prepared a native publication with {PageCount} pages and {Length} bytes.", document.Pages.Count, bytes.Length);
+            if (singleEdit)
+                logger.LogInformation("Accepted a single replacement object as a one-item edits array.");
             return new PublisherPublicationExportResult
             {
+                InputCorrection = singleEdit ? "SingleEditArray" : null,
                 Success = true,
                 Scope = "publication",
                 Kind = "json",
@@ -63,8 +70,10 @@ public sealed class PublicationPreparationService(
     {
         try
         {
+            if (edits.ValueKind == JsonValueKind.Object)
+                edits = JsonSerializer.SerializeToElement(new[] { edits });
             if (edits.ValueKind != JsonValueKind.Array || edits.GetArrayLength() is < 1 or > 32)
-                throw new ArgumentException("Provide between 1 and 32 element replacements.");
+                throw new PublicationInputException("Provide between 1 and 32 element replacements.");
 
             var draft = JsonNode.Parse(publication.GetRawText())!.AsObject();
             var pages = draft["pages"]!.AsArray();
@@ -72,25 +81,27 @@ public sealed class PublicationPreparationService(
             foreach (var edit in edits.EnumerateArray())
             {
                 if (edit.ValueKind != JsonValueKind.Object ||
+                    edit.EnumerateObject().Select(field => field.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != edit.GetPropertyCount() ||
                     !edit.TryGetProperty("pageId", out var pageIdValue) || pageIdValue.ValueKind != JsonValueKind.String ||
                     !pageIdValue.TryGetGuid(out var pageId) || pageId == Guid.Empty ||
                     !edit.TryGetProperty("elementId", out var elementIdValue) || elementIdValue.ValueKind != JsonValueKind.String ||
                     !elementIdValue.TryGetGuid(out var elementId) || elementId == Guid.Empty ||
                     !edit.TryGetProperty("element", out var element) || element.ValueKind != JsonValueKind.Object ||
+                    element.EnumerateObject().Select(field => field.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != element.GetPropertyCount() ||
                     !element.TryGetProperty("$type", out var type) || type.ValueKind != JsonValueKind.String ||
                     string.IsNullOrWhiteSpace(type.GetString()))
-                    throw new ArgumentException("Each edit requires pageId, elementId and a complete native element with a $type.");
+                    throw new PublicationInputException("Each edit requires pageId, elementId and a complete native element with a $type.");
 
                 if (!replaced.Add((pageId, elementId)))
-                    throw new ArgumentException("A publication element can only be replaced once per request.");
+                    throw new PublicationInputException("A publication element can only be replaced once per request.");
 
                 var matchingPages = pages.OfType<JsonObject>().Where(page => HasId(page, pageId)).ToArray();
                 if (matchingPages.Length != 1 || matchingPages[0]["elements"] is not JsonArray elements)
-                    throw new ArgumentException($"The publication does not contain a unique page with ID {pageId} and an element list.");
+                    throw new PublicationInputException("Select a unique page with an element list.");
 
                 var matches = elements.OfType<JsonObject>().Where(candidate => HasId(candidate, elementId)).ToArray();
                 if (matches.Length != 1)
-                    throw new ArgumentException($"The page does not contain a unique top-level element with ID {elementId}.");
+                    throw new PublicationInputException("Select a unique top-level element on that page.");
 
                 var replacement = new JsonObject
                 {
@@ -108,10 +119,15 @@ public sealed class PublicationPreparationService(
 
             return draft.ToJsonString();
         }
-        catch (InvalidOperationException exception)
+        catch (PublicationInputException)
+        {
+            logger.LogInformation("A publication edit was rejected before replacing any document.");
+            throw;
+        }
+        catch (InvalidOperationException)
         {
             logger.LogDebug("Rejected an invalid native publication element structure.");
-            throw new InvalidDataException("The publication contains an invalid element structure.", exception);
+            throw new PublicationInputException("Check the structure of the publication elements.");
         }
     }
 

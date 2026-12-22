@@ -206,15 +206,23 @@ public sealed class ConnectorGeometry(ILogger<ConnectorGeometry> logger)
         PublicationPoint source,
         PublicationPoint target)
     {
-        if (connector.Control1X is { } c1x && connector.Control1Y is { } c1y &&
-            connector.Control2X is { } c2x && connector.Control2Y is { } c2y &&
-            double.IsFinite(c1x) && double.IsFinite(c1y) && double.IsFinite(c2x) && double.IsFinite(c2y))
+        try
         {
-            return (new PublicationPoint(c1x, c1y), new PublicationPoint(c2x, c2y));
-        }
+            if (connector.Control1X is { } c1x && connector.Control1Y is { } c1y &&
+                connector.Control2X is { } c2x && connector.Control2Y is { } c2y &&
+                double.IsFinite(c1x) && double.IsFinite(c1y) && double.IsFinite(c2x) && double.IsFinite(c2y))
+            {
+                return (new PublicationPoint(c1x, c1y), new PublicationPoint(c2x, c2y));
+            }
 
-        var distance = Math.Max(16, Math.Min(70, Math.Sqrt(Math.Pow(target.X - source.X, 2) + Math.Pow(target.Y - source.Y, 2)) * .45));
-        return (ControlPoint(source, connector.Source.Anchor, distance), ControlPoint(target, connector.Target.Anchor, distance));
+            var distance = Math.Max(16, Math.Min(70, Math.Sqrt(Math.Pow(target.X - source.X, 2) + Math.Pow(target.Y - source.Y, 2)) * .45));
+            return (ControlPoint(source, connector.Source.Anchor, distance), ControlPoint(target, connector.Target.Anchor, distance));
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("ConnectorGeometry.ControlPoints failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>

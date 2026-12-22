@@ -1570,12 +1570,20 @@
 
     private void FillCanvas(PublicationElement element, PanelElement panel)
     {
-        element.Rotation = 0;
-        Layout.ApplyBounds(element, new PublicationCanvasBounds
+        try
         {
-            Width = panel.CanvasWidth,
-            Height = panel.CanvasHeight
-        }, panel.CanvasWidth, panel.CanvasHeight);
+            element.Rotation = 0;
+            Layout.ApplyBounds(element, new PublicationCanvasBounds
+            {
+                Width = panel.CanvasWidth,
+                Height = panel.CanvasHeight
+            }, panel.CanvasWidth, panel.CanvasHeight);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("PanelStudio.FillCanvas failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>Builds the Panel Studio palette from maintained component tools plus user-editable LocalApplicationData Div templates.</summary>

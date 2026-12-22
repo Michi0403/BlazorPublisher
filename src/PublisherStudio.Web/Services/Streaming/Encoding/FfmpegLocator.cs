@@ -106,37 +106,45 @@ public sealed class FfmpegLocator(
     /// <summary>Drains both process pipes and stops the application-owned probe when cancelled.</summary>
     internal async Task<string> ReadProbeOutputAsync(string executable, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        var start = new ProcessStartInfo(executable)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        foreach (var argument in arguments) start.ArgumentList.Add(argument);
-        using var process = Process.Start(start) ?? throw new IOException("FFmpeg probe could not start.");
-        var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var error = process.StandardError.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
         try
         {
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            await Task.WhenAll(output, error).ConfigureAwait(false);
-            if (process.ExitCode != 0)
-                throw new IOException($"FFmpeg probe exited with code {process.ExitCode}.");
-            return await output.ConfigureAwait(false);
-        }
-        finally
-        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var start = new ProcessStartInfo(executable)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            foreach (var argument in arguments) start.ArgumentList.Add(argument);
+            using var process = Process.Start(start) ?? throw new IOException("FFmpeg probe could not start.");
+            var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var error = process.StandardError.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
             try
             {
-                if (!process.HasExited)
-                {
-                    logger.LogDebug("Stopping the unfinished FFmpeg capability probe.");
-                    process.Kill(entireProcessTree: true);
-                }
+                await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+                await Task.WhenAll(output, error).ConfigureAwait(false);
+                if (process.ExitCode != 0)
+                    throw new IOException($"FFmpeg probe exited with code {process.ExitCode}.");
+                return await output.ConfigureAwait(false);
             }
-            catch (InvalidOperationException) when (process.HasExited) { }
+            finally
+            {
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        logger.LogDebug("Stopping the unfinished FFmpeg capability probe.");
+                        process.Kill(entireProcessTree: true);
+                    }
+                }
+                catch (InvalidOperationException) when (process.HasExited) { }
+            }
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("FfmpegLocator.ReadProbeOutputAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 

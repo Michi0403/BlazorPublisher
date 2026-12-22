@@ -42,20 +42,28 @@ public sealed class DebugFirstChanceExceptionLoggingHostedService(
     /// <returns>A task that completes when the operation has finished.</returns>
     public Task StartAsync(CancellationToken _)
     {
-        if (!environment.IsDevelopment() || !options.Enabled)
+        try
         {
-            logger.LogDebug("PublisherStudio development first-chance exception diagnostics are disabled.");
+            if (!environment.IsDevelopment() || !options.Enabled)
+            {
+                logger.LogDebug("PublisherStudio development first-chance exception diagnostics are disabled.");
+                return Task.CompletedTask;
+            }
+
+            ValidateOptions();
+            AppDomain.CurrentDomain.FirstChanceException += HandleFirstChanceException;
+            subscribed = true;
+            logger.LogInformation(
+                "PublisherStudio development first-chance exception diagnostics are active. Detailed entries per call site: {DetailedLimit}; repeat summary interval: {SummaryInterval}.",
+                options.DetailedOccurrencesPerCallSite,
+                options.SummaryEveryOccurrences);
             return Task.CompletedTask;
         }
-
-        ValidateOptions();
-        AppDomain.CurrentDomain.FirstChanceException += HandleFirstChanceException;
-        subscribed = true;
-        logger.LogInformation(
-            "PublisherStudio development first-chance exception diagnostics are active. Detailed entries per call site: {DetailedLimit}; repeat summary interval: {SummaryInterval}.",
-            options.DetailedOccurrencesPerCallSite,
-            options.SummaryEveryOccurrences);
-        return Task.CompletedTask;
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("DebugFirstChanceExceptionLoggingHostedService.StartAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -65,9 +73,17 @@ public sealed class DebugFirstChanceExceptionLoggingHostedService(
     /// <returns>A task that completes when the operation has finished.</returns>
     public Task StopAsync(CancellationToken _)
     {
-        Unsubscribe();
-        LogFinalSummaries();
-        return Task.CompletedTask;
+        try
+        {
+            Unsubscribe();
+            LogFinalSummaries();
+            return Task.CompletedTask;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("DebugFirstChanceExceptionLoggingHostedService.StopAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -75,7 +91,15 @@ public sealed class DebugFirstChanceExceptionLoggingHostedService(
     /// </summary>
     public void Dispose()
     {
-        Unsubscribe();
+        try
+        {
+            Unsubscribe();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("DebugFirstChanceExceptionLoggingHostedService.Dispose failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -141,7 +165,7 @@ public sealed class DebugFirstChanceExceptionLoggingHostedService(
         }
         catch (Exception observerException)
         {
-            Trace.TraceError($"PublisherStudio first-chance exception diagnostics failed: {observerException}");
+            logger.LogError("DebugFirstChanceExceptionLoggingHostedService.HandleFirstChanceException failed ({FailureType}).", observerException.GetType().Name);
         }
         finally
         {
@@ -157,21 +181,29 @@ public sealed class DebugFirstChanceExceptionLoggingHostedService(
     /// <returns>The log level produced by the operation.</returns>
     private LogLevel? ResolveLogLevel(Exception exception, bool applicationOwned)
     {
-        if (applicationOwned)
+        try
         {
-            return exception is OperationCanceledException or JSDisconnectedException or ObjectDisposedException
-                ? LogLevel.Debug
-                : LogLevel.Warning;
+            if (applicationOwned)
+            {
+                return exception is OperationCanceledException or JSDisconnectedException or ObjectDisposedException
+                    ? LogLevel.Debug
+                    : LogLevel.Warning;
+            }
+
+            if (exception is InvalidOperationException && options.IncludeFrameworkInvalidOperationExceptions)
+                return LogLevel.Debug;
+
+            if (options.IncludeExpectedLifecycleExceptions
+                && exception is (OperationCanceledException or JSDisconnectedException or ObjectDisposedException))
+                return LogLevel.Debug;
+
+            return null;
         }
-
-        if (exception is InvalidOperationException && options.IncludeFrameworkInvalidOperationExceptions)
-            return LogLevel.Debug;
-
-        if (options.IncludeExpectedLifecycleExceptions
-            && exception is (OperationCanceledException or JSDisconnectedException or ObjectDisposedException))
-            return LogLevel.Debug;
-
-        return null;
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("DebugFirstChanceExceptionLoggingHostedService.ResolveLogLevel failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -181,13 +213,21 @@ public sealed class DebugFirstChanceExceptionLoggingHostedService(
     /// <returns>The string produced by the operation.</returns>
     private string ResolveCallSite(string stackTrace)
     {
-        if (string.IsNullOrWhiteSpace(stackTrace))
-            return "stack unavailable";
+        try
+        {
+            if (string.IsNullOrWhiteSpace(stackTrace))
+                return "stack unavailable";
 
-        var lines = stackTrace.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return lines.FirstOrDefault(line => line.Contains("PublisherStudio.", StringComparison.Ordinal))
-            ?? lines.FirstOrDefault()
-            ?? "stack unavailable";
+            var lines = stackTrace.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return lines.FirstOrDefault(line => line.Contains("PublisherStudio.", StringComparison.Ordinal))
+                ?? lines.FirstOrDefault()
+                ?? "stack unavailable";
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("DebugFirstChanceExceptionLoggingHostedService.ResolveCallSite failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -195,10 +235,18 @@ public sealed class DebugFirstChanceExceptionLoggingHostedService(
     /// </summary>
     private void ValidateOptions()
     {
-        if (options.DetailedOccurrencesPerCallSite < 1)
-            throw new InvalidDataException("PublisherStudio debug exception diagnostics require at least one detailed occurrence per call site.");
-        if (options.SummaryEveryOccurrences < 2)
-            throw new InvalidDataException("PublisherStudio debug exception diagnostics require a repetition summary interval of at least two.");
+        try
+        {
+            if (options.DetailedOccurrencesPerCallSite < 1)
+                throw new InvalidDataException("PublisherStudio debug exception diagnostics require at least one detailed occurrence per call site.");
+            if (options.SummaryEveryOccurrences < 2)
+                throw new InvalidDataException("PublisherStudio debug exception diagnostics require a repetition summary interval of at least two.");
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("DebugFirstChanceExceptionLoggingHostedService.ValidateOptions failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -206,13 +254,21 @@ public sealed class DebugFirstChanceExceptionLoggingHostedService(
     /// </summary>
     private void LogFinalSummaries()
     {
-        foreach (var occurrence in occurrences.Values.Where(value => value.Count > options.DetailedOccurrencesPerCallSite))
+        try
         {
-            logger.LogDebug(
-                "Development first-chance exception final summary. Type: {ExceptionType}; call site: {CallSite}; total occurrences: {Occurrence}.",
-                occurrence.ExceptionType,
-                occurrence.CallSite,
-                occurrence.Count);
+            foreach (var occurrence in occurrences.Values.Where(value => value.Count > options.DetailedOccurrencesPerCallSite))
+            {
+                logger.LogDebug(
+                    "Development first-chance exception final summary. Type: {ExceptionType}; call site: {CallSite}; total occurrences: {Occurrence}.",
+                    occurrence.ExceptionType,
+                    occurrence.CallSite,
+                    occurrence.Count);
+            }
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("DebugFirstChanceExceptionLoggingHostedService.LogFinalSummaries failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 
@@ -221,11 +277,19 @@ public sealed class DebugFirstChanceExceptionLoggingHostedService(
     /// </summary>
     private void Unsubscribe()
     {
-        if (!subscribed)
-            return;
+        try
+        {
+            if (!subscribed)
+                return;
 
-        AppDomain.CurrentDomain.FirstChanceException -= HandleFirstChanceException;
-        subscribed = false;
+            AppDomain.CurrentDomain.FirstChanceException -= HandleFirstChanceException;
+            subscribed = false;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("DebugFirstChanceExceptionLoggingHostedService.Unsubscribe failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>

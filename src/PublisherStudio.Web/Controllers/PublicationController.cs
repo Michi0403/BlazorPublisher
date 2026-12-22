@@ -17,25 +17,62 @@ public sealed class PublicationController(PublicationFileService files, Publicat
 {
     /// <summary>Prepares a complete independent publication for download.</summary>
     [HttpPost("prepare")]
-    public IActionResult Prepare([FromBody] JsonElement publication) => PrepareFile(publication);
+    public IActionResult Prepare([FromBody] JsonElement publication)
+    {
+        try
+        {
+            return PrepareFile(publication);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("PublicationController.Prepare failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>Applies stable-ID element replacements to an independent publication.</summary>
     [HttpPost("refine")]
     public IActionResult Refine([FromBody] PublicationRefinementRequest request)
-        => request.Edits.ValueKind == JsonValueKind.Undefined
+    {
+        try
+        {
+            return request.Edits.ValueKind == JsonValueKind.Undefined
             ? BadRequest("edits is required.")
             : PrepareFile(request.Publication, request.Edits);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("PublicationController.Refine failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     private IActionResult PrepareFile(JsonElement publication, JsonElement edits = default)
     {
         try
         {
-            var result = preparation.Prepare(publication, edits);
-            return File(result.DocumentBytes!, result.MimeType, result.FileName);
+            try
+            {
+                var result = preparation.Prepare(publication, edits);
+                if (result.InputCorrection is { } correction && ControllerContext.HttpContext is { } http)
+                    http.Response.Headers["X-PublisherStudio-Input-Correction"] = correction;
+                return File(result.DocumentBytes!, result.MimeType, result.FileName);
+            }
+            catch (PublicationInputException issue)
+            {
+                logger.LogInformation("Publication preparation requires corrected input.");
+                return BadRequest(issue.Message);
+            }
+            catch (Exception exception) when (exception is ArgumentException or JsonException or InvalidDataException or NotSupportedException)
+            {
+                logger.LogWarning("Publication input rejected ({FailureType}).", exception.GetType().Name);
+                return BadRequest("Check the publication JSON, page IDs and element types.");
+            }
         }
-        catch (Exception exception) when (exception is ArgumentException or JsonException or InvalidDataException or NotSupportedException)
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            return BadRequest(exception.Message);
+            logger.LogError("PublicationController.PrepareFile failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 

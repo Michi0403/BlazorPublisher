@@ -7,7 +7,7 @@ namespace PublisherStudio.Services;
 /// registered from the currently open publications so unknown binding ids cannot
 /// inject data into the application.
 /// </summary>
-public sealed class PublicationWebhookStore
+public sealed class PublicationWebhookStore(ILogger<PublicationWebhookStore> diagnosticLogger)
 {
     /// <summary>
     /// Stores the in-memory tokens collection maintained internally by <see cref="PublicationWebhookStore"/> for its current workflow state.
@@ -33,7 +33,7 @@ public sealed class PublicationWebhookStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationWebhookStore.Register failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationWebhookStore.Register failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -52,7 +52,7 @@ public sealed class PublicationWebhookStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationWebhookStore.Unregister failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationWebhookStore.Unregister failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -77,7 +77,7 @@ public sealed class PublicationWebhookStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationWebhookStore.TryPut failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationWebhookStore.TryPut failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -96,7 +96,7 @@ public sealed class PublicationWebhookStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationWebhookStore.TryGet failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationWebhookStore.TryGet failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -113,7 +113,7 @@ public sealed class PublicationWebhookStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationWebhookStore.IsRegistered failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationWebhookStore.IsRegistered failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

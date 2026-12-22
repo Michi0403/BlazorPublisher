@@ -281,47 +281,55 @@ public sealed class OrganicRuntimeSecurityService(
     /// <inheritdoc />
     public async Task<bool> RenewTrustAsync(string peerId, string fingerprint, string mfaCode, int validForMinutes, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(peerId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(fingerprint);
-        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var file = await LoadCoreAsync(createWhenMissing: false, cancellationToken).ConfigureAwait(false);
-            if (file is null)
-                return false;
-
-            var index = file.TrustedPeers.FindIndex(peer => peer.TrustLevel == OneWireTrustLevel.MfaVerified &&
-                string.Equals(peer.PeerId, peerId, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(peer.Fingerprint, fingerprint, StringComparison.OrdinalIgnoreCase));
-            if (index < 0 || !VerifyTotp(file.MfaSeed, mfaCode))
-                return false;
-
-            const int minimum = 5;
-            const int maximum = 525600;
-            if (validForMinutes < minimum || validForMinutes > maximum)
-                throw new ArgumentOutOfRangeException(nameof(validForMinutes), $"Trust validity must be between {minimum} and {maximum} minutes.");
-
-            var renewed = CloneTrustedPeer(file.TrustedPeers[index]);
-            var expiry = DateTimeOffset.UtcNow.AddMinutes(validForMinutes);
-            renewed.ValidUntilUtc = expiry;
-            renewed.MfaVerifiedUntilUtc = expiry;
-            file.TrustedPeers[index] = renewed;
+            ArgumentException.ThrowIfNullOrWhiteSpace(peerId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(fingerprint);
+            await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                await PersistCoreAsync(file, cancellationToken).ConfigureAwait(false);
-            }
-            catch
-            {
-                cached = null;
-                throw;
-            }
+                var file = await LoadCoreAsync(createWhenMissing: false, cancellationToken).ConfigureAwait(false);
+                if (file is null)
+                    return false;
 
-            logger.LogInformation("Renewed MFA-verified PublisherStudio 1-Wire trust for peer {PeerId} until {ValidUntilUtc}.", peerId, expiry);
-            return true;
+                var index = file.TrustedPeers.FindIndex(peer => peer.TrustLevel == OneWireTrustLevel.MfaVerified &&
+                    string.Equals(peer.PeerId, peerId, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(peer.Fingerprint, fingerprint, StringComparison.OrdinalIgnoreCase));
+                if (index < 0 || !VerifyTotp(file.MfaSeed, mfaCode))
+                    return false;
+
+                const int minimum = 5;
+                const int maximum = 525600;
+                if (validForMinutes < minimum || validForMinutes > maximum)
+                    throw new ArgumentOutOfRangeException(nameof(validForMinutes), $"Trust validity must be between {minimum} and {maximum} minutes.");
+
+                var renewed = CloneTrustedPeer(file.TrustedPeers[index]);
+                var expiry = DateTimeOffset.UtcNow.AddMinutes(validForMinutes);
+                renewed.ValidUntilUtc = expiry;
+                renewed.MfaVerifiedUntilUtc = expiry;
+                file.TrustedPeers[index] = renewed;
+                try
+                {
+                    await PersistCoreAsync(file, cancellationToken).ConfigureAwait(false);
+                }
+                catch
+                {
+                    cached = null;
+                    throw;
+                }
+
+                logger.LogInformation("Renewed MFA-verified PublisherStudio 1-Wire trust for peer {PeerId} until {ValidUntilUtc}.", peerId, expiry);
+                return true;
+            }
+            finally
+            {
+                gate.Release();
+            }
         }
-        finally
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            gate.Release();
+            logger.LogError("OrganicRuntimeSecurityService.RenewTrustAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 

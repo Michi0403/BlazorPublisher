@@ -1239,41 +1239,49 @@ public sealed class EditorStateService : IDisposable
     /// <summary>Checks an approved delivery against the native document on the owning editor circuit.</summary>
     internal T? FindGeneratedMedia<T>(PublisherMediaInsertionReceipt? delivery) where T : PublicationElement
     {
-        if (delivery is null) return null;
-        if (delivery.DeliveryId == Guid.Empty || delivery.PublicationId != Document.Id || delivery.PageId != CurrentPage.Id)
-            throw new InvalidOperationException("The generated media belongs to a different publication or page.");
-        var existing = Document.GeneratedMediaInsertions?.FirstOrDefault(item => item.DeliveryId == delivery.DeliveryId);
-        if (existing is null) return null;
-        if (existing.PublicationId != delivery.PublicationId || existing.PageId != delivery.PageId ||
-            existing.ContentType != delivery.ContentType || existing.ByteLength != delivery.ByteLength || existing.Sha256 != delivery.Sha256 ||
-            existing.Graft != delivery.Graft || (delivery.Graft is not null && (!existing.PeerChecksumVerified || !delivery.PeerChecksumVerified)))
-            throw new InvalidOperationException("The original media delivery identifies different content or a different destination.");
-        var element = CurrentPage.Elements.OfType<T>().FirstOrDefault(item => item.Id == existing.ElementId)
-            ?? throw new InvalidOperationException("The original media object was moved or removed. Start a new request to insert another copy.");
-        if (delivery.Graft is not null)
+        try
         {
-            var original = (element, delivery.ContentType) switch
+            if (delivery is null) return null;
+            if (delivery.DeliveryId == Guid.Empty || delivery.PublicationId != Document.Id || delivery.PageId != CurrentPage.Id)
+                throw new InvalidOperationException("The generated media belongs to a different publication or page.");
+            var existing = Document.GeneratedMediaInsertions?.FirstOrDefault(item => item.DeliveryId == delivery.DeliveryId);
+            if (existing is null) return null;
+            if (existing.PublicationId != delivery.PublicationId || existing.PageId != delivery.PageId ||
+                existing.ContentType != delivery.ContentType || existing.ByteLength != delivery.ByteLength || existing.Sha256 != delivery.Sha256 ||
+                existing.Graft != delivery.Graft || (delivery.Graft is not null && (!existing.PeerChecksumVerified || !delivery.PeerChecksumVerified)))
+                throw new InvalidOperationException("The original media delivery identifies different content or a different destination.");
+            var element = CurrentPage.Elements.OfType<T>().FirstOrDefault(item => item.Id == existing.ElementId)
+                ?? throw new InvalidOperationException("The original media object was moved or removed. Start a new request to insert another copy.");
+            if (delivery.Graft is not null)
             {
-                (ImageFrameElement image, "image/png") => image.OriginalDataUrl,
-                (VideoElement video, "video/mp4") => video.DataUrl,
-                _ => string.Empty
-            };
-            var prefix = $"data:{delivery.ContentType};base64,";
-            if (!original.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("The saved GRAFT media no longer contains its verified original file.");
-            try
-            {
-                var bytes = Convert.FromBase64String(original[prefix.Length..]);
-                if (bytes.LongLength != delivery.ByteLength || Convert.ToHexString(SHA256.HashData(bytes)) != delivery.Sha256)
-                    throw new InvalidOperationException("The saved GRAFT media no longer matches the original delivery SHA-256.");
+                var original = (element, delivery.ContentType) switch
+                {
+                    (ImageFrameElement image, "image/png") => image.OriginalDataUrl,
+                    (VideoElement video, "video/mp4") => video.DataUrl,
+                    _ => string.Empty
+                };
+                var prefix = $"data:{delivery.ContentType};base64,";
+                if (!original.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("The saved GRAFT media no longer contains its verified original file.");
+                try
+                {
+                    var bytes = Convert.FromBase64String(original[prefix.Length..]);
+                    if (bytes.LongLength != delivery.ByteLength || Convert.ToHexString(SHA256.HashData(bytes)) != delivery.Sha256)
+                        throw new InvalidOperationException("The saved GRAFT media no longer matches the original delivery SHA-256.");
+                }
+                catch (FormatException exception)
+                {
+                    logger.LogWarning("The saved original GRAFT media for delivery {DeliveryId} has invalid data.", delivery.DeliveryId);
+                    throw new InvalidOperationException("The saved GRAFT media no longer contains its verified original file.", exception);
+                }
             }
-            catch (FormatException exception)
-            {
-                logger.LogWarning("The saved original GRAFT media for delivery {DeliveryId} has invalid data.", delivery.DeliveryId);
-                throw new InvalidOperationException("The saved GRAFT media no longer contains its verified original file.", exception);
-            }
+            return element;
         }
-        return element;
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("EditorStateService.FindGeneratedMedia failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>Attaches the actual object identity before the editor emits its change notification.</summary>
@@ -4702,7 +4710,11 @@ public sealed class EditorStateService : IDisposable
     /// </summary>
     /// <param name="element">Element value supplied to the editor state operation and used when producing its result.</param>
     /// <returns>The double width double height produced by the operation.</returns>
-    private (double Width, double Height) MinimumElementSize(PublicationElement element) => element switch
+    private (double Width, double Height) MinimumElementSize(PublicationElement element)
+    {
+        try
+        {
+            return element switch
     {
         DataVisualElement { VisualKind: DataVisualKind.Sparkline } => (55, 18),
         DataVisualElement { VisualKind: DataVisualKind.KpiProgress } => (60, 24),
@@ -4717,6 +4729,13 @@ public sealed class EditorStateService : IDisposable
         SpreadsheetElement => (35, 24),
         _ => (5, 5)
     };
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("EditorStateService.MinimumElementSize failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Performs ordered elements as part of the editor state service workflow, applying the service's runtime policy, state management, and diagnostics as required.

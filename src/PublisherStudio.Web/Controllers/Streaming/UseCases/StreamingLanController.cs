@@ -6,8 +6,9 @@ namespace PublisherStudio.Controllers.Streaming.UseCases;
 /// Exposes the streaming LAN application operations through PublisherStudio's web/API boundary and delegates domain work to the corresponding services.
 /// </summary>
 /// <param name="useCases">Use cases value supplied to the streaming LAN operation and used when producing its result.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
-public sealed class StreamingLanController(StreamingLanUseCases useCases) : ControllerBase
+public sealed class StreamingLanController(ILogger<StreamingLanController> diagnosticLogger, StreamingLanUseCases useCases) : ControllerBase
 {
     /// <summary>
     /// Stores the internal use cases state used by <see cref="StreamingLanController"/> while executing its surrounding workflow.
@@ -22,8 +23,16 @@ public sealed class StreamingLanController(StreamingLanUseCases useCases) : Cont
     [HttpGet("api/mediahost/sessions/{sessionId:guid}/lan")]
     public IActionResult GetStatus(Guid sessionId)
     {
-        var status = _useCases.GetStatus(sessionId);
-        return status is null ? NotFound() : Ok(status);
+        try
+        {
+            var status = _useCases.GetStatus(sessionId);
+            return status is null ? NotFound() : Ok(status);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingLanController.GetStatus failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -35,10 +44,18 @@ public sealed class StreamingLanController(StreamingLanUseCases useCases) : Cont
     [HttpGet("stream/{sessionId:guid}/{**asset}")]
     public IActionResult GetAsset(Guid sessionId, string? asset)
     {
-        var resolved = _useCases.ResolveAsset(sessionId, asset);
-        return resolved is null
-            ? NotFound()
-            : PhysicalFile(resolved.Path, resolved.ContentType, enableRangeProcessing: true);
+        try
+        {
+            var resolved = _useCases.ResolveAsset(sessionId, asset);
+            return resolved is null
+                ? NotFound()
+                : PhysicalFile(resolved.Path, resolved.ContentType, enableRangeProcessing: true);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingLanController.GetAsset failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -49,7 +66,15 @@ public sealed class StreamingLanController(StreamingLanUseCases useCases) : Cont
     [HttpGet("watch/{sessionId:guid}")]
     public IActionResult Watch(Guid sessionId)
     {
-        var html = _useCases.BuildWatchPage(sessionId);
-        return html is null ? NotFound() : Content(html, "text/html");
+        try
+        {
+            var html = _useCases.BuildWatchPage(sessionId);
+            return html is null ? NotFound() : Content(html, "text/html");
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingLanController.Watch failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }

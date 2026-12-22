@@ -1190,7 +1190,11 @@ public sealed class PublicationComponentService
     /// </summary>
     /// <param name="kind">Kind value supplied to the publication component operation and used when producing its result.</param>
     /// <returns>The double width double height produced by the operation.</returns>
-    private (double Width, double Height) DefaultSize(PublicationComponentKind kind) => kind switch
+    private (double Width, double Height) DefaultSize(PublicationComponentKind kind)
+    {
+        try
+        {
+            return kind switch
     {
         PublicationComponentKind.Button => (42, 14),
         PublicationComponentKind.CheckBox => (48, 14),
@@ -1204,6 +1208,13 @@ public sealed class PublicationComponentService
         PublicationComponentKind.Map or PublicationComponentKind.VectorMap => (180, 115),
         _ => (160, 95)
     };
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("PublicationComponentService.DefaultSize failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Performs component name as part of the publication component service workflow, applying the service's runtime policy, state management, and diagnostics as required.

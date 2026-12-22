@@ -7,9 +7,10 @@ namespace PublisherStudio.Controllers.Streaming.UseCases;
 /// Exposes the native capture application operations through PublisherStudio's web/API boundary and delegates domain work to the corresponding services.
 /// </summary>
 /// <param name="useCases">Use cases value supplied to the native capture operation and used when producing its result.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/mediahost/native-captures")]
-public sealed class NativeCaptureController(NativeCaptureUseCases useCases) : ControllerBase
+public sealed class NativeCaptureController(ILogger<NativeCaptureController> diagnosticLogger, NativeCaptureUseCases useCases) : ControllerBase
 {
     /// <summary>
     /// Stores the internal use cases state used by <see cref="NativeCaptureController"/> while executing its surrounding workflow.
@@ -31,6 +32,8 @@ public sealed class NativeCaptureController(NativeCaptureUseCases useCases) : Co
         }
         catch (Exception exception)
         {
+            diagnosticLogger.LogDebug("NativeCaptureController.Create handled an exception ({FailureType}).", exception.GetType().Name);
+
             return BadRequest(new { error = exception.Message });
         }
     }
@@ -43,33 +46,41 @@ public sealed class NativeCaptureController(NativeCaptureUseCases useCases) : Co
     [HttpGet("{captureId:guid}/websocket")]
     public async Task Stream(Guid captureId)
     {
-        if (!HttpContext.WebSockets.IsWebSocketRequest || !_useCases.TryGet(captureId, out var capture))
-        {
-            Response.StatusCode = HttpContext.WebSockets.IsWebSocketRequest
-                ? StatusCodes.Status404NotFound
-                : StatusCodes.Status400BadRequest;
-            return;
-        }
-
-        using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
-        var subscription = capture.Subscribe();
         try
         {
-            if (subscription.Initialization.Length > 0)
-                await socket.SendAsync(subscription.Initialization, WebSocketMessageType.Binary, true, HttpContext.RequestAborted).ConfigureAwait(false);
-            await foreach (var chunk in subscription.Reader.ReadAllAsync(HttpContext.RequestAborted).ConfigureAwait(false))
+            if (!HttpContext.WebSockets.IsWebSocketRequest || !_useCases.TryGet(captureId, out var capture))
             {
-                if (socket.State != WebSocketState.Open) break;
-                await socket.SendAsync(chunk, WebSocketMessageType.Binary, true, HttpContext.RequestAborted).ConfigureAwait(false);
+                Response.StatusCode = HttpContext.WebSockets.IsWebSocketRequest
+                    ? StatusCodes.Status404NotFound
+                    : StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
+            var subscription = capture.Subscribe();
+            try
+            {
+                if (subscription.Initialization.Length > 0)
+                    await socket.SendAsync(subscription.Initialization, WebSocketMessageType.Binary, true, HttpContext.RequestAborted).ConfigureAwait(false);
+                await foreach (var chunk in subscription.Reader.ReadAllAsync(HttpContext.RequestAborted).ConfigureAwait(false))
+                {
+                    if (socket.State != WebSocketState.Open) break;
+                    await socket.SendAsync(chunk, WebSocketMessageType.Binary, true, HttpContext.RequestAborted).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested) { }
+            catch (WebSocketException) { }
+            finally
+            {
+                capture.Unsubscribe(subscription.Id);
+                if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+                    try { await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Native capture ended", CancellationToken.None).ConfigureAwait(false); } catch { }
             }
         }
-        catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested) { }
-        catch (WebSocketException) { }
-        finally
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            capture.Unsubscribe(subscription.Id);
-            if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
-                try { await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Native capture ended", CancellationToken.None).ConfigureAwait(false); } catch { }
+            diagnosticLogger.LogError("NativeCaptureController.Stream failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 
@@ -79,6 +90,16 @@ public sealed class NativeCaptureController(NativeCaptureUseCases useCases) : Co
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     /// <param name="captureId">Identifier of the capture to use for this operation.</param>
     [HttpDelete("{captureId:guid}")]
-    public IActionResult Stop(Guid captureId) =>
-        _useCases.Stop(captureId) ? NoContent() : NotFound();
+    public IActionResult Stop(Guid captureId)
+    {
+        try
+        {
+            return _useCases.Stop(captureId) ? NoContent() : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("NativeCaptureController.Stop failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 }

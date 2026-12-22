@@ -122,7 +122,18 @@ public partial class Editor
         }
     }
 
-    private bool IsMediaInsertionTarget(int generation) => _mediaAiVisible && generation == _mediaAiGeneration &&
+    private bool IsMediaInsertionTarget(int generation)
+    {
+        try
+        {
+            return _mediaAiVisible && generation == _mediaAiGeneration &&
         State.Document.Id == _generatedMediaDocument && State.CurrentPage.Id == _generatedMediaPage &&
         string.Equals(LocalGptConnection.State.PeerId, _generatedMediaPeer, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("Editor.IsMediaInsertionTarget failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 }

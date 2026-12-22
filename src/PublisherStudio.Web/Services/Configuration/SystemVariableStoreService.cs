@@ -24,7 +24,7 @@ public sealed class SystemVariableStoreService : ISystemVariableStoreService
     /// <summary>
     /// Stores the logger used by <see cref="SystemVariableStoreService"/> to record operational diagnostics without coupling callers to logging details.
     /// </summary>
-    private ILogger<SystemVariableStoreService> logger = NullLogger<SystemVariableStoreService>.Instance;
+    private ILogger<SystemVariableStoreService> logger;
 
     /// <summary>
     /// Stores the internal default port name state used by <see cref="SystemVariableStoreService"/> while executing its surrounding workflow.
@@ -103,8 +103,10 @@ public sealed class SystemVariableStoreService : ISystemVariableStoreService
     /// Initializes a new <see cref="SystemVariableStoreService"/> instance and captures the dependencies or initial state required by its system variable store workflow.
     /// </summary>
     /// <param name="configuration">Configuration containing the caller-supplied values that control this operation.</param>
-    public SystemVariableStoreService(IConfiguration configuration)
+    /// <param name="logger">Logger supplied by the owning scope.</param>
+    public SystemVariableStoreService(ILogger<SystemVariableStoreService> logger, IConfiguration configuration)
     {
+        this.logger = logger;
         var root = PublisherApplicationDataPaths.ResolveUserPath("Configuration");
         _storagePath = Path.Combine(root, "system-variables.json");
 
@@ -230,7 +232,7 @@ public sealed class SystemVariableStoreService : ISystemVariableStoreService
     {
         try
         {
-            logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
             logger.LogInformation($"PublisherStudio system-variable store attached logging with {_values.Count} collected values.");
         }
         catch (Exception exception)

@@ -113,33 +113,41 @@ public sealed class WindowsNativeDeviceDiscoveryPlatformService(
     /// <returns>The collection produced by the operation.</returns>
     private IReadOnlyList<DiscoveredNativeMediaDeviceInfo> DiscoverProcessLoopbackTargets()
     {
-        var result = new List<DiscoveredNativeMediaDeviceInfo>();
-        foreach (var process in Process.GetProcesses())
+        try
         {
-            try
+            var result = new List<DiscoveredNativeMediaDeviceInfo>();
+            foreach (var process in Process.GetProcesses())
             {
-                if (process.Id <= 4 || string.IsNullOrWhiteSpace(process.ProcessName)) continue;
-                var title = process.MainWindowTitle;
-                if (string.IsNullOrWhiteSpace(title)) continue;
-                var processId = process.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                result.Add(new DiscoveredNativeMediaDeviceInfo(
-                    processId,
-                    process.ProcessName,
-                    "ApplicationAudio",
-                    "wasapi-process-loopback",
-                    processId,
-                    title));
+                try
+                {
+                    if (process.Id <= 4 || string.IsNullOrWhiteSpace(process.ProcessName)) continue;
+                    var title = process.MainWindowTitle;
+                    if (string.IsNullOrWhiteSpace(title)) continue;
+                    var processId = process.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    result.Add(new DiscoveredNativeMediaDeviceInfo(
+                        processId,
+                        process.ProcessName,
+                        "ApplicationAudio",
+                        "wasapi-process-loopback",
+                        processId,
+                        title));
+                }
+                catch (Exception exception)
+                {
+                    logger.LogDebug(exception, "Could not inspect process {ProcessId} during Windows capture discovery.", process.Id);
+                }
+                finally
+                {
+                    process.Dispose();
+                }
             }
-            catch (Exception exception)
-            {
-                logger.LogDebug(exception, "Could not inspect process {ProcessId} during Windows capture discovery.", process.Id);
-            }
-            finally
-            {
-                process.Dispose();
-            }
+            return result;
         }
-        return result;
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("WindowsNativeDeviceDiscoveryPlatformService.DiscoverProcessLoopbackTargets failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>

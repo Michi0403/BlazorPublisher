@@ -134,7 +134,7 @@ public sealed class MediaSession
             LanDefinition.RtspPort = defaults.RtspPort;
             LanDefinition.RequireAccessToken = defaults.RequireAccessToken;
             LanDefinition.ViewerLimit = defaults.ViewerLimit;
-            WebRtc = new WebRtcSignalingService();
+            WebRtc = new WebRtcSignalingService(logger);
             logger.LogTrace($"Initialized media session {Id} with policy-owned defaults.");
         }
         catch (Exception exception)

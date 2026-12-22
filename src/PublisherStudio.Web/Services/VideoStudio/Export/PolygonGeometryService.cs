@@ -56,7 +56,7 @@ public interface IPolygonGeometryService
 /// <summary>
 /// Coordinates polygon geometry behavior for the application, centralizing the workflow, policy, and diagnostics needed by its callers.
 /// </summary>
-public sealed class PolygonGeometryService : IPolygonGeometryService
+public sealed class PolygonGeometryService(ILogger<PolygonGeometryService> diagnosticLogger) : IPolygonGeometryService
 {
     /// <summary>
     /// Performs normalize as part of the polygon geometry service workflow, applying the service's runtime policy, state management, and diagnostics as required.
@@ -79,7 +79,7 @@ public sealed class PolygonGeometryService : IPolygonGeometryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PolygonGeometryService.Normalize failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PolygonGeometryService.Normalize failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -98,7 +98,7 @@ public sealed class PolygonGeometryService : IPolygonGeometryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PolygonGeometryService.FullFrame failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PolygonGeometryService.FullFrame failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -144,7 +144,7 @@ public sealed class PolygonGeometryService : IPolygonGeometryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PolygonGeometryService.Resample failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PolygonGeometryService.Resample failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -161,7 +161,7 @@ public sealed class PolygonGeometryService : IPolygonGeometryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PolygonGeometryService.Clone failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PolygonGeometryService.Clone failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -185,7 +185,7 @@ public sealed class PolygonGeometryService : IPolygonGeometryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PolygonGeometryService.Distance failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PolygonGeometryService.Distance failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -202,7 +202,7 @@ public sealed class PolygonGeometryService : IPolygonGeometryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PolygonGeometryService.ToOpenScadPoints failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PolygonGeometryService.ToOpenScadPoints failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -219,7 +219,7 @@ public sealed class PolygonGeometryService : IPolygonGeometryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PolygonGeometryService.Number failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PolygonGeometryService.Number failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

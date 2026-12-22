@@ -8,7 +8,8 @@ namespace PublisherStudio.Services.OpenScad;
 /// </summary>
 /// <param name="geometry">Polygon geometry service dependency used by the open OpenSCAD video layer adapter workflow to provide the corresponding application capability.</param>
 /// <param name="documents">Open openscad document service dependency used by the open OpenSCAD video layer adapter workflow to provide the corresponding application capability.</param>
-public sealed class OpenScadVideoLayerAdapter(
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class OpenScadVideoLayerAdapter(ILogger<OpenScadVideoLayerAdapter> diagnosticLogger,
     IPolygonGeometryService geometry,
     IOpenScadDocumentService documents) : IOpenScadVideoLayerAdapter
 {
@@ -74,7 +75,7 @@ public sealed class OpenScadVideoLayerAdapter(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadVideoLayerAdapter.CreateScript failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadVideoLayerAdapter.CreateScript failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

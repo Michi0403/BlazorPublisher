@@ -74,8 +74,8 @@ public sealed class PlatformChatService : IAsyncDisposable
             {
                 IPlatformChatAdapter? adapter = output.Provider switch
                 {
-                    0 when HasChatConfiguration(output) => new TwitchIrcChatAdapter(output, Publish, _lifetime.Token),
-                    1 when HasChatConfiguration(output) => new YouTubeLiveChatAdapter(output, Publish, _lifetime.Token),
+                    0 when HasChatConfiguration(output) => new TwitchIrcChatAdapter(_logger, output, Publish, _lifetime.Token),
+                    1 when HasChatConfiguration(output) => new YouTubeLiveChatAdapter(_logger, output, Publish, _lifetime.Token),
                     _ => null
                 };
                 if (adapter is null || !_adapters.TryAdd(output.OutputId, adapter)) continue;
@@ -217,15 +217,23 @@ public sealed class PlatformChatService : IAsyncDisposable
     /// <returns>A task that completes when the operation has finished.</returns>
     public async ValueTask DisposeAsync()
     {
-        _lifetime.Cancel();
-        foreach (var subscribers in _subscribers.Values)
-            foreach (var channel in subscribers.Values) channel.Writer.TryComplete();
-        _subscribers.Clear();
-        foreach (var adapter in _adapters.Values)
-            try { await adapter.DisposeAsync().ConfigureAwait(false); }
-            catch (Exception exception) { _logger.LogWarning(exception, "Could not dispose a platform-chat adapter."); }
-        _adapters.Clear();
-        _lifetime.Dispose();
+        try
+        {
+            _lifetime.Cancel();
+            foreach (var subscribers in _subscribers.Values)
+                foreach (var channel in subscribers.Values) channel.Writer.TryComplete();
+            _subscribers.Clear();
+            foreach (var adapter in _adapters.Values)
+                try { await adapter.DisposeAsync().ConfigureAwait(false); }
+                catch (Exception exception) { _logger.LogWarning(exception, "Could not dispose a platform-chat adapter."); }
+            _adapters.Clear();
+            _lifetime.Dispose();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            _logger.LogError("PlatformChatService.DisposeAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }
 
@@ -257,6 +265,8 @@ internal interface IPlatformChatAdapter : IAsyncDisposable
 /// </summary>
 internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger diagnosticLogger;
     /// <summary>
     /// Stores the internal output state used by <see cref="TwitchIrcChatAdapter"/> while executing its surrounding workflow.
     /// </summary>
@@ -288,8 +298,10 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     /// <param name="output">Output value supplied to the twitch irc chat adapter operation and used when producing its result.</param>
     /// <param name="publish">Publish value supplied to the twitch irc chat adapter operation and used when producing its result.</param>
     /// <param name="sessionToken">Cancellation token that allows the caller to stop the asynchronous operation.</param>
-    public TwitchIrcChatAdapter(MediaOutputDefinition output, Action<PlatformChatMessage> publish, CancellationToken sessionToken)
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public TwitchIrcChatAdapter(ILogger diagnosticLogger, MediaOutputDefinition output, Action<PlatformChatMessage> publish, CancellationToken sessionToken)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _output = output;
         _publish = publish;
         _lifetime = CancellationTokenSource.CreateLinkedTokenSource(sessionToken);
@@ -310,7 +322,7 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchIrcChatAdapter.Start failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchIrcChatAdapter.Start failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -333,7 +345,7 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchIrcChatAdapter.SendAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchIrcChatAdapter.SendAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -401,7 +413,7 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchIrcChatAdapter.RunAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchIrcChatAdapter.RunAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -458,7 +470,7 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchIrcChatAdapter.TryParsePrivMsg failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchIrcChatAdapter.TryParsePrivMsg failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -475,7 +487,7 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchIrcChatAdapter.NormalizeAccount failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchIrcChatAdapter.NormalizeAccount failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -491,7 +503,7 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchIrcChatAdapter.NormalizeChannel failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchIrcChatAdapter.NormalizeChannel failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -507,7 +519,7 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchIrcChatAdapter.SanitizeMessage failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchIrcChatAdapter.SanitizeMessage failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -523,7 +535,7 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchIrcChatAdapter.DecodeTag failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchIrcChatAdapter.DecodeTag failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -544,7 +556,7 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchIrcChatAdapter.DisposeAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchIrcChatAdapter.DisposeAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -555,6 +567,8 @@ internal sealed class TwitchIrcChatAdapter : IPlatformChatAdapter
 /// </summary>
 internal sealed class YouTubeLiveChatAdapter : IPlatformChatAdapter
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger diagnosticLogger;
     /// <summary>
     /// Stores the internal JSON options state used by <see cref="YouTubeLiveChatAdapter"/> while executing its surrounding workflow.
     /// </summary>
@@ -594,8 +608,10 @@ internal sealed class YouTubeLiveChatAdapter : IPlatformChatAdapter
     /// <param name="output">Output value supplied to the you tube live chat adapter operation and used when producing its result.</param>
     /// <param name="publish">Publish value supplied to the you tube live chat adapter operation and used when producing its result.</param>
     /// <param name="sessionToken">Cancellation token that allows the caller to stop the asynchronous operation.</param>
-    public YouTubeLiveChatAdapter(MediaOutputDefinition output, Action<PlatformChatMessage> publish, CancellationToken sessionToken)
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public YouTubeLiveChatAdapter(ILogger diagnosticLogger, MediaOutputDefinition output, Action<PlatformChatMessage> publish, CancellationToken sessionToken)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _output = output;
         _publish = publish;
         _lifetime = CancellationTokenSource.CreateLinkedTokenSource(sessionToken);
@@ -617,7 +633,7 @@ internal sealed class YouTubeLiveChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method YouTubeLiveChatAdapter.Start failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("YouTubeLiveChatAdapter.Start failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -652,7 +668,7 @@ internal sealed class YouTubeLiveChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method YouTubeLiveChatAdapter.SendAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("YouTubeLiveChatAdapter.SendAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -702,7 +718,7 @@ internal sealed class YouTubeLiveChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method YouTubeLiveChatAdapter.RunAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("YouTubeLiveChatAdapter.RunAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -734,7 +750,7 @@ internal sealed class YouTubeLiveChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method YouTubeLiveChatAdapter.PublishItem failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("YouTubeLiveChatAdapter.PublishItem failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -755,7 +771,7 @@ internal sealed class YouTubeLiveChatAdapter : IPlatformChatAdapter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method YouTubeLiveChatAdapter.DisposeAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("YouTubeLiveChatAdapter.DisposeAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

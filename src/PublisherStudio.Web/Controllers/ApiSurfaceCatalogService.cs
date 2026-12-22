@@ -105,11 +105,19 @@ public sealed class ApiSurfaceCatalogService(ILogger<ApiSurfaceCatalogService> l
     /// <returns>The string produced by the operation.</returns>
     private string CombineRoute(string root, string controllerName, string action)
     {
-        var routeName = controllerName.EndsWith("Controller", StringComparison.Ordinal)
-            ? controllerName[..^"Controller".Length]
-            : controllerName;
-        var normalizedRoot = root.Replace("[controller]", routeName, StringComparison.OrdinalIgnoreCase).Trim('/');
-        var normalizedAction = action.Trim('/');
-        return string.IsNullOrWhiteSpace(normalizedAction) ? normalizedRoot : $"{normalizedRoot}/{normalizedAction}";
+        try
+        {
+            var routeName = controllerName.EndsWith("Controller", StringComparison.Ordinal)
+                ? controllerName[..^"Controller".Length]
+                : controllerName;
+            var normalizedRoot = root.Replace("[controller]", routeName, StringComparison.OrdinalIgnoreCase).Trim('/');
+            var normalizedAction = action.Trim('/');
+            return string.IsNullOrWhiteSpace(normalizedAction) ? normalizedRoot : $"{normalizedRoot}/{normalizedAction}";
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("ApiSurfaceCatalogService.CombineRoute failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }

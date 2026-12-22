@@ -16,7 +16,7 @@ public interface IBrowserRuntimeTemplateService
 /// <summary>
 /// Coordinates browser runtime template behavior for the application, centralizing the workflow, policy, and diagnostics needed by its callers.
 /// </summary>
-public sealed class BrowserRuntimeTemplateService : IBrowserRuntimeTemplateService
+public sealed class BrowserRuntimeTemplateService(ILogger<BrowserRuntimeTemplateService> diagnosticLogger) : IBrowserRuntimeTemplateService
 {
     /// <summary>
     /// Creates blob runtime as part of the browser runtime template service workflow, applying the service's runtime policy, state management, and diagnostics as required.
@@ -77,7 +77,7 @@ public sealed class BrowserRuntimeTemplateService : IBrowserRuntimeTemplateServi
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method BrowserRuntimeTemplateService.CreateBlobRuntime failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("BrowserRuntimeTemplateService.CreateBlobRuntime failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

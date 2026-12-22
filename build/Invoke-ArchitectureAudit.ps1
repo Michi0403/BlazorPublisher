@@ -229,6 +229,9 @@ function Invoke-MethodFallback {
 
 # No external interpreter may alter whether an architecture rule runs.
 if ($Mode -in @('static', 'all')) { Invoke-StaticFallback }
-if ($Mode -in @('methods', 'all')) { Invoke-MethodFallback }
+if ($Mode -in @('methods', 'all')) {
+    Invoke-MethodFallback
+    & (Join-Path $PSScriptRoot 'Assert-ServiceMethodResilience.ps1')
+}
 if ($Mode -in @('runtime', 'all')) { Invoke-RuntimeFallback }
 Write-Host "PublisherStudio native PowerShell architecture audit passed for mode $Mode."

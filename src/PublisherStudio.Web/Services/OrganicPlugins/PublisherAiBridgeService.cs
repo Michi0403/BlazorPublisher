@@ -297,51 +297,59 @@ public sealed class PublisherAiBridgeService(
     /// <returns>The string text string run identifier produced by the operation.</returns>
     private (string Text, string RunId, string GoalId) ReadCouncilResult(string json)
     {
-        using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
-        if (root.ValueKind != JsonValueKind.Object) return (string.Empty, string.Empty, string.Empty);
-        string text = string.Empty;
-        string runId = string.Empty;
-        string goalId = string.Empty;
-        foreach (var property in root.EnumerateObject())
+        try
         {
-            if (property.Name.Equals("FinalAnswer", StringComparison.OrdinalIgnoreCase) && property.Value.ValueKind == JsonValueKind.String)
-                text = property.Value.GetString() ?? string.Empty;
-            else if (property.Name.Equals("RunId", StringComparison.OrdinalIgnoreCase))
-                runId = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString() ?? string.Empty : property.Value.GetRawText().Trim('"');
-            else if (property.Name.Equals("GoalExecution", StringComparison.OrdinalIgnoreCase) &&
-                property.Value.ValueKind == JsonValueKind.Object)
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return (string.Empty, string.Empty, string.Empty);
+            string text = string.Empty;
+            string runId = string.Empty;
+            string goalId = string.Empty;
+            foreach (var property in root.EnumerateObject())
             {
-                foreach (var detail in property.Value.EnumerateObject())
+                if (property.Name.Equals("FinalAnswer", StringComparison.OrdinalIgnoreCase) && property.Value.ValueKind == JsonValueKind.String)
+                    text = property.Value.GetString() ?? string.Empty;
+                else if (property.Name.Equals("RunId", StringComparison.OrdinalIgnoreCase))
+                    runId = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString() ?? string.Empty : property.Value.GetRawText().Trim('"');
+                else if (property.Name.Equals("GoalExecution", StringComparison.OrdinalIgnoreCase) &&
+                    property.Value.ValueKind == JsonValueKind.Object)
                 {
-                    if (detail.Name.Equals("GoalId", StringComparison.OrdinalIgnoreCase) &&
-                        detail.Value.ValueKind == JsonValueKind.String)
-                        goalId = detail.Value.GetString() ?? string.Empty;
+                    foreach (var detail in property.Value.EnumerateObject())
+                    {
+                        if (detail.Name.Equals("GoalId", StringComparison.OrdinalIgnoreCase) &&
+                            detail.Value.ValueKind == JsonValueKind.String)
+                            goalId = detail.Value.GetString() ?? string.Empty;
+                    }
                 }
             }
-        }
-        if (string.IsNullOrWhiteSpace(text) && root.TryGetProperty("Steps", out var steps) &&
-            steps.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var step in steps.EnumerateArray().Reverse())
+            if (string.IsNullOrWhiteSpace(text) && root.TryGetProperty("Steps", out var steps) &&
+                steps.ValueKind == JsonValueKind.Array)
             {
-                if (step.ValueKind != JsonValueKind.Object) continue;
-                if (step.TryGetProperty("VisibleContent", out var visible) && visible.ValueKind == JsonValueKind.String &&
-                    !string.IsNullOrWhiteSpace(visible.GetString()))
+                foreach (var step in steps.EnumerateArray().Reverse())
                 {
-                    text = visible.GetString() ?? string.Empty;
-                    break;
+                    if (step.ValueKind != JsonValueKind.Object) continue;
+                    if (step.TryGetProperty("VisibleContent", out var visible) && visible.ValueKind == JsonValueKind.String &&
+                        !string.IsNullOrWhiteSpace(visible.GetString()))
+                    {
+                        text = visible.GetString() ?? string.Empty;
+                        break;
+                    }
+                    if (step.TryGetProperty("Content", out var content) && content.ValueKind == JsonValueKind.String &&
+                        !string.IsNullOrWhiteSpace(content.GetString()))
+                    {
+                        text = content.GetString() ?? string.Empty;
+                        break;
+                    }
                 }
-                if (step.TryGetProperty("Content", out var content) && content.ValueKind == JsonValueKind.String &&
-                    !string.IsNullOrWhiteSpace(content.GetString()))
-                {
-                    text = content.GetString() ?? string.Empty;
-                    break;
-                }
+                if (!string.IsNullOrWhiteSpace(text))
+                    logger.LogWarning("Council {RunId} returned no final answer; using recorded visible step output.", runId);
             }
-            if (!string.IsNullOrWhiteSpace(text))
-                logger.LogWarning("Council {RunId} returned no final answer; using recorded visible step output.", runId);
+            return (text, runId, goalId);
         }
-        return (text, runId, goalId);
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("PublisherAiBridgeService.ReadCouncilResult failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }

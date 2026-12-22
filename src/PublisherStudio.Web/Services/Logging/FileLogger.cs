@@ -31,7 +31,18 @@ public sealed class FileLogger : ILogger
     /// <typeparam name="TState">Type of caller-provided scope state.</typeparam>
     /// <param name="state">Caller-provided scope state.</param>
     /// <returns>An inert disposable scope.</returns>
-    public IDisposable BeginScope<TState>(TState state) where TState : notnull => nullScope;
+    public IDisposable BeginScope<TState>(TState state) where TState : notnull
+    {
+        try
+        {
+            return nullScope;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            System.Diagnostics.Trace.TraceError("FileLogger.BeginScope failed ({0}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>Reports whether the shared sink currently accepts the supplied severity.</summary>
     /// <param name="logLevel">Severity being evaluated.</param>

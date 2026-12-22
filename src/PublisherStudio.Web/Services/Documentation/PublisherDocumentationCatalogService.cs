@@ -170,36 +170,44 @@ public sealed class PublisherDocumentationCatalogService(
     /// <returns>The collection produced by the operation.</returns>
     private IReadOnlyList<PublisherDocumentationComment> LoadComments(string? documentationRoot)
     {
-        var path = ResolveXmlDocumentationPath(documentationRoot);
-        if (path is null) return [];
-        var writeUtc = File.GetLastWriteTimeUtc(path);
-        lock (synchronization)
+        try
         {
-            if (commentCache is not null &&
-                commentCachePath is not null &&
-                platform.PathsEqual(commentCachePath, path) &&
-                commentCacheWriteUtc == writeUtc)
-                return commentCache;
+            var path = ResolveXmlDocumentationPath(documentationRoot);
+            if (path is null) return [];
+            var writeUtc = File.GetLastWriteTimeUtc(path);
+            lock (synchronization)
+            {
+                if (commentCache is not null &&
+                    commentCachePath is not null &&
+                    platform.PathsEqual(commentCachePath, path) &&
+                    commentCacheWriteUtc == writeUtc)
+                    return commentCache;
 
-            try
-            {
-                var document = XDocument.Load(path, LoadOptions.None);
-                commentCache = document.Root?.Element("members")?.Elements("member")
-                    .Select(CreateComment)
-                    .Where(comment => comment is not null)
-                    .Cast<PublisherDocumentationComment>()
-                    .OrderBy(comment => comment.DisplayName, StringComparer.OrdinalIgnoreCase)
-                    .ToArray() ?? [];
-                commentCachePath = path;
-                commentCacheWriteUtc = writeUtc;
-                logger.LogInformation("Loaded {CommentCount} PublisherStudio XML documentation members.", commentCache.Count);
-                return commentCache;
+                try
+                {
+                    var document = XDocument.Load(path, LoadOptions.None);
+                    commentCache = document.Root?.Element("members")?.Elements("member")
+                        .Select(CreateComment)
+                        .Where(comment => comment is not null)
+                        .Cast<PublisherDocumentationComment>()
+                        .OrderBy(comment => comment.DisplayName, StringComparer.OrdinalIgnoreCase)
+                        .ToArray() ?? [];
+                    commentCachePath = path;
+                    commentCacheWriteUtc = writeUtc;
+                    logger.LogInformation("Loaded {CommentCount} PublisherStudio XML documentation members.", commentCache.Count);
+                    return commentCache;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Xml.XmlException)
+                {
+                    logger.LogWarning(exception, "PublisherStudio XML documentation could not be loaded.");
+                    return [];
+                }
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Xml.XmlException)
-            {
-                logger.LogWarning(exception, "PublisherStudio XML documentation could not be loaded.");
-                return [];
-            }
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("PublisherDocumentationCatalogService.LoadComments failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 

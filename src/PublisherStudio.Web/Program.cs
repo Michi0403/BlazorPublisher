@@ -140,11 +140,11 @@ public static class Program
             .AddJsonFile(userSettingsFile, optional: true, reloadOnChange: true)
             .AddEnvironmentVariables();
 
-        var systemVariables = new SystemVariableStoreService(builder.Configuration);
+        var systemVariables = new SystemVariableStoreService(startupLoggerFactory.CreateLogger<SystemVariableStoreService>(), builder.Configuration);
         builder.Services.AddSingleton<ISystemVariableStoreService>(systemVariables);
         builder.Services.AddSingleton(systemVariables);
 
-        var requestedPort = new ApplicationPortResolver(systemVariables).Resolve(effectiveArgs);
+        var requestedPort = new ApplicationPortResolver(systemVariables, startupLoggerFactory.CreateLogger<ApplicationPortResolver>()).Resolve(effectiveArgs);
         builder.WebHost.ConfigureKestrel(options =>
         {
             if (requestedPort > 0)

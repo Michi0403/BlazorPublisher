@@ -9,6 +9,8 @@ namespace PublisherStudio.Services;
 /// </summary>
 public sealed class SpreadsheetSessionStore
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<SpreadsheetSessionStore> diagnosticLogger;
     /// <summary>
     /// Stores the in-memory sessions collection maintained internally by <see cref="SpreadsheetSessionStore"/> for its current workflow state.
     /// </summary>
@@ -27,10 +29,12 @@ public sealed class SpreadsheetSessionStore
     /// </summary>
     /// <param name="documents">Spreadsheet document service dependency used by the spreadsheet session workflow to provide the corresponding application capability.</param>
     /// <param name="runtimePolicy">Publisher runtime policy data service dependency used by the spreadsheet session workflow to provide the corresponding application capability.</param>
-    public SpreadsheetSessionStore(
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public SpreadsheetSessionStore(ILogger<SpreadsheetSessionStore> diagnosticLogger,
         SpreadsheetDocumentService documents,
         IPublisherRuntimePolicyDataService runtimePolicy)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _documents = documents;
         this.runtimePolicy = runtimePolicy;
     }
@@ -51,7 +55,7 @@ public sealed class SpreadsheetSessionStore
             _documents.ValidateWorkbookContent(content, format);
             var preview = _documents.RenderPreviewHtml(content, format, out var activeSheet);
             var session = new SpreadsheetEditorSession
-            {
+            (diagnosticLogger) {
                 Id = Guid.NewGuid(),
                 ElementId = elementId,
                 DocumentId = $"publisher-spreadsheet-{Guid.NewGuid():N}",
@@ -68,7 +72,7 @@ public sealed class SpreadsheetSessionStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetSessionStore.Create failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("SpreadsheetSessionStore.Create failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -96,7 +100,7 @@ public sealed class SpreadsheetSessionStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetSessionStore.TryGet failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("SpreadsheetSessionStore.TryGet failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -130,7 +134,7 @@ public sealed class SpreadsheetSessionStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetSessionStore.Replace failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("SpreadsheetSessionStore.Replace failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -163,7 +167,7 @@ public sealed class SpreadsheetSessionStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetSessionStore.Update failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("SpreadsheetSessionStore.Update failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -180,7 +184,7 @@ public sealed class SpreadsheetSessionStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetSessionStore.Remove failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("SpreadsheetSessionStore.Remove failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -199,7 +203,7 @@ public sealed class SpreadsheetSessionStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetSessionStore.CleanupExpired failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("SpreadsheetSessionStore.CleanupExpired failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -208,7 +212,7 @@ public sealed class SpreadsheetSessionStore
 /// <summary>
 /// Represents a spreadsheet editor session application type, grouping the state and behavior that belong to that domain concept.
 /// </summary>
-public sealed class SpreadsheetEditorSession
+public sealed class SpreadsheetEditorSession(ILogger diagnosticLogger)
 {
     /// <summary>
     /// Gets the sync root value that forms part of the spreadsheet editor session state consumed or produced by the surrounding workflow.
@@ -268,7 +272,7 @@ public sealed class SpreadsheetEditorSession
     public SpreadsheetEditorSession Clone() {
     try
     {
-        return new()
+        return new(diagnosticLogger)
     {
         Id = Id,
         ElementId = ElementId,
@@ -283,7 +287,7 @@ public sealed class SpreadsheetEditorSession
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetEditorSession.Clone failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("SpreadsheetEditorSession.Clone failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

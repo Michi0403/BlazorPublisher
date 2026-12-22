@@ -4,7 +4,8 @@ namespace PublisherStudio.Services.Streaming.UseCases.NativeCapture;
 /// Coordinates native-capture lifecycle operations without exposing the registry to controllers.
 /// </summary>
 /// <param name="captures">Native capture registry dependency used by the native capture use cases workflow to provide the corresponding application capability.</param>
-public sealed class NativeCaptureUseCases(NativeCaptureRegistry captures)
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class NativeCaptureUseCases(ILogger<NativeCaptureUseCases> diagnosticLogger, NativeCaptureRegistry captures)
 {
     /// <summary>
     /// Stores the native capture registry dependency used by <see cref="NativeCaptureUseCases"/> to delegate that application responsibility to its owning collaborator.
@@ -23,7 +24,7 @@ public sealed class NativeCaptureUseCases(NativeCaptureRegistry captures)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method NativeCaptureUseCases.Create failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("NativeCaptureUseCases.Create failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -41,7 +42,7 @@ public sealed class NativeCaptureUseCases(NativeCaptureRegistry captures)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method NativeCaptureUseCases.TryGet failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("NativeCaptureUseCases.TryGet failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -58,7 +59,7 @@ public sealed class NativeCaptureUseCases(NativeCaptureRegistry captures)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method NativeCaptureUseCases.Stop failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("NativeCaptureUseCases.Stop failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

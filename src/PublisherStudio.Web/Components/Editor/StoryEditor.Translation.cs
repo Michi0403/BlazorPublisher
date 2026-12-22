@@ -190,7 +190,11 @@ public partial class StoryEditor
         await UpdateTranslationStatusAsync(target, status);
     }
 
-    private Task UpdateTranslationStatusAsync(string target, string status) => InvokeAsync(() =>
+    private Task UpdateTranslationStatusAsync(string target, string status)
+    {
+        try
+        {
+            return InvokeAsync(() =>
     {
         if (Visible && TextFrame is { } story && target.StartsWith($"StoryEditor:{story.Id}:", StringComparison.Ordinal))
         {
@@ -198,6 +202,13 @@ public partial class StoryEditor
             StateHasChanged();
         }
     });
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("StoryEditor.UpdateTranslationStatusAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     private sealed record StoryTranslationLanguage(string Code, string Name);
     private sealed record StoryTranslationResult(string Text, string ModelName, string Provider);

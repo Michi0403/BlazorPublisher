@@ -7,7 +7,7 @@ namespace PublisherStudio.Services;
 /// <summary>
 /// Coordinates picture document behavior for the application, centralizing the workflow, policy, and diagnostics needed by its callers.
 /// </summary>
-public sealed class PictureDocumentService
+public sealed class PictureDocumentService(ILogger<PictureDocumentService> diagnosticLogger)
 {
     /// <summary>
     /// Stores the internal options state used by <see cref="PictureDocumentService"/> while executing its surrounding workflow.
@@ -19,6 +19,26 @@ public sealed class PictureDocumentService
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter() }
     };
+
+    /// <summary>Reads browser SVG imports using the same numeric and named enum support as saved pictures.</summary>
+    /// <param name="payload">The browser's import result before the active editor state changes.</param>
+    /// <returns>A complete picture with supported layer blend modes.</returns>
+    public PictureImportResult ReadImport(JsonElement payload)
+    {
+        try
+        {
+            var imported = payload.Deserialize<PictureImportResult>(_options);
+            if (imported?.Document?.Layers is not { } layers ||
+                layers.Any(layer => layer is null || !Enum.IsDefined(layer.BlendMode)))
+                throw new PictureImportException();
+            return imported;
+        }
+        catch (JsonException)
+        {
+            diagnosticLogger.LogWarning("Rejected an incompatible picture import before changing the active document.");
+            throw new PictureImportException();
+        }
+    }
 
     /// <summary>
     /// Performs serialize as part of the picture document service workflow, applying the service's runtime policy, state management, and diagnostics as required.
@@ -32,7 +52,7 @@ public sealed class PictureDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.Serialize failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureDocumentService.Serialize failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -54,7 +74,7 @@ public sealed class PictureDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.Deserialize failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureDocumentService.Deserialize failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -71,7 +91,7 @@ public sealed class PictureDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.Clone failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureDocumentService.Clone failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -115,7 +135,7 @@ public sealed class PictureDocumentService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.CreateFrameRenderProjection failed: {ex}");
+            diagnosticLogger.LogError("PictureDocumentService.CreateFrameRenderProjection failed ({FailureType}).", ex.GetType().Name);
             throw;
         }
     }
@@ -175,7 +195,7 @@ public sealed class PictureDocumentService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.SynchronizeAnimationFrameLayers failed: {ex}");
+            diagnosticLogger.LogError("PictureDocumentService.SynchronizeAnimationFrameLayers failed ({FailureType}).", ex.GetType().Name);
             throw;
         }
     }
@@ -225,7 +245,7 @@ public sealed class PictureDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.AddRasterLayer failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureDocumentService.AddRasterLayer failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -343,7 +363,7 @@ public sealed class PictureDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.Normalize failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureDocumentService.Normalize failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -369,7 +389,7 @@ public sealed class PictureDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.NormalizeSvgMarkup failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureDocumentService.NormalizeSvgMarkup failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -384,11 +404,19 @@ public sealed class PictureDocumentService
     /// <returns>The double width double height produced by the operation.</returns>
     private (double Width, double Height) FitSize(double width, double height, double maxWidth, double maxHeight)
     {
-        width = Math.Max(1, width);
-        height = Math.Max(1, height);
-        var scale = Math.Min(maxWidth / width, maxHeight / height);
-        if (!double.IsFinite(scale) || scale <= 0) scale = 1;
-        return (Math.Max(1, width * scale), Math.Max(1, height * scale));
+        try
+        {
+            width = Math.Max(1, width);
+            height = Math.Max(1, height);
+            var scale = Math.Min(maxWidth / width, maxHeight / height);
+            if (!double.IsFinite(scale) || scale <= 0) scale = 1;
+            return (Math.Max(1, width * scale), Math.Max(1, height * scale));
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("PictureDocumentService.FitSize failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -415,7 +443,7 @@ public sealed class PictureDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.NextLayerName failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureDocumentService.NextLayerName failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -432,7 +460,7 @@ public sealed class PictureDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureDocumentService.NormalizeAngle failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureDocumentService.NormalizeAngle failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

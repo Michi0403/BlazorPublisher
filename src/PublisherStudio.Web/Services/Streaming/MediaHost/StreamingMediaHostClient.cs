@@ -12,7 +12,8 @@ namespace PublisherStudio.Services.Streaming.MediaHost;
 /// <param name="twitchOAuth">Twitch o auth service dependency used by the streaming media host workflow to provide the corresponding application capability.</param>
 /// <param name="runtime">Runtime value supplied to the streaming media host operation and used when producing its result.</param>
 /// <param name="sessions">Sessions value supplied to the streaming media host operation and used when producing its result.</param>
-public sealed class StreamingMediaHostClient(
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class StreamingMediaHostClient(ILogger<StreamingMediaHostClient> diagnosticLogger,
     StreamingProfileStore profiles,
     TwitchOAuthService twitchOAuth,
     StreamingRuntimeUseCases runtime,
@@ -55,7 +56,7 @@ public sealed class StreamingMediaHostClient(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingMediaHostClient.DiscoverNativeDevicesAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingMediaHostClient.DiscoverNativeDevicesAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -72,7 +73,7 @@ public sealed class StreamingMediaHostClient(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingMediaHostClient.IsAvailableAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingMediaHostClient.IsAvailableAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -178,7 +179,7 @@ public sealed class StreamingMediaHostClient(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingMediaHostClient.StartAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingMediaHostClient.StartAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -196,7 +197,7 @@ public sealed class StreamingMediaHostClient(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingMediaHostClient.StopAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingMediaHostClient.StopAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -216,7 +217,7 @@ public sealed class StreamingMediaHostClient(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingMediaHostClient.SetOutputEnabledAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingMediaHostClient.SetOutputEnabledAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -235,7 +236,7 @@ public sealed class StreamingMediaHostClient(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingMediaHostClient.SetProgramPageAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingMediaHostClient.SetProgramPageAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -254,7 +255,7 @@ public sealed class StreamingMediaHostClient(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingMediaHostClient.SetRecordingAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingMediaHostClient.SetRecordingAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -272,7 +273,7 @@ public sealed class StreamingMediaHostClient(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingMediaHostClient.ReadEventsAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingMediaHostClient.ReadEventsAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

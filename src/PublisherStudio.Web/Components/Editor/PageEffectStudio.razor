@@ -484,7 +484,15 @@
     /// <param name="update">Update value supplied to the page effect studio operation and used when producing its result.</param>
     private void UpdateEnum<T>(Guid id, ChangeEventArgs args, Action<PublicationPageEffectLayer, T> update) where T : struct, Enum
     {
-        if (Enum.TryParse<T>(args.Value?.ToString(), true, out var value)) Update(id, effect => update(effect, value));
+        try
+        {
+            if (Enum.TryParse<T>(args.Value?.ToString(), true, out var value)) Update(id, effect => update(effect, value));
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("PageEffectStudio.UpdateEnum failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
 

@@ -7,7 +7,8 @@ namespace PublisherStudio.Services.Streaming.UseCases.Lan;
 /// </summary>
 /// <param name="sessions">Media session registry dependency used by the streaming LAN use cases workflow to provide the corresponding application capability.</param>
 /// <param name="platform">Publisher platform runtime service dependency used by the streaming LAN use cases workflow to provide the corresponding application capability.</param>
-public sealed class StreamingLanUseCases(
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class StreamingLanUseCases(ILogger<StreamingLanUseCases> diagnosticLogger,
     MediaSessionRegistry sessions,
     IPublisherPlatformRuntimeService platform)
 {
@@ -41,7 +42,7 @@ public sealed class StreamingLanUseCases(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingLanUseCases.GetStatus failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingLanUseCases.GetStatus failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -73,7 +74,7 @@ public sealed class StreamingLanUseCases(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingLanUseCases.ResolveAsset failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingLanUseCases.ResolveAsset failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -97,7 +98,7 @@ public sealed class StreamingLanUseCases(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingLanUseCases.BuildWatchPage failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingLanUseCases.BuildWatchPage failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

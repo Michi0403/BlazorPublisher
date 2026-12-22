@@ -37,7 +37,8 @@ public interface IVideoLayerInterchangeService
 /// <param name="geometry">Polygon geometry service dependency used by the video layer interchange workflow to provide the corresponding application capability.</param>
 /// <param name="openScad">Open openscad video layer adapter dependency used by the video layer interchange workflow to provide the corresponding application capability.</param>
 /// <param name="browserRuntime">Browser runtime template service dependency used by the video layer interchange workflow to provide the corresponding application capability.</param>
-public sealed class VideoLayerInterchangeService(
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class VideoLayerInterchangeService(ILogger<VideoLayerInterchangeService> diagnosticLogger,
     IPolygonGeometryService geometry,
     IOpenScadVideoLayerAdapter openScad,
     IBrowserRuntimeTemplateService browserRuntime) : IVideoLayerInterchangeService
@@ -88,7 +89,7 @@ public sealed class VideoLayerInterchangeService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method VideoLayerInterchangeService.CreateDefaultBlobLayer failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("VideoLayerInterchangeService.CreateDefaultBlobLayer failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -105,7 +106,7 @@ public sealed class VideoLayerInterchangeService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method VideoLayerInterchangeService.CreateOpenScad failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("VideoLayerInterchangeService.CreateOpenScad failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -150,7 +151,7 @@ public sealed class VideoLayerInterchangeService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method VideoLayerInterchangeService.CreateMainframeInsert failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("VideoLayerInterchangeService.CreateMainframeInsert failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

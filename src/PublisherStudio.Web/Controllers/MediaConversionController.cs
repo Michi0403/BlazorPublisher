@@ -9,9 +9,10 @@ namespace PublisherStudio.Controllers;
 /// Exposes the media conversion application operations through PublisherStudio's web/API boundary and delegates domain work to the corresponding services.
 /// </summary>
 /// <param name="conversions">Media conversion service dependency used by the media conversion workflow to provide the corresponding application capability.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/media-conversion")]
-public sealed class MediaConversionController(IMediaConversionService conversions) : ControllerBase
+public sealed class MediaConversionController(ILogger<MediaConversionController> diagnosticLogger, IMediaConversionService conversions) : ControllerBase
 {
     /// <summary>
     /// Stores the internal JSON options state used by <see cref="MediaConversionController"/> while executing its surrounding workflow.
@@ -28,15 +29,36 @@ public sealed class MediaConversionController(IMediaConversionService conversion
     /// <param name="cancellationToken">Cancellation token that allows the caller to stop the asynchronous operation.</param>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("capabilities")]
-    public async Task<ActionResult<MediaConversionCapabilities>> Capabilities(CancellationToken cancellationToken) =>
-        Ok(await _conversions.GetCapabilitiesAsync(cancellationToken).ConfigureAwait(false));
+    public async Task<ActionResult<MediaConversionCapabilities>> Capabilities(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await _conversions.GetCapabilitiesAsync(cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("MediaConversionController.Capabilities failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the profiles projection for the media conversion API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
     /// </summary>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("profiles")]
-    public ActionResult<IReadOnlyList<MediaConversionProfile>> Profiles() => Ok(_conversions.GetProfiles());
+    public ActionResult<IReadOnlyList<MediaConversionProfile>> Profiles()
+    {
+        try
+        {
+            return Ok(_conversions.GetProfiles());
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("MediaConversionController.Profiles failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Persists profile for the media conversion API operation, delegating application logic to the controller's services and returning the resulting HTTP-facing value.
@@ -44,8 +66,18 @@ public sealed class MediaConversionController(IMediaConversionService conversion
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     /// <param name="profile">Profile value supplied to the media conversion operation and used when producing its result.</param>
     [HttpPost("profiles")]
-    public ActionResult<MediaConversionProfile> SaveProfile([FromBody] MediaConversionProfile profile) =>
-        Ok(_conversions.SaveProfile(profile));
+    public ActionResult<MediaConversionProfile> SaveProfile([FromBody] MediaConversionProfile profile)
+    {
+        try
+        {
+            return Ok(_conversions.SaveProfile(profile));
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("MediaConversionController.SaveProfile failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Deletes profile for the media conversion API operation, delegating application logic to the controller's services and returning the resulting HTTP-facing value.
@@ -53,14 +85,36 @@ public sealed class MediaConversionController(IMediaConversionService conversion
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     /// <param name="id">Identifier of the resource to use for this operation.</param>
     [HttpDelete("profiles/{id:guid}")]
-    public IActionResult DeleteProfile(Guid id) => _conversions.DeleteProfile(id) ? NoContent() : NotFound();
+    public IActionResult DeleteProfile(Guid id)
+    {
+        try
+        {
+            return _conversions.DeleteProfile(id) ? NoContent() : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("MediaConversionController.DeleteProfile failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the jobs projection for the media conversion API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
     /// </summary>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("jobs")]
-    public ActionResult<IReadOnlyList<MediaConversionJobInfo>> Jobs() => Ok(_conversions.GetJobs());
+    public ActionResult<IReadOnlyList<MediaConversionJobInfo>> Jobs()
+    {
+        try
+        {
+            return Ok(_conversions.GetJobs());
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("MediaConversionController.Jobs failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the job projection for the media conversion API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -68,8 +122,18 @@ public sealed class MediaConversionController(IMediaConversionService conversion
     /// <param name="id">Identifier of the resource to use for this operation.</param>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("jobs/{id:guid}")]
-    public ActionResult<MediaConversionJobInfo> Job(Guid id) =>
-        _conversions.GetJob(id) is { } job ? Ok(job) : NotFound();
+    public ActionResult<MediaConversionJobInfo> Job(Guid id)
+    {
+        try
+        {
+            return _conversions.GetJob(id) is { } job ? Ok(job) : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("MediaConversionController.Job failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the convert projection for the media conversion API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -88,23 +152,31 @@ public sealed class MediaConversionController(IMediaConversionService conversion
         [FromForm] string? optionsJson,
         CancellationToken cancellationToken)
     {
-        if (file.Length <= 0) return BadRequest("Select a non-empty media file.");
-        MediaConversionOptions options;
         try
         {
-            options = string.IsNullOrWhiteSpace(optionsJson)
-                ? new MediaConversionOptions()
-                : JsonSerializer.Deserialize<MediaConversionOptions>(optionsJson, JsonOptions) ?? new MediaConversionOptions();
-        }
-        catch (JsonException exception)
-        {
-            return BadRequest($"The conversion options JSON is invalid: {exception.Message}");
-        }
+            if (file.Length <= 0) return BadRequest("Select a non-empty media file.");
+            MediaConversionOptions options;
+            try
+            {
+                options = string.IsNullOrWhiteSpace(optionsJson)
+                    ? new MediaConversionOptions()
+                    : JsonSerializer.Deserialize<MediaConversionOptions>(optionsJson, JsonOptions) ?? new MediaConversionOptions();
+            }
+            catch (JsonException exception)
+            {
+                return BadRequest($"The conversion options JSON is invalid: {exception.Message}");
+            }
 
-        var stream = file.OpenReadStream();
-        await using var configuredStreamAsyncDisposal = stream.ConfigureAwait(false);
-        var job = await _conversions.QueueAsync(stream, file.FileName, file.ContentType, presetId, options, cancellationToken).ConfigureAwait(false);
-        return AcceptedAtAction(nameof(Job), new { id = job.Id }, job);
+            var stream = file.OpenReadStream();
+            await using var configuredStreamAsyncDisposal = stream.ConfigureAwait(false);
+            var job = await _conversions.QueueAsync(stream, file.FileName, file.ContentType, presetId, options, cancellationToken).ConfigureAwait(false);
+            return AcceptedAtAction(nameof(Job), new { id = job.Id }, job);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("MediaConversionController.Convert failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -116,11 +188,19 @@ public sealed class MediaConversionController(IMediaConversionService conversion
     [HttpGet("jobs/{id:guid}/file")]
     public async Task<IActionResult> Download(Guid id, CancellationToken cancellationToken)
     {
-        var job = _conversions.GetJob(id);
-        if (job is null) return NotFound();
-        if (job.Status != MediaConversionJobStatus.Completed) return Conflict("The conversion is not complete.");
-        var stream = await _conversions.OpenOutputAsync(id, cancellationToken).ConfigureAwait(false);
-        return stream is null ? NotFound() : File(stream, job.OutputMimeType, job.OutputFileName, enableRangeProcessing: true);
+        try
+        {
+            var job = _conversions.GetJob(id);
+            if (job is null) return NotFound();
+            if (job.Status != MediaConversionJobStatus.Completed) return Conflict("The conversion is not complete.");
+            var stream = await _conversions.OpenOutputAsync(id, cancellationToken).ConfigureAwait(false);
+            return stream is null ? NotFound() : File(stream, job.OutputMimeType, job.OutputFileName, enableRangeProcessing: true);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("MediaConversionController.Download failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -131,7 +211,15 @@ public sealed class MediaConversionController(IMediaConversionService conversion
     [HttpDelete("jobs/{id:guid}")]
     public IActionResult Remove(Guid id)
     {
-        if (_conversions.Cancel(id)) return Accepted();
-        return _conversions.Remove(id) ? NoContent() : NotFound();
+        try
+        {
+            if (_conversions.Cancel(id)) return Accepted();
+            return _conversions.Remove(id) ? NoContent() : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("MediaConversionController.Remove failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }

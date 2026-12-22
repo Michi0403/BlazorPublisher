@@ -96,21 +96,29 @@ public sealed class SvgInterchangeSanitizer(ILogger<SvgInterchangeSanitizer> log
     /// <returns>The double width double height double min x double min y produced by the operation.</returns>
     public (double Width, double Height, double MinX, double MinY) ReadViewport(string svg)
     {
-        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-        using var stringReader = new StringReader(svg);
-        using var reader = XmlReader.Create(stringReader, settings);
-        var document = XDocument.Load(reader);
-        var root = document.Root ?? throw new InvalidDataException("The SVG document has no root element.");
-        var viewBox = ParseNumbers(root.Attribute("viewBox")?.Value, 4);
-        var minX = viewBox.Length == 4 ? viewBox[0] : 0;
-        var minY = viewBox.Length == 4 ? viewBox[1] : 0;
-        var width = ParseLength(root.Attribute("width")?.Value, viewBox.Length == 4 ? viewBox[2] : 0);
-        var height = ParseLength(root.Attribute("height")?.Value, viewBox.Length == 4 ? viewBox[3] : 0);
-        if (width <= 0 && viewBox.Length == 4) width = viewBox[2];
-        if (height <= 0 && viewBox.Length == 4) height = viewBox[3];
-        if (width <= 0) width = 1200;
-        if (height <= 0) height = 800;
-        return (width, height, minX, minY);
+        try
+        {
+            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+            using var stringReader = new StringReader(svg);
+            using var reader = XmlReader.Create(stringReader, settings);
+            var document = XDocument.Load(reader);
+            var root = document.Root ?? throw new InvalidDataException("The SVG document has no root element.");
+            var viewBox = ParseNumbers(root.Attribute("viewBox")?.Value, 4);
+            var minX = viewBox.Length == 4 ? viewBox[0] : 0;
+            var minY = viewBox.Length == 4 ? viewBox[1] : 0;
+            var width = ParseLength(root.Attribute("width")?.Value, viewBox.Length == 4 ? viewBox[2] : 0);
+            var height = ParseLength(root.Attribute("height")?.Value, viewBox.Length == 4 ? viewBox[3] : 0);
+            if (width <= 0 && viewBox.Length == 4) width = viewBox[2];
+            if (height <= 0 && viewBox.Length == 4) height = viewBox[3];
+            if (width <= 0) width = 1200;
+            if (height <= 0) height = 800;
+            return (width, height, minX, minY);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("SvgInterchangeSanitizer.ReadViewport failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>

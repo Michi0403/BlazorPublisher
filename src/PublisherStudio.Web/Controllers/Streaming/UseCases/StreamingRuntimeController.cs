@@ -6,9 +6,10 @@ namespace PublisherStudio.Controllers.Streaming.UseCases;
 /// Exposes the streaming runtime application operations through PublisherStudio's web/API boundary and delegates domain work to the corresponding services.
 /// </summary>
 /// <param name="useCases">Use cases value supplied to the streaming runtime operation and used when producing its result.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/mediahost")]
-public sealed class StreamingRuntimeController(StreamingRuntimeUseCases useCases) : ControllerBase
+public sealed class StreamingRuntimeController(ILogger<StreamingRuntimeController> diagnosticLogger, StreamingRuntimeUseCases useCases) : ControllerBase
 {
     /// <summary>
     /// Stores the internal use cases state used by <see cref="StreamingRuntimeController"/> while executing its surrounding workflow.
@@ -20,7 +21,18 @@ public sealed class StreamingRuntimeController(StreamingRuntimeUseCases useCases
     /// </summary>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("capabilities")]
-    public IActionResult GetCapabilities() => Ok(_useCases.GetCapabilities());
+    public IActionResult GetCapabilities()
+    {
+        try
+        {
+            return Ok(_useCases.GetCapabilities());
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingRuntimeController.GetCapabilities failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Discovers devices for the streaming runtime API operation, delegating application logic to the controller's services and returning the resulting HTTP-facing value.
@@ -31,8 +43,18 @@ public sealed class StreamingRuntimeController(StreamingRuntimeUseCases useCases
     [HttpGet("devices")]
     public async Task<IActionResult> DiscoverDevices(
         [FromQuery] string? ffmpegPath,
-        CancellationToken cancellationToken) =>
-        Ok(await _useCases.DiscoverDevicesAsync(ffmpegPath, cancellationToken).ConfigureAwait(false));
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await _useCases.DiscoverDevicesAsync(ffmpegPath, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingRuntimeController.DiscoverDevices failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Retrieves now playing for the streaming runtime API operation, delegating application logic to the controller's services and returning the resulting HTTP-facing value.
@@ -42,8 +64,16 @@ public sealed class StreamingRuntimeController(StreamingRuntimeUseCases useCases
     [HttpGet("now-playing")]
     public IActionResult GetNowPlaying([FromQuery] string? directory)
     {
-        if (string.IsNullOrWhiteSpace(directory)) return BadRequest(new { error = "A directory is required." });
-        var metadata = _useCases.ReadNowPlaying(directory);
-        return metadata is null ? NoContent() : Ok(metadata);
+        try
+        {
+            if (string.IsNullOrWhiteSpace(directory)) return BadRequest(new { error = "A directory is required." });
+            var metadata = _useCases.ReadNowPlaying(directory);
+            return metadata is null ? NoContent() : Ok(metadata);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingRuntimeController.GetNowPlaying failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }

@@ -823,20 +823,36 @@
 
     private async Task AddPictureStoryAsync(PublisherDocumentCreateRequest request)
     {
-        if (!_pictureEditorVisible || request.ExpectedPublicationId != State.Document.Id ||
-            request.ExpectedPageId != State.SelectedPageId) throw new InvalidOperationException("The selected page changed.");
-        var result = await AiInsertion.CreateDocumentAsync(request,
-            (_, _) => throw new InvalidOperationException("Only a native Story can be created from a frame.")).ConfigureAwait(true);
-        if (!result.Success) throw new InvalidOperationException(result.Message);
-        _pictureStoryId = result.ObjectId;
+        try
+        {
+            if (!_pictureEditorVisible || request.ExpectedPublicationId != State.Document.Id ||
+                request.ExpectedPageId != State.SelectedPageId) throw new InvalidOperationException("The selected page changed.");
+            var result = await AiInsertion.CreateDocumentAsync(request,
+                (_, _) => throw new InvalidOperationException("Only a native Story can be created from a frame.")).ConfigureAwait(true);
+            if (!result.Success) throw new InvalidOperationException(result.Message);
+            _pictureStoryId = result.ObjectId;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("Editor.AddPictureStoryAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     private Task EditAddedStoryAsync()
     {
-        var story = _pictureStoryId;
-        _pictureStoryId = null;
-        return story is Guid id && State.CurrentPage.Elements.Any(item => item.Id == id && item is TextFrameElement)
-            ? OpenStoryEditorById(id) : Task.CompletedTask;
+        try
+        {
+            var story = _pictureStoryId;
+            _pictureStoryId = null;
+            return story is Guid id && State.CurrentPage.Elements.Any(item => item.Id == id && item is TextFrameElement)
+                ? OpenStoryEditorById(id) : Task.CompletedTask;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("Editor.EditAddedStoryAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
     /// <summary>
     /// Stores the internal picture editor target identifier state used by <see cref="Editor"/> while executing its surrounding workflow.
@@ -1535,9 +1551,17 @@
 
     private string ResolveAiTeamKey(string fallback)
     {
-        var candidate = _globalAiTeamKey;
-        return candidate != "auto" && AvailableAiTeams.Any(team => string.Equals(team.Key, candidate, StringComparison.OrdinalIgnoreCase))
-            ? candidate : fallback;
+        try
+        {
+            var candidate = _globalAiTeamKey;
+            return candidate != "auto" && AvailableAiTeams.Any(team => string.Equals(team.Key, candidate, StringComparison.OrdinalIgnoreCase))
+                ? candidate : fallback;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("Editor.ResolveAiTeamKey failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>Uses the selected media Council seed only when the linked LocalGPT actually advertises it.</summary>

@@ -7,7 +7,7 @@ namespace PublisherStudio.Services.OpenScad;
 /// <summary>
 /// Represents an open OpenSCAD value formatter application type, grouping the state and behavior that belong to that domain concept.
 /// </summary>
-public sealed class OpenScadValueFormatter : IOpenScadValueFormatter
+public sealed class OpenScadValueFormatter(ILogger<OpenScadValueFormatter> diagnosticLogger) : IOpenScadValueFormatter
 {
     /// <summary>
     /// Performs format for <see cref="OpenScadValueFormatter"/>, keeping the operation consistent with the state and invariants of the surrounding open OpenSCAD value formatter workflow.
@@ -37,7 +37,7 @@ public sealed class OpenScadValueFormatter : IOpenScadValueFormatter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadValueFormatter.Format failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadValueFormatter.Format failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -59,7 +59,7 @@ public sealed class OpenScadValueFormatter : IOpenScadValueFormatter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadValueFormatter.Quote failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadValueFormatter.Quote failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -84,7 +84,7 @@ public sealed class OpenScadValueFormatter : IOpenScadValueFormatter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadValueFormatter.Identifier failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadValueFormatter.Identifier failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -101,7 +101,7 @@ public sealed class OpenScadValueFormatter : IOpenScadValueFormatter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadValueFormatter.Vector failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadValueFormatter.Vector failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -117,7 +117,7 @@ public sealed class OpenScadValueFormatter : IOpenScadValueFormatter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadValueFormatter.Matrix failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadValueFormatter.Matrix failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -137,7 +137,7 @@ public sealed class OpenScadValueFormatter : IOpenScadValueFormatter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadValueFormatter.Faces failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadValueFormatter.Faces failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -153,7 +153,7 @@ public sealed class OpenScadValueFormatter : IOpenScadValueFormatter
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadValueFormatter.Number failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadValueFormatter.Number failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

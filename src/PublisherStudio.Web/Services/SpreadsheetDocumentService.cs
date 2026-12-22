@@ -43,10 +43,10 @@ public sealed partial class SpreadsheetDocumentService
     /// </summary>
     /// <param name="markup">Publication markup service dependency used by the spreadsheet document workflow to provide the corresponding application capability.</param>
     /// <param name="logger">Diagnostics for typed workbook verification.</param>
-    public SpreadsheetDocumentService(IPublicationMarkupService markup, ILogger<SpreadsheetDocumentService>? logger = null)
+    public SpreadsheetDocumentService(IPublicationMarkupService markup, ILogger<SpreadsheetDocumentService> logger)
     {
         _markup = markup ?? throw new ArgumentNullException(nameof(markup));
-        _typedWorkbookLogger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<SpreadsheetDocumentService>.Instance;
+        _typedWorkbookLogger = logger ?? throw new ArgumentNullException(nameof(logger));
         defaultFontStyle = new FontStyle("Calibri", 11, false, false, false, string.Empty);
         defaultCellStyle = new CellStyle(defaultFontStyle, string.Empty, string.Empty, null, null, false, false);
     }
@@ -143,7 +143,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.CreateBlankXlsx failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.CreateBlankXlsx failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -194,7 +194,7 @@ public sealed partial class SpreadsheetDocumentService
         }
         catch (Exception exception)
         {
-            System.Diagnostics.Trace.TraceError($"Spreadsheet XLSX creation failed: {exception}");
+            _typedWorkbookLogger.LogError("SpreadsheetDocumentService.CreateXlsxFromCsv failed ({FailureType}).", exception.GetType().Name);
             throw;
         }
     }
@@ -224,7 +224,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.DetectFormat failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.DetectFormat failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -248,7 +248,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.DefaultExtension failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.DefaultExtension failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -269,7 +269,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.NormalizeWorkbookFileName failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.NormalizeWorkbookFileName failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -309,7 +309,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.RenderPreviewHtml failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.RenderPreviewHtml failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -355,7 +355,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ValidateWorkbookContent failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ValidateWorkbookContent failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -384,7 +384,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.IsOpenXmlWorkbook failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.IsOpenXmlWorkbook failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -515,7 +515,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.RenderOpenXml failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.RenderOpenXml failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -559,7 +559,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.RenderDelimitedText failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.RenderDelimitedText failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -585,7 +585,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.DetectDelimiter failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.DetectDelimiter failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -616,7 +616,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.CountDelimiter failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.CountDelimiter failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -659,7 +659,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ParseDelimited failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ParseDelimited failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -694,7 +694,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ReadCellValue failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ReadCellValue failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -719,7 +719,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ReadSharedStrings failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ReadSharedStrings failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -765,7 +765,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ReadStyles failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ReadStyles failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -790,7 +790,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ReadFont failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ReadFont failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -811,7 +811,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ReadFill failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ReadFill failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -838,7 +838,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ReadBorder failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ReadBorder failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -864,7 +864,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ReadColor failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ReadColor failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -888,7 +888,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.IsDateFormat failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.IsDateFormat failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -911,7 +911,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ReadMergedRanges failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ReadMergedRanges failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -938,7 +938,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ReadColumnWidths failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ReadColumnWidths failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -961,7 +961,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ParseRange failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ParseRange failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -988,7 +988,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ColumnName failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ColumnName failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1001,16 +1001,24 @@ public sealed partial class SpreadsheetDocumentService
     /// <returns>The int row int column produced by the operation.</returns>
     private (int Row, int Column) ParseCellReference(string? reference, int fallbackRow)
     {
-        if (string.IsNullOrWhiteSpace(reference)) return (fallbackRow, 1);
-        var column = 0;
-        var index = 0;
-        while (index < reference.Length && char.IsLetter(reference[index]))
+        try
         {
-            column = column * 26 + char.ToUpperInvariant(reference[index]) - 'A' + 1;
-            index++;
+            if (string.IsNullOrWhiteSpace(reference)) return (fallbackRow, 1);
+            var column = 0;
+            var index = 0;
+            while (index < reference.Length && char.IsLetter(reference[index]))
+            {
+                column = column * 26 + char.ToUpperInvariant(reference[index]) - 'A' + 1;
+                index++;
+            }
+            var row = int.TryParse(reference[index..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedRow) ? parsedRow : fallbackRow;
+            return (Math.Max(1, row), Math.Max(1, column));
         }
-        var row = int.TryParse(reference[index..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedRow) ? parsedRow : fallbackRow;
-        return (Math.Max(1, row), Math.Max(1, column));
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ParseCellReference failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -1030,7 +1038,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.LoadEntry failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.LoadEntry failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1058,7 +1066,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.NormalizeArchivePath failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.NormalizeArchivePath failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1081,7 +1089,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.DecodeText failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.DecodeText failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1099,7 +1107,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.EmptyPreview failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.EmptyPreview failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1121,7 +1129,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.WriteEntry failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.WriteEntry failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1145,7 +1153,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.NormalizeFontFamily failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.NormalizeFontFamily failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1166,7 +1174,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.NormalizeSheetName failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.NormalizeSheetName failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1183,7 +1191,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.SecurityElementEscape failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.SecurityElementEscape failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1200,7 +1208,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ParseInt failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ParseInt failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1217,7 +1225,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ParseDouble failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ParseDouble failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1233,7 +1241,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.ParseBool failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.ParseBool failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1250,7 +1258,7 @@ public sealed partial class SpreadsheetDocumentService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method SpreadsheetDocumentService.CssText failed: {__serviceMethodException}");
+        _typedWorkbookLogger.LogError("SpreadsheetDocumentService.CssText failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

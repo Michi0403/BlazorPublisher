@@ -10,16 +10,28 @@ namespace PublisherStudio.Controllers;
 /// </summary>
 /// <param name="input">User input automation service dependency used by the automation input workflow to provide the corresponding application capability.</param>
 /// <param name="connection">Local gpt connection service dependency used by the automation input workflow to provide the corresponding application capability.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/automation/input")]
-public sealed class AutomationInputController(IUserInputAutomationService input, ILocalGptConnectionService connection) : ControllerBase
+public sealed class AutomationInputController(ILogger<AutomationInputController> diagnosticLogger, IUserInputAutomationService input, ILocalGptConnectionService connection) : ControllerBase
 {
     /// <summary>
     /// Returns the list projection for the automation input API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
     /// </summary>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet]
-    public ActionResult<IReadOnlyList<BrowserAutomationCommand>> List() => Ok(input.GetAll());
+    public ActionResult<IReadOnlyList<BrowserAutomationCommand>> List()
+    {
+        try
+        {
+            return Ok(input.GetAll());
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationInputController.List failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the enqueue projection for the automation input API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -29,14 +41,22 @@ public sealed class AutomationInputController(IUserInputAutomationService input,
     [HttpPost]
     public ActionResult<BrowserAutomationCommand> Enqueue([FromBody] BrowserAutomationCommand command)
     {
-        if (!connection.State.IsLinked) return Conflict("Browser automation requires an explicitly linked LocalGPT peer.");
         try
         {
-            return Accepted(input.Enqueue(command));
+            if (!connection.State.IsLinked) return Conflict("Browser automation requires an explicitly linked LocalGPT peer.");
+            try
+            {
+                return Accepted(input.Enqueue(command));
+            }
+            catch (InvalidOperationException exception)
+            {
+                return Conflict(exception.Message);
+            }
         }
-        catch (InvalidOperationException exception)
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            return Conflict(exception.Message);
+            diagnosticLogger.LogError("AutomationInputController.Enqueue failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 
@@ -49,8 +69,16 @@ public sealed class AutomationInputController(IUserInputAutomationService input,
     [HttpGet("pending")]
     public ActionResult<IReadOnlyList<BrowserAutomationCommand>> Pending([FromQuery] Guid tabId, [FromQuery] int maximum = 25)
     {
-        if (tabId == Guid.Empty) return BadRequest("A browser tabId is required.");
-        return connection.State.IsLinked ? Ok(input.ClaimPending(tabId, maximum)) : Ok(Array.Empty<BrowserAutomationCommand>());
+        try
+        {
+            if (tabId == Guid.Empty) return BadRequest("A browser tabId is required.");
+            return connection.State.IsLinked ? Ok(input.ClaimPending(tabId, maximum)) : Ok(Array.Empty<BrowserAutomationCommand>());
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationInputController.Pending failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -63,9 +91,17 @@ public sealed class AutomationInputController(IUserInputAutomationService input,
     [HttpPost("{id:guid}/complete")]
     public IActionResult Complete(Guid id, [FromQuery] Guid tabId, [FromBody] AutomationCompletion completion)
     {
-        if (!connection.State.IsLinked) return Conflict("Browser automation requires an explicitly linked LocalGPT peer.");
-        if (tabId == Guid.Empty) return BadRequest("A browser tabId is required.");
-        return input.Complete(id, tabId, completion) ? NoContent() : NotFound();
+        try
+        {
+            if (!connection.State.IsLinked) return Conflict("Browser automation requires an explicitly linked LocalGPT peer.");
+            if (tabId == Guid.Empty) return BadRequest("A browser tabId is required.");
+            return input.Complete(id, tabId, completion) ? NoContent() : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationInputController.Complete failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -74,7 +110,18 @@ public sealed class AutomationInputController(IUserInputAutomationService input,
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     /// <param name="id">Identifier of the resource to use for this operation.</param>
     [HttpDelete("{id:guid}")]
-    public IActionResult Cancel(Guid id) => input.Cancel(id) ? NoContent() : NotFound();
+    public IActionResult Cancel(Guid id)
+    {
+        try
+        {
+            return input.Cancel(id) ? NoContent() : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationInputController.Cancel failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 }
 
 /// <summary>
@@ -82,16 +129,28 @@ public sealed class AutomationInputController(IUserInputAutomationService input,
 /// </summary>
 /// <param name="screenshots">Screenshot capture service dependency used by the automation screenshot workflow to provide the corresponding application capability.</param>
 /// <param name="connection">Local gpt connection service dependency used by the automation screenshot workflow to provide the corresponding application capability.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/automation/screenshots")]
-public sealed class AutomationScreenshotController(IScreenshotCaptureService screenshots, ILocalGptConnectionService connection) : ControllerBase
+public sealed class AutomationScreenshotController(ILogger<AutomationScreenshotController> diagnosticLogger, IScreenshotCaptureService screenshots, ILocalGptConnectionService connection) : ControllerBase
 {
     /// <summary>
     /// Returns the list projection for the automation screenshot API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
     /// </summary>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet]
-    public ActionResult<IReadOnlyList<BrowserScreenshotRequest>> List() => Ok(screenshots.GetAll());
+    public ActionResult<IReadOnlyList<BrowserScreenshotRequest>> List()
+    {
+        try
+        {
+            return Ok(screenshots.GetAll());
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationScreenshotController.List failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the enqueue projection for the automation screenshot API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -101,8 +160,16 @@ public sealed class AutomationScreenshotController(IScreenshotCaptureService scr
     [HttpPost]
     public ActionResult<BrowserScreenshotRequest> Enqueue([FromBody] BrowserScreenshotRequest request)
     {
-        if (!connection.State.IsLinked) return Conflict("Browser screenshot automation requires an explicitly linked LocalGPT peer.");
-        return Accepted(screenshots.Enqueue(request));
+        try
+        {
+            if (!connection.State.IsLinked) return Conflict("Browser screenshot automation requires an explicitly linked LocalGPT peer.");
+            return Accepted(screenshots.Enqueue(request));
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationScreenshotController.Enqueue failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -111,8 +178,18 @@ public sealed class AutomationScreenshotController(IScreenshotCaptureService scr
     /// <param name="maximum">Maximum value supplied to the automation screenshot operation and used when producing its result.</param>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("pending")]
-    public ActionResult<IReadOnlyList<BrowserScreenshotRequest>> Pending([FromQuery] int maximum = 5) =>
-        connection.State.IsLinked ? Ok(screenshots.ClaimPending(maximum)) : Ok(Array.Empty<BrowserScreenshotRequest>());
+    public ActionResult<IReadOnlyList<BrowserScreenshotRequest>> Pending([FromQuery] int maximum = 5)
+    {
+        try
+        {
+            return connection.State.IsLinked ? Ok(screenshots.ClaimPending(maximum)) : Ok(Array.Empty<BrowserScreenshotRequest>());
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationScreenshotController.Pending failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the complete projection for the automation screenshot API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -122,7 +199,18 @@ public sealed class AutomationScreenshotController(IScreenshotCaptureService scr
     /// <param name="completion">Completion value supplied to the automation screenshot operation and used when producing its result.</param>
     [HttpPost("{id:guid}/complete")]
     [DisableRequestSizeLimit]
-    public IActionResult Complete(Guid id, [FromBody] ScreenshotCompletion completion) => screenshots.Complete(id, completion) ? NoContent() : NotFound();
+    public IActionResult Complete(Guid id, [FromBody] ScreenshotCompletion completion)
+    {
+        try
+        {
+            return screenshots.Complete(id, completion) ? NoContent() : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationScreenshotController.Complete failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the get projection for the automation screenshot API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -130,7 +218,18 @@ public sealed class AutomationScreenshotController(IScreenshotCaptureService scr
     /// <param name="id">Identifier of the resource to use for this operation.</param>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("{id:guid}")]
-    public ActionResult<BrowserScreenshotRequest> Get(Guid id) => screenshots.TryGet(id, out var request) ? Ok(request) : NotFound();
+    public ActionResult<BrowserScreenshotRequest> Get(Guid id)
+    {
+        try
+        {
+            return screenshots.TryGet(id, out var request) ? Ok(request) : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationScreenshotController.Get failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the download projection for the automation screenshot API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -140,13 +239,21 @@ public sealed class AutomationScreenshotController(IScreenshotCaptureService scr
     [HttpGet("{id:guid}/file")]
     public IActionResult Download(Guid id)
     {
-        if (!screenshots.TryGet(id, out var request) || request.Status != AutomationRequestStatus.Completed || string.IsNullOrWhiteSpace(request.DataUrl)) return NotFound();
-        var separator = request.DataUrl.IndexOf(',');
-        if (separator < 0) return BadRequest("The browser returned an invalid screenshot data URL.");
-        var metadata = request.DataUrl[..separator];
-        var mimeType = metadata.Split(';', 2)[0].Replace("data:", string.Empty, StringComparison.OrdinalIgnoreCase);
-        var bytes = Convert.FromBase64String(request.DataUrl[(separator + 1)..]);
-        return File(bytes, mimeType, $"PublisherStudio-{id}.{(mimeType.Contains("jpeg", StringComparison.OrdinalIgnoreCase) ? "jpg" : "png")}");
+        try
+        {
+            if (!screenshots.TryGet(id, out var request) || request.Status != AutomationRequestStatus.Completed || string.IsNullOrWhiteSpace(request.DataUrl)) return NotFound();
+            var separator = request.DataUrl.IndexOf(',');
+            if (separator < 0) return BadRequest("The browser returned an invalid screenshot data URL.");
+            var metadata = request.DataUrl[..separator];
+            var mimeType = metadata.Split(';', 2)[0].Replace("data:", string.Empty, StringComparison.OrdinalIgnoreCase);
+            var bytes = Convert.FromBase64String(request.DataUrl[(separator + 1)..]);
+            return File(bytes, mimeType, $"PublisherStudio-{id}.{(mimeType.Contains("jpeg", StringComparison.OrdinalIgnoreCase) ? "jpg" : "png")}");
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationScreenshotController.Download failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -155,7 +262,18 @@ public sealed class AutomationScreenshotController(IScreenshotCaptureService scr
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     /// <param name="id">Identifier of the resource to use for this operation.</param>
     [HttpDelete("{id:guid}")]
-    public IActionResult Cancel(Guid id) => screenshots.Cancel(id) ? NoContent() : NotFound();
+    public IActionResult Cancel(Guid id)
+    {
+        try
+        {
+            return screenshots.Cancel(id) ? NoContent() : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationScreenshotController.Cancel failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 }
 
 
@@ -163,35 +281,59 @@ public sealed class AutomationScreenshotController(IScreenshotCaptureService scr
 /// Exposes the automation runtime application operations through PublisherStudio's web/API boundary and delegates domain work to the corresponding services.
 /// </summary>
 /// <param name="connection">Local gpt connection service dependency used by the automation runtime workflow to provide the corresponding application capability.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/automation/runtime")]
-public sealed class AutomationRuntimeController(ILocalGptConnectionService connection) : ControllerBase
+public sealed class AutomationRuntimeController(ILogger<AutomationRuntimeController> diagnosticLogger, ILocalGptConnectionService connection) : ControllerBase
 {
     /// <summary>
     /// Returns the status projection for the automation runtime API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
     /// </summary>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("status")]
-    public IActionResult Status() => Ok(new
+    public IActionResult Status()
+    {
+        try
+        {
+            return Ok(new
     {
         Linked = connection.State.IsLinked,
         Connected = connection.State.IsConnected,
         PeerId = connection.State.PeerId
     });
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("AutomationRuntimeController.Status failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 }
 
 /// <summary>
 /// Exposes the domain context application operations through PublisherStudio's web/API boundary and delegates domain work to the corresponding services.
 /// </summary>
 /// <param name="context">Business object context service dependency used by the domain context workflow to provide the corresponding application capability.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/domain-context")]
-public sealed class DomainContextController(IBusinessObjectContextService context) : ControllerBase
+public sealed class DomainContextController(ILogger<DomainContextController> diagnosticLogger, IBusinessObjectContextService context) : ControllerBase
 {
     /// <summary>
     /// Returns the get projection for the domain context API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
     /// </summary>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet]
-    public ActionResult<BusinessObjectContextSnapshot> Get() => Ok(context.CreateSnapshot());
+    public ActionResult<BusinessObjectContextSnapshot> Get()
+    {
+        try
+        {
+            return Ok(context.CreateSnapshot());
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("DomainContextController.Get failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 }

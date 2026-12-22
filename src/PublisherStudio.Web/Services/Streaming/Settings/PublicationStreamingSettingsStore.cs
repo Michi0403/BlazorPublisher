@@ -13,6 +13,8 @@ namespace PublisherStudio.Services.Streaming.Settings;
 /// </summary>
 public sealed class PublicationStreamingSettingsStore
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<PublicationStreamingSettingsStore> diagnosticLogger;
     /// <summary>
     /// Stores the internal gate state used by <see cref="PublicationStreamingSettingsStore"/> while executing its surrounding workflow.
     /// </summary>
@@ -44,8 +46,10 @@ public sealed class PublicationStreamingSettingsStore
     /// Initializes a new <see cref="PublicationStreamingSettingsStore"/> instance and captures the dependencies or initial state required by its publication streaming settings workflow.
     /// </summary>
     /// <param name="protectionProvider">Data protection provider dependency used by the publication streaming settings workflow to provide the corresponding application capability.</param>
-    public PublicationStreamingSettingsStore(IDataProtectionProvider protectionProvider)
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public PublicationStreamingSettingsStore(ILogger<PublicationStreamingSettingsStore> diagnosticLogger, IDataProtectionProvider protectionProvider)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _protector = protectionProvider.CreateProtector("PublisherStudio.PublicationStreamingSettings.v1");
         var directory = PublisherApplicationDataPaths.ResolveUserRoot();
         Directory.CreateDirectory(directory);
@@ -78,7 +82,7 @@ public sealed class PublicationStreamingSettingsStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationStreamingSettingsStore.TryLoad failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationStreamingSettingsStore.TryLoad failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -95,7 +99,7 @@ public sealed class PublicationStreamingSettingsStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationStreamingSettingsStore.LoadOrDefault failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationStreamingSettingsStore.LoadOrDefault failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -122,7 +126,7 @@ public sealed class PublicationStreamingSettingsStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationStreamingSettingsStore.Save failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationStreamingSettingsStore.Save failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -154,7 +158,7 @@ public sealed class PublicationStreamingSettingsStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationStreamingSettingsStore.LoadCore failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationStreamingSettingsStore.LoadCore failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -176,7 +180,7 @@ public sealed class PublicationStreamingSettingsStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationStreamingSettingsStore.SaveCore failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationStreamingSettingsStore.SaveCore failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -194,7 +198,7 @@ public sealed class PublicationStreamingSettingsStore
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationStreamingSettingsStore.Clone failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationStreamingSettingsStore.Clone failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

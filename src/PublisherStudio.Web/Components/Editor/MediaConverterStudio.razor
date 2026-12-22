@@ -739,49 +739,73 @@
 
     private async Task ReleaseMediaInteropAsync()
     {
-        if (_trimAssetId is Guid id)
-            MediaAssets.Remove(id);
-        _trimAssetId = null;
-        _trimAssetUrl = null;
-        _trimSource = null;
+        try
+        {
+            if (_trimAssetId is Guid id)
+                MediaAssets.Remove(id);
+            _trimAssetId = null;
+            _trimAssetUrl = null;
+            _trimSource = null;
 
-        if (!_dropBound || _trimModule is null) return;
-        _dropBound = false;
-        await _trimModule.InvokeVoidAsync("close", _trimPreviewId);
+            if (!_dropBound || _trimModule is null) return;
+            _dropBound = false;
+            await _trimModule.InvokeVoidAsync("close", _trimPreviewId);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("MediaConverterStudio.ReleaseMediaInteropAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     private async Task SetTrimMarkerAsync(bool isEnd)
     {
-        if (_trimModule is null) return;
-        var position = await _trimModule.InvokeAsync<double?>("readPosition", _trimPreviewId);
-        if (position is null)
+        try
         {
-            _trimMessage = "Wait for the source to load in the browser, or enter the range in seconds.";
-            return;
-        }
-        var start = _options.StartSeconds ?? 0;
-        if (isEnd)
-        {
-            if (position <= start)
+            if (_trimModule is null) return;
+            var position = await _trimModule.InvokeAsync<double?>("readPosition", _trimPreviewId);
+            if (position is null)
             {
-                _trimMessage = "Move playback after the start and mark the end again.";
+                _trimMessage = "Wait for the source to load in the browser, or enter the range in seconds.";
                 return;
             }
-            _options.DurationSeconds = position.Value - start;
+            var start = _options.StartSeconds ?? 0;
+            if (isEnd)
+            {
+                if (position <= start)
+                {
+                    _trimMessage = "Move playback after the start and mark the end again.";
+                    return;
+                }
+                _options.DurationSeconds = position.Value - start;
+            }
+            else
+            {
+                _options.StartSeconds = position.Value;
+                _options.DurationSeconds = null;
+            }
+            _trimMessage = string.Empty;
         }
-        else
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            _options.StartSeconds = position.Value;
-            _options.DurationSeconds = null;
+            Logger.LogError("MediaConverterStudio.SetTrimMarkerAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
-        _trimMessage = string.Empty;
     }
 
     private async Task PlayTrimAsync()
     {
-        if (_trimModule is null || _options.DurationSeconds is not > 0) return;
-        var started = await _trimModule.InvokeAsync<bool>("playSelection", _trimPreviewId, _options.StartSeconds ?? 0, _options.DurationSeconds.Value);
-        _trimMessage = started ? string.Empty : "The browser could not play that selection. Check the range and source format.";
+        try
+        {
+            if (_trimModule is null || _options.DurationSeconds is not > 0) return;
+            var started = await _trimModule.InvokeAsync<bool>("playSelection", _trimPreviewId, _options.StartSeconds ?? 0, _options.DurationSeconds.Value);
+            _trimMessage = started ? string.Empty : "The browser could not play that selection. Check the range and source format.";
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("MediaConverterStudio.PlayTrimAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>

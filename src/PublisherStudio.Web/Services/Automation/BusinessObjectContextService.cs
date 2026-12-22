@@ -8,7 +8,8 @@ namespace PublisherStudio.Services.Automation;
 /// </summary>
 /// <param name="architecture">Service architecture registry dependency used by the business object context workflow to provide the corresponding application capability.</param>
 /// <param name="apiSurfaceCatalog">Api surface catalog service dependency used by the business object context workflow to provide the corresponding application capability.</param>
-public sealed class BusinessObjectContextService(
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class BusinessObjectContextService(ILogger<BusinessObjectContextService> diagnosticLogger,
     IServiceArchitectureRegistry architecture,
     IApiSurfaceCatalogService apiSurfaceCatalog) : IBusinessObjectContextService
 {
@@ -83,7 +84,7 @@ public sealed class BusinessObjectContextService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method BusinessObjectContextService.CreateSnapshot failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("BusinessObjectContextService.CreateSnapshot failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -104,7 +105,7 @@ public sealed class BusinessObjectContextService(
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method BusinessObjectContextService.FriendlyName failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("BusinessObjectContextService.FriendlyName failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -116,25 +117,32 @@ public sealed class BusinessObjectContextService(
     /// <returns>The collection produced by the operation.</returns>
     private IEnumerable<Type> UnwrapTypes(Type type)
     {
-        System.Diagnostics.Trace.TraceInformation($"Entering iterator BusinessObjectContextService.UnwrapTypes for {type.FullName ?? type.Name}.");
         try
         {
-            if (type == typeof(void)) yield break;
-            if (type.IsArray)
+            System.Diagnostics.Trace.TraceInformation($"Entering iterator BusinessObjectContextService.UnwrapTypes for {type.FullName ?? type.Name}.");
+            try
             {
-                foreach (var nested in UnwrapTypes(type.GetElementType()!)) yield return nested;
-                yield break;
+                if (type == typeof(void)) yield break;
+                if (type.IsArray)
+                {
+                    foreach (var nested in UnwrapTypes(type.GetElementType()!)) yield return nested;
+                    yield break;
+                }
+                if (type.IsGenericType)
+                {
+                    foreach (var argument in type.GetGenericArguments())
+                        foreach (var nested in UnwrapTypes(argument)) yield return nested;
+                }
+                yield return type;
             }
-            if (type.IsGenericType)
+            finally
             {
-                foreach (var argument in type.GetGenericArguments())
-                    foreach (var nested in UnwrapTypes(argument)) yield return nested;
+                System.Diagnostics.Trace.TraceInformation($"Completed iterator BusinessObjectContextService.UnwrapTypes for {type.FullName ?? type.Name}.");
             }
-            yield return type;
         }
         finally
         {
-            System.Diagnostics.Trace.TraceInformation($"Completed iterator BusinessObjectContextService.UnwrapTypes for {type.FullName ?? type.Name}.");
+            diagnosticLogger.LogTrace("BusinessObjectContextService.UnwrapTypes enumeration ended.");
         }
     }
 }

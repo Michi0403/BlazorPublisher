@@ -7,7 +7,8 @@ namespace PublisherStudio.Services.Streaming.UseCases.Editor;
 /// </summary>
 /// <param name="mediaHost">Streaming media host client dependency used by the streaming session workflow to provide the corresponding application capability.</param>
 /// <param name="taskRunner">Runner that owns intentionally concurrent streaming operations and observes their completion.</param>
-public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, ISupervisedTaskRunner taskRunner)
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class StreamingSessionService(ILogger<StreamingSessionService> diagnosticLogger, StreamingMediaHostClient mediaHost, ISupervisedTaskRunner taskRunner)
 {
     /// <summary>
     /// Stores the streaming media host client dependency used by <see cref="StreamingSessionService"/> to delegate that application responsibility to its owning collaborator.
@@ -94,7 +95,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.StartAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.StartAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -131,7 +132,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.StopAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.StopAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -173,7 +174,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.StopStreamingOutputsAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.StopStreamingOutputsAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -206,7 +207,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.ToggleOutputAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.ToggleOutputAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -233,7 +234,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.ToggleRecordingAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.ToggleRecordingAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -261,7 +262,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.SetRecordingAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.SetRecordingAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -288,7 +289,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.SetRecordingCoreAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.SetRecordingCoreAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -310,7 +311,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.SetProgramPage failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.SetProgramPage failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -339,7 +340,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.DescribeActiveState failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.DescribeActiveState failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -358,7 +359,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.StopEventPolling failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.StopEventPolling failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -412,7 +413,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.StartEventPolling failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.StartEventPolling failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -431,7 +432,7 @@ public sealed class StreamingSessionService(StreamingMediaHostClient mediaHost, 
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionService.ResolveProgramPage failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionService.ResolveProgramPage failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

@@ -12,6 +12,8 @@ namespace PublisherStudio.Services.Streaming.Lan;
 /// </summary>
 public sealed class RtspLanServer : IAsyncDisposable
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger diagnosticLogger;
     /// <summary>
     /// Stores the internal listener state used by <see cref="RtspLanServer"/> while executing its surrounding workflow.
     /// </summary>
@@ -54,8 +56,10 @@ public sealed class RtspLanServer : IAsyncDisposable
     /// <param name="port">Port value supplied to the rtsp LAN server operation and used when producing its result.</param>
     /// <param name="taskRunner">Supervised task runner used to observe accepted RTSP clients.</param>
     /// <param name="accessToken">Access token value supplied to the rtsp LAN server operation and used when producing its result.</param>
-    public RtspLanServer(IPAddress bindAddress, int port, ISupervisedTaskRunner taskRunner, string? accessToken = null)
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public RtspLanServer(ILogger diagnosticLogger, IPAddress bindAddress, int port, ISupervisedTaskRunner taskRunner, string? accessToken = null)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _taskRunner = taskRunner;
         _accessToken = accessToken?.Trim() ?? string.Empty;
         _listener = new TcpListener(bindAddress, port);
@@ -95,7 +99,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.Start failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.Start failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -123,7 +127,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.AcceptLoopAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.AcceptLoopAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -153,7 +157,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.RelayLoopAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.RelayLoopAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -265,7 +269,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.HandleClientAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.HandleClientAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -285,7 +289,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.RequestBase failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.RequestBase failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -312,7 +316,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.Authorize failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.Authorize failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -335,7 +339,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.ParseInterleavedChannel failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.ParseInterleavedChannel failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -376,7 +380,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.ReadRequestAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.ReadRequestAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -402,7 +406,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.Response failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.Response failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -429,7 +433,7 @@ public sealed class RtspLanServer : IAsyncDisposable
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method RtspLanServer.DisposeAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("RtspLanServer.DisposeAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

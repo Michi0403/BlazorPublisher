@@ -126,18 +126,26 @@ public sealed class RecurringScreenReaderService(
     /// <returns>A value indicating whether the requested condition or operation succeeded.</returns>
     public async Task<bool> StopAsync(Guid sessionId)
     {
-        if (!runtimes.TryRemove(sessionId, out var runtime))
-            return false;
-        runtime.Session.IsActive = false;
-        runtime.Cancellation.Cancel();
-        try { await runtime.Loop.ConfigureAwait(false); }
-        catch (OperationCanceledException) { }
-        runtime.Cancellation.Dispose();
-        if (runtime.Session.ActiveScreenshotRequestId is { } screenshotId)
-            screenshots.Cancel(screenshotId);
-        Changed?.Invoke();
-        logger.LogInformation("Stopped recurring screen-reader session {SessionId}.", sessionId);
-        return true;
+        try
+        {
+            if (!runtimes.TryRemove(sessionId, out var runtime))
+                return false;
+            runtime.Session.IsActive = false;
+            runtime.Cancellation.Cancel();
+            try { await runtime.Loop.ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+            runtime.Cancellation.Dispose();
+            if (runtime.Session.ActiveScreenshotRequestId is { } screenshotId)
+                screenshots.Cancel(screenshotId);
+            Changed?.Invoke();
+            logger.LogInformation("Stopped recurring screen-reader session {SessionId}.", sessionId);
+            return true;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("RecurringScreenReaderService.StopAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -150,38 +158,46 @@ public sealed class RecurringScreenReaderService(
     {
         try
         {
-            while (!cancellationToken.IsCancellationRequested && session.IsActive)
+            try
             {
-                var started = DateTimeOffset.UtcNow;
-                try
+                while (!cancellationToken.IsCancellationRequested && session.IsActive)
                 {
-                    await ExecuteSingleFlightAsync(session, cancellationToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    session.LastError = ex.Message;
-                    logger.LogWarning(ex, "Recurring screen-reader session {SessionId} iteration failed.", session.Id);
-                }
-                finally
-                {
-                    Changed?.Invoke();
-                }
+                    var started = DateTimeOffset.UtcNow;
+                    try
+                    {
+                        await ExecuteSingleFlightAsync(session, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        session.LastError = ex.Message;
+                        logger.LogWarning(ex, "Recurring screen-reader session {SessionId} iteration failed.", session.Id);
+                    }
+                    finally
+                    {
+                        Changed?.Invoke();
+                    }
 
-                var elapsed = DateTimeOffset.UtcNow - started;
-                var delay = TimeSpan.FromSeconds(session.IntervalSeconds) - elapsed;
-                if (delay < TimeSpan.FromMilliseconds(250))
-                    delay = TimeSpan.FromMilliseconds(250);
-                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+                    var elapsed = DateTimeOffset.UtcNow - started;
+                    var delay = TimeSpan.FromSeconds(session.IntervalSeconds) - elapsed;
+                    if (delay < TimeSpan.FromMilliseconds(250))
+                        delay = TimeSpan.FromMilliseconds(250);
+                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                session.IsActive = false;
+                Changed?.Invoke();
             }
         }
-        finally
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            session.IsActive = false;
-            Changed?.Invoke();
+            logger.LogError("RecurringScreenReaderService.RunAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 

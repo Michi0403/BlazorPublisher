@@ -10,7 +10,8 @@ namespace PublisherStudio.Services;
 /// Coordinates panel studio text behavior for the application, centralizing the workflow, policy, and diagnostics needed by its callers.
 /// </summary>
 /// <param name="patterns">Panel studio text pattern data service dependency used by the panel studio text workflow to provide the corresponding application capability.</param>
-public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService patterns)
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class PanelStudioTextService(ILogger<PanelStudioTextService> diagnosticLogger, IPanelStudioTextPatternDataService patterns)
 {
     /// <summary>
     /// Stores the panel studio text pattern data service dependency used by <see cref="PanelStudioTextService"/> to delegate that application responsibility to its owning collaborator.
@@ -33,7 +34,7 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, $"{nameof(IsExpectedInteractionShutdown)} failed while classifying an interaction shutdown.");
+            diagnosticLogger.LogError(exception, $"{nameof(IsExpectedInteractionShutdown)} failed while classifying an interaction shutdown.");
             return false;
         }
     }
@@ -54,7 +55,7 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, $"{nameof(ReadNumber)} failed for property {propertyName}.");
+            diagnosticLogger.LogError(exception, $"{nameof(ReadNumber)} failed for property {propertyName}.");
             return fallback;
         }
     }
@@ -75,7 +76,7 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, $"{nameof(PlainText)} failed while creating a panel text preview.");
+            diagnosticLogger.LogError(exception, $"{nameof(PlainText)} failed while creating a panel text preview.");
             return markup?.Trim() ?? string.Empty;
         }
     }
@@ -96,7 +97,7 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, $"{nameof(FormatList)} failed; values were omitted from logs.");
+            diagnosticLogger.LogError(exception, $"{nameof(FormatList)} failed; values were omitted from logs.");
             return string.Empty;
         }
     }
@@ -121,7 +122,7 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, $"{nameof(ParseList)} failed; values were omitted from logs.");
+            diagnosticLogger.LogError(exception, $"{nameof(ParseList)} failed; values were omitted from logs.");
             return Array.Empty<string>();
         }
     }
@@ -142,7 +143,7 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, $"{nameof(SafeFileName)} failed while normalizing a panel export file name.");
+            diagnosticLogger.LogError(exception, $"{nameof(SafeFileName)} failed while normalizing a panel export file name.");
             return fallback;
         }
     }
@@ -161,7 +162,7 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, $"{nameof(AsBool)} failed while converting a panel form value.");
+            diagnosticLogger.LogError(exception, $"{nameof(AsBool)} failed while converting a panel form value.");
             return false;
         }
     }
@@ -177,7 +178,7 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         try { return args.Value?.ToString() ?? string.Empty; }
         catch (Exception exception)
         {
-            logger.LogError(exception, $"{nameof(Text)} failed while converting a panel form value.");
+            diagnosticLogger.LogError(exception, $"{nameof(Text)} failed while converting a panel form value.");
             return string.Empty;
         }
     }
@@ -193,7 +194,7 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         try { return value.ToString("0.###", CultureInfo.InvariantCulture); }
         catch (Exception exception)
         {
-            logger.LogError(exception, $"{nameof(Invariant)} failed while formatting a panel number.");
+            diagnosticLogger.LogError(exception, $"{nameof(Invariant)} failed while formatting a panel number.");
             return "0";
         }
     }
@@ -210,6 +211,6 @@ public sealed class PanelStudioTextService(IPanelStudioTextPatternDataService pa
         {
             if (int.TryParse(args.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)) update(value);
         }
-        catch (Exception exception) { logger.LogError(exception, $"{nameof(ChangeInt)} failed while updating a panel integer."); }
+        catch (Exception exception) { diagnosticLogger.LogError(exception, $"{nameof(ChangeInt)} failed while updating a panel integer."); }
     }
 }

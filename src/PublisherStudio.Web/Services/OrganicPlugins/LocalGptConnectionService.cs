@@ -1119,10 +1119,18 @@ public sealed class LocalGptConnectionService(
     /// <returns>A value indicating whether the requested condition or operation succeeded.</returns>
     private bool TryRead<T>(OrganicWireEnvelope envelope, string key, out T? value)
     {
-        value = default;
-        if (envelope.Properties is null || !envelope.Properties.TryGetValue(key, out var element)) return false;
-        try { value = element.Deserialize<T>(codec.JsonOptions); return true; }
-        catch (JsonException) { return false; }
+        try
+        {
+            value = default;
+            if (envelope.Properties is null || !envelope.Properties.TryGetValue(key, out var element)) return false;
+            try { value = element.Deserialize<T>(codec.JsonOptions); return true; }
+            catch (JsonException) { return false; }
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("LocalGptConnectionService.TryRead failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>

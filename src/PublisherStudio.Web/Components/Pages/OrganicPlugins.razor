@@ -963,44 +963,52 @@
     /// <summary>Try only the user-entered application origins; preserve the existing UDP-discovered peer buttons and MFA approval flow.</summary>
     private async Task ConnectManualAsync()
     {
-        if (_manualConnectionBusy || Connection.State.IsConnected) return;
-        var origins = EditorText.ParseLocalGptApplicationOrigins(_manualLocalGptUrls);
-        if (origins.Length == 0)
-        {
-            Notifications.Error("Enter an HTTP or HTTPS LocalGPT application address first.", "LocalGPT connection", nameof(OrganicPlugins));
-            return;
-        }
-        _manualConnectionBusy = true;
         try
         {
-            await JS.InvokeVoidAsync("localStorage.setItem", ManualUrlsStorageKey, _manualLocalGptUrls).ConfigureAwait(true);
-            var errors = new List<string>();
-            foreach (var origin in origins)
+            if (_manualConnectionBusy || Connection.State.IsConnected) return;
+            var origins = EditorText.ParseLocalGptApplicationOrigins(_manualLocalGptUrls);
+            if (origins.Length == 0)
             {
-                try
-                {
-                    var state = await Connection.ConnectByWebUrlAsync(origin).ConfigureAwait(true);
-                    if (state.IsConnected)
-                    {
-                        _permission.PeerId = state.PeerId;
-                        Notifications.Information($"Checking the 1-Wire link to {state.DisplayName} through {origin}.", "LocalGPT connection", nameof(OrganicPlugins));
-                        Refresh();
-                        return;
-                    }
-                    errors.Add($"{origin}: {state.LastError}");
-                }
-                catch (Exception exception)
-                {
-                    Logger.LogWarning(exception, "Could not connect through user-specified LocalGPT origin {Origin}.", origin);
-                    errors.Add($"{origin}: {exception.Message}");
-                }
+                Notifications.Error("Enter an HTTP or HTTPS LocalGPT application address first.", "LocalGPT connection", nameof(OrganicPlugins));
+                return;
             }
-            Notifications.Error(EditorText.FormatLocalGptConnectionErrors(errors), "LocalGPT connection failed", nameof(OrganicPlugins));
+            _manualConnectionBusy = true;
+            try
+            {
+                await JS.InvokeVoidAsync("localStorage.setItem", ManualUrlsStorageKey, _manualLocalGptUrls).ConfigureAwait(true);
+                var errors = new List<string>();
+                foreach (var origin in origins)
+                {
+                    try
+                    {
+                        var state = await Connection.ConnectByWebUrlAsync(origin).ConfigureAwait(true);
+                        if (state.IsConnected)
+                        {
+                            _permission.PeerId = state.PeerId;
+                            Notifications.Information($"Checking the 1-Wire link to {state.DisplayName} through {origin}.", "LocalGPT connection", nameof(OrganicPlugins));
+                            Refresh();
+                            return;
+                        }
+                        errors.Add($"{origin}: {state.LastError}");
+                    }
+                    catch (Exception exception)
+                    {
+                        Logger.LogWarning(exception, "Could not connect through user-specified LocalGPT origin {Origin}.", origin);
+                        errors.Add($"{origin}: {exception.Message}");
+                    }
+                }
+                Notifications.Error(EditorText.FormatLocalGptConnectionErrors(errors), "LocalGPT connection failed", nameof(OrganicPlugins));
+            }
+            finally
+            {
+                _manualConnectionBusy = false;
+                Refresh();
+            }
         }
-        finally
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            _manualConnectionBusy = false;
-            Refresh();
+            Logger.LogError("OrganicPlugins.ConnectManualAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 

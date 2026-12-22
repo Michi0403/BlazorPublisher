@@ -621,17 +621,25 @@ public sealed partial class OpenDocumentImportService(
     /// <returns>The double width double height produced by the operation.</returns>
     private (double Width, double Height) ResolvePageSize(XElement page, StyleCatalog styles)
     {
-        var masterName = (string?)page.Attribute(Draw + "master-page-name");
-        XElement? layout = null;
-        if (!string.IsNullOrWhiteSpace(masterName) && styles.MasterPages.TryGetValue(masterName, out var master))
+        try
         {
-            var layoutName = (string?)master.Attribute(Style + "page-layout-name");
-            if (!string.IsNullOrWhiteSpace(layoutName)) styles.PageLayouts.TryGetValue(layoutName, out layout);
+            var masterName = (string?)page.Attribute(Draw + "master-page-name");
+            XElement? layout = null;
+            if (!string.IsNullOrWhiteSpace(masterName) && styles.MasterPages.TryGetValue(masterName, out var master))
+            {
+                var layoutName = (string?)master.Attribute(Style + "page-layout-name");
+                if (!string.IsNullOrWhiteSpace(layoutName)) styles.PageLayouts.TryGetValue(layoutName, out layout);
+            }
+            var properties = layout?.Element(Style + "page-layout-properties");
+            var width = ReadLengthMm((string?)properties?.Attribute(Fo("page-width")), 210);
+            var height = ReadLengthMm((string?)properties?.Attribute(Fo("page-height")), 297);
+            return (Math.Clamp(width, 10, 5000), Math.Clamp(height, 10, 5000));
         }
-        var properties = layout?.Element(Style + "page-layout-properties");
-        var width = ReadLengthMm((string?)properties?.Attribute(Fo("page-width")), 210);
-        var height = ReadLengthMm((string?)properties?.Attribute(Fo("page-height")), 297);
-        return (Math.Clamp(width, 10, 5000), Math.Clamp(height, 10, 5000));
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("OpenDocumentImportService.ResolvePageSize failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>

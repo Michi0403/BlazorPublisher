@@ -8,7 +8,7 @@ namespace PublisherStudio.Services.Streaming.Lan;
 /// <summary>
 /// Coordinates web rtc signaling behavior for the application, centralizing the workflow, policy, and diagnostics needed by its callers.
 /// </summary>
-public sealed class WebRtcSignalingService
+public sealed class WebRtcSignalingService(ILogger diagnosticLogger)
 {
     /// <summary>
     /// Stores the in-memory viewers collection maintained internally by <see cref="WebRtcSignalingService"/> for its current workflow state.
@@ -68,7 +68,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.RunPublisherAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.RunPublisherAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -118,7 +118,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.RunViewerAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.RunViewerAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -143,7 +143,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.CloseAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.CloseAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -161,7 +161,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.SendPublisherAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.SendPublisherAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -190,7 +190,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.SendPublisherBytesAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.SendPublisherBytesAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -233,7 +233,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.ReceiveJsonAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.ReceiveJsonAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -267,7 +267,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.CopyWithViewer failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.CopyWithViewer failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -300,7 +300,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.CopyWithType failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.CopyWithType failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -318,7 +318,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.ReadString failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.ReadString failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -341,7 +341,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.TryReadViewerId failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.TryReadViewerId failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -367,7 +367,7 @@ public sealed class WebRtcSignalingService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method WebRtcSignalingService.CloseQuietlyAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("WebRtcSignalingService.CloseQuietlyAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

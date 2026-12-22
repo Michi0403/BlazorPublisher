@@ -18,35 +18,43 @@ public sealed class TwitchOAuthMaintenanceService(
     /// <returns>A task that completes when the operation has finished.</returns>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        try
         {
-            try
+            while (!stoppingToken.IsCancellationRequested)
             {
-                using var scope = services.CreateScope();
-                var store = scope.ServiceProvider.GetRequiredService<StreamingProfileStore>();
-                var twitch = scope.ServiceProvider.GetRequiredService<TwitchOAuthService>();
-                var profiles = (await store.LoadAsync(stoppingToken).ConfigureAwait(false)).Providers
-                    .Where(profile => profile.Provider == PublicationStreamProvider.Twitch
-                        && profile.AuthenticationMode == StreamingProviderAuthenticationMode.OAuth
-                        && profile.HasStoredOAuthSession)
-                    .ToList();
-                foreach (var profile in profiles)
+                try
                 {
-                    try { await twitch.ValidateProfileAsync(profile.Id, stoppingToken).ConfigureAwait(false); }
-                    catch (Exception exception) { logger.LogWarning(exception, "Twitch OAuth validation failed for profile {ProfileId}.", profile.Id); }
+                    using var scope = services.CreateScope();
+                    var store = scope.ServiceProvider.GetRequiredService<StreamingProfileStore>();
+                    var twitch = scope.ServiceProvider.GetRequiredService<TwitchOAuthService>();
+                    var profiles = (await store.LoadAsync(stoppingToken).ConfigureAwait(false)).Providers
+                        .Where(profile => profile.Provider == PublicationStreamProvider.Twitch
+                            && profile.AuthenticationMode == StreamingProviderAuthenticationMode.OAuth
+                            && profile.HasStoredOAuthSession)
+                        .ToList();
+                    foreach (var profile in profiles)
+                    {
+                        try { await twitch.ValidateProfileAsync(profile.Id, stoppingToken).ConfigureAwait(false); }
+                        catch (Exception exception) { logger.LogWarning(exception, "Twitch OAuth validation failed for profile {ProfileId}.", profile.Id); }
+                    }
                 }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception exception)
-            {
-                logger.LogWarning(exception, "The Twitch OAuth maintenance cycle failed.");
-            }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception exception)
+                {
+                    logger.LogWarning(exception, "The Twitch OAuth maintenance cycle failed.");
+                }
 
-            try { await Task.Delay(TimeSpan.FromHours(1), stoppingToken).ConfigureAwait(false); }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
+                try { await Task.Delay(TimeSpan.FromHours(1), stoppingToken).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
+            }
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("TwitchOAuthMaintenanceService.ExecuteAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 }

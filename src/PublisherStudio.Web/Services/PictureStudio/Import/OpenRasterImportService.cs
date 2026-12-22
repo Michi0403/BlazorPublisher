@@ -261,11 +261,19 @@ public sealed class OpenRasterImportService(IPublisherDocumentFactory documentFa
     /// <returns>The int width int height produced by the operation.</returns>
     private (int Width, int Height) ReadImageSize(byte[] bytes, string extension)
     {
-        if (extension == ".png" && bytes.Length >= 24 && bytes.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
+        try
         {
-            return (ReadBigEndianInt(bytes, 16), ReadBigEndianInt(bytes, 20));
+            if (extension == ".png" && bytes.Length >= 24 && bytes.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
+            {
+                return (ReadBigEndianInt(bytes, 16), ReadBigEndianInt(bytes, 20));
+            }
+            return (0, 0);
         }
-        return (0, 0);
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("OpenRasterImportService.ReadImageSize failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
 

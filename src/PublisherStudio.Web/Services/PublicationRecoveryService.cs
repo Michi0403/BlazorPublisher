@@ -23,6 +23,8 @@ public sealed record PublicationRecoverySnapshot(
 /// </summary>
 public sealed class PublicationRecoveryService
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<PublicationRecoveryService> diagnosticLogger;
     /// <summary>
     /// Represents a recovery manifest helper type nested within <see cref="PublicationRecoveryService"/>, grouping the state or behavior used only by that containing workflow.
     /// </summary>
@@ -49,8 +51,9 @@ public sealed class PublicationRecoveryService
     /// <summary>
     /// Initializes a new <see cref="PublicationRecoveryService"/> instance and captures the dependencies or initial state required by its publication recovery workflow.
     /// </summary>
-    public PublicationRecoveryService()
+    public PublicationRecoveryService(ILogger<PublicationRecoveryService> diagnosticLogger)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _root = PublisherApplicationDataPaths.ResolveUserPath("recovery");
         _manifestPath = Path.Combine(_root, "latest.json");
     }
@@ -95,7 +98,7 @@ public sealed class PublicationRecoveryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationRecoveryService.SaveAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationRecoveryService.SaveAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -128,7 +131,7 @@ public sealed class PublicationRecoveryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationRecoveryService.TryReadLatest failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationRecoveryService.TryReadLatest failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -174,7 +177,7 @@ public sealed class PublicationRecoveryService
         }
         catch (Exception exception)
         {
-            System.Diagnostics.Trace.TraceError($"Service method PublicationRecoveryService.TryReadLatestAsync failed: {exception}");
+            diagnosticLogger.LogError("PublicationRecoveryService.TryReadLatestAsync failed ({FailureType}).", exception.GetType().Name);
             throw;
         }
     }
@@ -198,6 +201,8 @@ public sealed class PublicationRecoveryService
         }
         catch (Exception exception)
         {
+            diagnosticLogger.LogError("PublicationRecoveryService.ReadDocumentJsonAsync failed ({FailureType}).", exception.GetType().Name);
+
             System.Diagnostics.Trace.TraceWarning($"Could not read the known publication recovery snapshot: {exception.GetType().Name}");
             throw;
         }
@@ -236,7 +241,7 @@ public sealed class PublicationRecoveryService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationRecoveryService.DeleteAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationRecoveryService.DeleteAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

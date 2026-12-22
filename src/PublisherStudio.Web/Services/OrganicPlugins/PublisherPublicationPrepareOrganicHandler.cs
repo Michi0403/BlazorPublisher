@@ -1,3 +1,4 @@
+using System.Text.Json;
 using PublisherStudio.BusinessObjects;
 
 namespace PublisherStudio.Services.OrganicPlugins;
@@ -19,13 +20,15 @@ public sealed class PublisherPublicationPrepareOrganicHandler(
         {
             cancellationToken.ThrowIfCancellationRequested();
             var parameters = support.ReadParameters(envelope);
-            if (!parameters.TryGetProperty("publication", out var publication))
-                throw new ArgumentException("publication is required.");
+            if (parameters.ValueKind != JsonValueKind.Object || !parameters.TryGetProperty("publication", out var publication))
+                throw new PublicationInputException("publication is required.");
 
             parameters.TryGetProperty("edits", out var edits);
             var result = preparation.Prepare(publication, edits);
             cancellationToken.ThrowIfCancellationRequested();
             var offered = transfers.Offer(envelope.SourcePeerId, result.DocumentBytes!, result.Kind, result.MimeType, result.FileName);
+            if (result.InputCorrection is { } correction)
+                offered["InputCorrection"] = correction;
             offered["PageCount"] = result.PageCount;
             offered["Message"] = result.Message;
             logger.LogInformation("Offered an approved native publication with {PageCount} pages for peer delivery.", result.PageCount);

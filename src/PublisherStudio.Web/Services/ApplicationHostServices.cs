@@ -27,12 +27,12 @@ public interface IApplicationPortResolver
 /// <param name="logger">Logger used to record diagnostics produced while the operation runs.</param>
 public sealed class ApplicationPortResolver(
     ISystemVariableStoreService systemVariables,
-    ILogger<ApplicationPortResolver>? logger = null) : IApplicationPortResolver
+    ILogger<ApplicationPortResolver> logger) : IApplicationPortResolver
 {
     /// <summary>
     /// Stores the logger used by <see cref="ApplicationPortResolver"/> to record operational diagnostics without coupling callers to logging details.
     /// </summary>
-    private readonly ILogger<ApplicationPortResolver> logger = logger ?? NullLogger<ApplicationPortResolver>.Instance;
+    private readonly ILogger<ApplicationPortResolver> logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <summary>
     /// Performs resolve for <see cref="ApplicationPortResolver"/>, keeping the operation consistent with the state and invariants of the surrounding application port workflow.

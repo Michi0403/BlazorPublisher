@@ -14,6 +14,8 @@ namespace PublisherStudio.Services.Streaming.OAuth;
 /// </summary>
 public sealed class TwitchOAuthService
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<TwitchOAuthService> diagnosticLogger;
     /// <summary>
     /// Defines the device authorization URL constant used by <see cref="TwitchOAuthService"/> so callers and internal logic share the same stable value.
     /// </summary>
@@ -75,12 +77,14 @@ public sealed class TwitchOAuthService
     /// <param name="profiles">Streaming profile store dependency used by the twitch o auth workflow to provide the corresponding application capability.</param>
     /// <param name="configuration">Configuration containing the caller-supplied values that control this operation.</param>
     /// <param name="runtimePolicy">Publisher runtime policy data service dependency used by the twitch o auth workflow to provide the corresponding application capability.</param>
-    public TwitchOAuthService(
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public TwitchOAuthService(ILogger<TwitchOAuthService> diagnosticLogger,
         IHttpClientFactory httpClientFactory,
         StreamingProfileStore profiles,
         IConfiguration configuration,
         IPublisherRuntimePolicyDataService runtimePolicy)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _runtimePolicy = runtimePolicy;
         _httpClientFactory = httpClientFactory;
         _profiles = profiles;
@@ -108,7 +112,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.ResolveClientId failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.ResolveClientId failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -161,7 +165,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.StartDeviceAuthorizationAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.StartDeviceAuthorizationAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -252,7 +256,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.CompleteDeviceAuthorizationAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.CompleteDeviceAuthorizationAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -300,7 +304,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.TestIngestEndpointsAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.TestIngestEndpointsAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -326,7 +330,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.ApplyIngestCandidateAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.ApplyIngestCandidateAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -344,7 +348,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.EnsureValidAccessTokenAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.EnsureValidAccessTokenAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -362,7 +366,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.ValidateProfileAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.ValidateProfileAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -402,7 +406,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.DisconnectAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.DisconnectAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -472,7 +476,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.EnsureValidAccessTokenCoreAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.EnsureValidAccessTokenCoreAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -521,7 +525,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.PollForTokenAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.PollForTokenAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -558,7 +562,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.RefreshTokenAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.RefreshTokenAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -584,7 +588,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.ValidateTokenAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.ValidateTokenAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -618,7 +622,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.GetStreamKeyAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.GetStreamKeyAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -677,7 +681,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.GetIngestCandidatesAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.GetIngestCandidatesAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -716,7 +720,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.MeasureTcpLatencyAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.MeasureTcpLatencyAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -737,7 +741,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.SendAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.SendAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -753,13 +757,21 @@ public sealed class TwitchOAuthService
     {
         try
         {
-            var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            await using var configuredStreamAsyncDisposal = stream.ConfigureAwait(false);
-            return await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                await using var configuredStreamAsyncDisposal = stream.ConfigureAwait(false);
+                return await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, cancellationToken).ConfigureAwait(false);
+            }
+            catch (JsonException)
+            {
+                return default;
+            }
         }
-        catch (JsonException)
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            return default;
+            diagnosticLogger.LogError("TwitchOAuthService.ReadJsonAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 
@@ -785,7 +797,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.ReadTwitchErrorAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.ReadTwitchErrorAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -806,7 +818,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.ReadResponseTextAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.ReadResponseTextAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -835,7 +847,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.NormalizeTwitchError failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.NormalizeTwitchError failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -854,7 +866,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.BuildScopes failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.BuildScopes failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -876,7 +888,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.CreateGlobalCandidate failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.CreateGlobalCandidate failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -900,7 +912,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.NormalizeEndpoint failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.NormalizeEndpoint failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -920,7 +932,7 @@ public sealed class TwitchOAuthService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method TwitchOAuthService.TryReadHost failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("TwitchOAuthService.TryReadHost failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

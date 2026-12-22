@@ -7,6 +7,8 @@ namespace PublisherStudio.Services.CodeEditing;
 /// </summary>
 public sealed class CodeLanguageService : ICodeLanguageService
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<CodeLanguageService> diagnosticLogger;
     /// <summary>
     /// Stores the in-memory profiles collection maintained internally by <see cref="CodeLanguageService"/> for its current workflow state.
     /// </summary>
@@ -19,8 +21,9 @@ public sealed class CodeLanguageService : ICodeLanguageService
     /// <summary>
     /// Initializes a new <see cref="CodeLanguageService"/> instance and captures the dependencies or initial state required by its code language workflow.
     /// </summary>
-    public CodeLanguageService()
+    public CodeLanguageService(ILogger<CodeLanguageService> diagnosticLogger)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _profiles = BuildProfiles();
         _byId = _profiles.ToDictionary(profile => profile.Id, StringComparer.OrdinalIgnoreCase);
     }
@@ -36,7 +39,7 @@ public sealed class CodeLanguageService : ICodeLanguageService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method CodeLanguageService.GetProfiles failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("CodeLanguageService.GetProfiles failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -52,7 +55,7 @@ public sealed class CodeLanguageService : ICodeLanguageService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method CodeLanguageService.Get failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("CodeLanguageService.Get failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -80,7 +83,7 @@ public sealed class CodeLanguageService : ICodeLanguageService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method CodeLanguageService.Detect failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("CodeLanguageService.Detect failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -120,7 +123,7 @@ public sealed class CodeLanguageService : ICodeLanguageService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method CodeLanguageService.BuildProfiles failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("CodeLanguageService.BuildProfiles failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -145,7 +148,7 @@ public sealed class CodeLanguageService : ICodeLanguageService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method CodeLanguageService.Profile failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("CodeLanguageService.Profile failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

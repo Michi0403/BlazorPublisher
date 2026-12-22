@@ -7,6 +7,8 @@ namespace PublisherStudio.Services;
 /// </summary>
 public sealed class PictureEditorStateService
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<PictureEditorStateService> diagnosticLogger;
     /// <summary>
     /// Stores the picture document service dependency used by <see cref="PictureEditorStateService"/> to delegate that application responsibility to its owning collaborator.
     /// </summary>
@@ -37,8 +39,10 @@ public sealed class PictureEditorStateService
     /// </summary>
     /// <param name="documents">Picture document service dependency used by the picture editor state workflow to provide the corresponding application capability.</param>
     /// <param name="documentFactory">Publisher document factory dependency used by the picture editor state workflow to provide the corresponding application capability.</param>
-    public PictureEditorStateService(PictureDocumentService documents, IPublisherDocumentFactory documentFactory)
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public PictureEditorStateService(ILogger<PictureEditorStateService> diagnosticLogger, PictureDocumentService documents, IPublisherDocumentFactory documentFactory)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _documents = documents;
         _documentFactory = documentFactory;
         Document = _documentFactory.CreatePicture();
@@ -97,7 +101,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.StartNew failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.StartNew failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -120,7 +124,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.StartFromDocument failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.StartFromDocument failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -144,7 +148,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.StartFromRaster failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.StartFromRaster failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -160,7 +164,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.CloneDocument failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.CloneDocument failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -182,7 +186,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SetDocumentName failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.SetDocumentName failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -218,7 +222,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SetDocumentSize failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.SetDocumentSize failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -240,7 +244,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SetBackground failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.SetBackground failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -259,7 +263,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SetZoom failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.SetZoom failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -275,7 +279,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SetGrid failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.SetGrid failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -290,7 +294,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SetSnap failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.SetSnap failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -305,7 +309,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SetGridSpacing failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.SetGridSpacing failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -329,7 +333,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SelectLayer failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.SelectLayer failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -442,7 +446,7 @@ public sealed class PictureEditorStateService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.ImportGifFrames failed: {ex}");
+            diagnosticLogger.LogError("PictureEditorStateService.ImportGifFrames failed ({FailureType}).", ex.GetType().Name);
             throw;
         }
     }
@@ -475,7 +479,7 @@ public sealed class PictureEditorStateService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.ConvertVisibleLayersToGifFrames failed: {ex}");
+            diagnosticLogger.LogError("PictureEditorStateService.ConvertVisibleLayersToGifFrames failed ({FailureType}).", ex.GetType().Name);
             throw;
         }
     }
@@ -495,7 +499,7 @@ public sealed class PictureEditorStateService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SetActiveAnimationFrame failed: {ex}");
+            diagnosticLogger.LogError("PictureEditorStateService.SetActiveAnimationFrame failed ({FailureType}).", ex.GetType().Name);
             throw;
         }
     }
@@ -529,7 +533,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddRaster failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddRaster failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -596,7 +600,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddImportedLayers failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddImportedLayers failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -621,7 +625,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.ReplaceRaster failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.ReplaceRaster failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -652,7 +656,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddText failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddText failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -677,7 +681,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddShape failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddShape failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -715,7 +719,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddShapeAt failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddShapeAt failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -764,7 +768,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddPath failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddPath failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -821,7 +825,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddAreaFill failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddAreaFill failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -853,7 +857,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddFill failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddFill failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -886,7 +890,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddRender failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddRender failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -908,7 +912,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddPaint failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddPaint failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -972,7 +976,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.AddStroke failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.AddStroke failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -992,7 +996,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.ClearSelectedPaint failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.ClearSelectedPaint failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1021,7 +1025,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.DeleteSelected failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.DeleteSelected failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1041,7 +1045,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.CopySelected failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.CopySelected failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1068,7 +1072,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.CopySelectedRegion failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.CopySelectedRegion failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1096,7 +1100,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.ApplySelectedClip failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.ApplySelectedClip failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1120,7 +1124,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.ClearSelectedClip failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.ClearSelectedClip failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1148,7 +1152,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.Paste failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.Paste failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1177,7 +1181,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.DuplicateSelected failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.DuplicateSelected failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1199,7 +1203,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.CenterSelected failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.CenterSelected failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1224,7 +1228,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.FitSelectedToCanvas failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.FitSelectedToCanvas failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1252,7 +1256,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.MoveSelectedLayer failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.MoveSelectedLayer failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1281,7 +1285,7 @@ public sealed class PictureEditorStateService
         }
         catch (Exception __serviceMethodException)
         {
-            System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.MoveLayerToIndex failed: {__serviceMethodException}");
+            diagnosticLogger.LogError("PictureEditorStateService.MoveLayerToIndex failed ({FailureType}).", __serviceMethodException.GetType().Name);
             throw;
         }
     }
@@ -1305,7 +1309,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.BringSelectedToFront failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.BringSelectedToFront failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1329,7 +1333,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.SendSelectedToBack failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.SendSelectedToBack failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1351,7 +1355,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.ToggleVisibility failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.ToggleVisibility failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1373,7 +1377,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.ToggleLock failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.ToggleLock failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1421,7 +1425,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.CommitTransform failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.CommitTransform failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1446,7 +1450,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.UpdateSelected failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.UpdateSelected failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1474,7 +1478,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.UpdateSelectedLive failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.UpdateSelectedLive failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1489,7 +1493,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.EndLiveEdit failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.EndLiveEdit failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1508,7 +1512,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.Undo failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.Undo failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1527,7 +1531,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.Redo failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.Redo failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1550,7 +1554,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.Restore failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.Restore failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1569,7 +1573,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.ResetHistory failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.ResetHistory failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1594,7 +1598,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.Capture failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.Capture failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1623,7 +1627,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.CreatePaintLayer failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.CreatePaintLayer failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1646,7 +1650,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.CloneLayer failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.CloneLayer failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1670,7 +1674,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.NextName failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.NextName failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1685,11 +1689,19 @@ public sealed class PictureEditorStateService
     /// <returns>The double width double height produced by the operation.</returns>
     private (double Width, double Height) FitSize(double width, double height, double maxWidth, double maxHeight)
     {
-        width = Math.Max(1, width);
-        height = Math.Max(1, height);
-        var scale = Math.Min(maxWidth / width, maxHeight / height);
-        scale = Math.Min(1, scale);
-        return (Math.Max(1, width * scale), Math.Max(1, height * scale));
+        try
+        {
+            width = Math.Max(1, width);
+            height = Math.Max(1, height);
+            var scale = Math.Min(maxWidth / width, maxHeight / height);
+            scale = Math.Min(1, scale);
+            return (Math.Max(1, width * scale), Math.Max(1, height * scale));
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("PictureEditorStateService.FitSize failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -1754,7 +1766,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.NormalizeLayer failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.NormalizeLayer failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1785,7 +1797,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.NormalizeClipPolygon failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.NormalizeClipPolygon failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1803,7 +1815,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.NearlyEqual failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.NearlyEqual failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1819,7 +1831,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.NormalizeAngle failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.NormalizeAngle failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -1834,7 +1846,7 @@ public sealed class PictureEditorStateService
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PictureEditorStateService.Notify failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PictureEditorStateService.Notify failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

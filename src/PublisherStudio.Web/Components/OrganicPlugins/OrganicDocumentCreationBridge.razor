@@ -22,35 +22,43 @@
 
     private async Task<byte[]> ExportStoryAsync(byte[] content, string kind)
     {
-        await _exportGate.WaitAsync().ConfigureAwait(true);
         try
         {
-            var editor = _exportEditor ?? throw new InvalidOperationException("The story export editor is unavailable.");
-            var format = kind == "rtf" ? DocumentFormat.Rtf : DocumentFormat.Html;
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(1, OrganicOptions.Value.DocumentCreation.EditorCreationTimeoutSeconds)));
-            await editor.LoadDocumentAsync(content, DocumentFormat.OpenXml, timeout.Token).ConfigureAwait(true);
-            var exported = await editor.ExportDocumentAsync(format, timeout.Token).ConfigureAwait(true);
-            if (kind != "pdf") return exported;
-
-            var preview = new PublisherStudio.Components.Editor.StoryEditor.StoryPreviewResult
+            await _exportGate.WaitAsync().ConfigureAwait(true);
+            try
             {
-                Html = Files.ExtractHtmlBody(exported),
-                Background = Files.ExtractOpenXmlDocumentBackground(content) ?? "transparent"
-            };
-            var html = PublisherStudio.Components.Editor.StoryEditor.StandaloneStoryHtml(
-                Files, Logger, preview, "Council document", Files.ExtractOpenXmlPageLayout(content),
-                printPreview: true, returnPdf: true);
-            var maximumBytes = Math.Max(1, OrganicOptions.Value.MediaTools.MaximumTransferFileBytes);
-            await using var pdf = await JS.InvokeAsync<IJSStreamReference>(
-                "publisherStudio.renderStoryPdf", timeout.Token, html, maximumBytes);
-            await using var input = await pdf.OpenReadStreamAsync(maximumBytes, timeout.Token);
-            using var output = new MemoryStream();
-            await input.CopyToAsync(output, timeout.Token);
-            return output.ToArray();
+                var editor = _exportEditor ?? throw new InvalidOperationException("The story export editor is unavailable.");
+                var format = kind == "rtf" ? DocumentFormat.Rtf : DocumentFormat.Html;
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(1, OrganicOptions.Value.DocumentCreation.EditorCreationTimeoutSeconds)));
+                await editor.LoadDocumentAsync(content, DocumentFormat.OpenXml, timeout.Token).ConfigureAwait(true);
+                var exported = await editor.ExportDocumentAsync(format, timeout.Token).ConfigureAwait(true);
+                if (kind != "pdf") return exported;
+
+                var preview = new PublisherStudio.Components.Editor.StoryEditor.StoryPreviewResult
+                {
+                    Html = Files.ExtractHtmlBody(exported),
+                    Background = Files.ExtractOpenXmlDocumentBackground(content) ?? "transparent"
+                };
+                var html = PublisherStudio.Components.Editor.StoryEditor.StandaloneStoryHtml(
+                    Files, Logger, preview, "Council document", Files.ExtractOpenXmlPageLayout(content),
+                    printPreview: true, returnPdf: true);
+                var maximumBytes = Math.Max(1, OrganicOptions.Value.MediaTools.MaximumTransferFileBytes);
+                await using var pdf = await JS.InvokeAsync<IJSStreamReference>(
+                    "publisherStudio.renderStoryPdf", timeout.Token, html, maximumBytes);
+                await using var input = await pdf.OpenReadStreamAsync(maximumBytes, timeout.Token);
+                using var output = new MemoryStream();
+                await input.CopyToAsync(output, timeout.Token);
+                return output.ToArray();
+            }
+            finally
+            {
+                _exportGate.Release();
+            }
         }
-        finally
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            _exportGate.Release();
+            Logger.LogError("OrganicDocumentCreationBridge.ExportStoryAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 

@@ -35,6 +35,10 @@ public sealed class PublisherPublicationExportRequest
 /// </summary>
 public sealed class PublisherPublicationExportResult
 {
+    /// <summary>Identifies a lossless change to the input shape without echoing any content.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? InputCorrection { get; init; }
+
     /// <summary>Gets or sets a value indicating whether the export produced a file.</summary>
     /// <value>True when <see cref="DocumentBytes"/> holds the exported file.</value>
     public bool Success { get; set; }
@@ -67,3 +71,7 @@ public sealed class PublisherPublicationExportResult
     /// <value>The outcome message.</value>
     public string Message { get; set; } = string.Empty;
 }
+
+/// <summary>Marks an actionable publication input error before a prepared file is offered.</summary>
+/// <param name="message">Correction suitable for display without submitted document data.</param>
+public sealed class PublicationInputException(string message) : ArgumentException(message);

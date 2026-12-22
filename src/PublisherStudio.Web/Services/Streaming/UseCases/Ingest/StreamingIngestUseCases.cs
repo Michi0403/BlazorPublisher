@@ -6,7 +6,8 @@ namespace PublisherStudio.Services.Streaming.UseCases.Ingest;
 /// Coordinates renderer ingest and WebRTC publication through reusable streaming services.
 /// </summary>
 /// <param name="sessions">Media session registry dependency used by the streaming ingest use cases workflow to provide the corresponding application capability.</param>
-public sealed class StreamingIngestUseCases(MediaSessionRegistry sessions)
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class StreamingIngestUseCases(ILogger<StreamingIngestUseCases> diagnosticLogger, MediaSessionRegistry sessions)
 {
     /// <summary>
     /// Stores the media session registry dependency used by <see cref="StreamingIngestUseCases"/> to delegate that application responsibility to its owning collaborator.
@@ -25,7 +26,7 @@ public sealed class StreamingIngestUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingIngestUseCases.Exists failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingIngestUseCases.Exists failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -44,7 +45,7 @@ public sealed class StreamingIngestUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingIngestUseCases.Announce failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingIngestUseCases.Announce failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -63,7 +64,7 @@ public sealed class StreamingIngestUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingIngestUseCases.Push failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingIngestUseCases.Push failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -80,7 +81,7 @@ public sealed class StreamingIngestUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingIngestUseCases.CanPublishWebRtc failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingIngestUseCases.CanPublishWebRtc failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -107,7 +108,7 @@ public sealed class StreamingIngestUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingIngestUseCases.RunWebRtcPublisherAsync failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingIngestUseCases.RunWebRtcPublisherAsync failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

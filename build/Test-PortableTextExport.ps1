@@ -119,3 +119,37 @@ foreach ($width in 90,125) {
     }
 }
 Write-Output 'Both Story placements clear existing elements and page edges.'
+
+# Exercise the compiled editor parser without opening a publication or changing a user profile.
+$pictures = [PublisherStudio.Services.PictureDocumentService]::new(
+    [Microsoft.Extensions.Logging.Abstractions.NullLogger[PublisherStudio.Services.PictureDocumentService]]::Instance)
+foreach ($mode in '"Multiply"', '"multiply"', '1', '99', '"bad"', 'null') {
+    $payload = [Text.Json.JsonDocument]::Parse(('{"document":{"layers":[{"$type":"raster","blendMode":'+$mode+'}]}}'),[Text.Json.JsonDocumentOptions]::new())
+    $valid = $mode -in '"Multiply"','1'
+    try {
+        $imported = $pictures.ReadImport($payload.RootElement)
+        if (!$valid -or $imported.Document.Layers[0].BlendMode.ToString() -ne 'Multiply') { throw 'Incorrect blend mode acceptance.' }
+    } catch {
+        if ($valid -or $_.Exception.GetBaseException().GetType().Name -ne 'PictureImportException') { throw }
+    } finally { $payload.Dispose() }
+}
+$preparation = [PublisherStudio.Services.PublicationPreparationService]::new($null, $options,
+    [Microsoft.Extensions.Logging.Abstractions.NullLogger[PublisherStudio.Services.PublicationPreparationService]]::Instance)
+$apply = $preparation.GetType().GetMethod('ApplyEdits', [Reflection.BindingFlags]'Instance,NonPublic')
+$pageId = [guid]::NewGuid().ToString()
+$elementId = [guid]::NewGuid().ToString()
+$original = [Text.Json.JsonSerializer]::Deserialize[Text.Json.JsonElement](('{"pages":[{"id":"'+$pageId+'","elements":[{"id":"'+$elementId+'"}]}]}'),[Text.Json.JsonSerializerOptions]::Default)
+$replacement = '{"pageId":"'+$pageId+'","elementId":"'+$elementId+'","element":{"$type":"text","name":"Edited"}}'
+foreach ($body in $replacement, ('['+$replacement+']'), ('['+$replacement+','+$replacement+']'),
+    $replacement.Replace($elementId, [guid]::NewGuid().ToString()), $replacement.Replace('"pageId"', '"absent"'), '[]', '{}') {
+    $edits = [Text.Json.JsonDocument]::Parse($body, [Text.Json.JsonDocumentOptions]::new())
+    $valid = $body -ceq $replacement -or $body -ceq ('['+$replacement+']')
+    try {
+        $draft = $apply.Invoke($preparation, @($original,$edits.RootElement)) | ConvertFrom-Json
+        $item = $draft.pages[0].elements[0]
+        if (!$valid -or $item.id -ne $elementId -or $item.name -cne 'Edited') { throw 'Unexpected publication replacement.' }
+    } catch {
+        if ($valid -or $_.Exception.GetBaseException().GetType().Name -ne 'PublicationInputException') { throw }
+    } finally { $edits.Dispose() }
+}
+Write-Output 'Verified SVG blend modes and stable-ID publication corrections and rejections.'

@@ -141,7 +141,7 @@ public sealed class LanStreamingServer : IAsyncDisposable
             if (_session.LanDefinition.EnableRtsp && _rtspServer is null)
             {
                 var address = ResolveAddress(_session.LanDefinition.BindAddress);
-                _rtspServer = new RtspLanServer(address, _session.LanDefinition.RtspPort, _taskRunner, AccessToken);
+                _rtspServer = new RtspLanServer(_logger, address, _session.LanDefinition.RtspPort, _taskRunner, AccessToken);
                 _session.RtspRelayPort = _rtspServer.RtpInputPort;
                 _session.RtspUrl = RtspUrl ?? string.Empty;
                 _rtspServer.Start();

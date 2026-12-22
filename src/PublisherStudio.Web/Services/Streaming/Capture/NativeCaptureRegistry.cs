@@ -348,17 +348,25 @@ public sealed class NativeCaptureSession : IDisposable
     /// <returns>The GUID identifier byte initialization channel reader byte reader produced by the operation.</returns>
     public (Guid Id, byte[] Initialization, ChannelReader<byte[]> Reader) Subscribe()
     {
-        lock (_sync)
+        try
         {
-            var id = Guid.NewGuid();
-            var channel = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(240)
+            lock (_sync)
             {
-                SingleReader = true,
-                SingleWriter = false,
-                FullMode = BoundedChannelFullMode.DropOldest
-            });
-            _subscribers[id] = channel;
-            return (id, _initialization.ToArray(), channel.Reader);
+                var id = Guid.NewGuid();
+                var channel = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(240)
+                {
+                    SingleReader = true,
+                    SingleWriter = false,
+                    FullMode = BoundedChannelFullMode.DropOldest
+                });
+                _subscribers[id] = channel;
+                return (id, _initialization.ToArray(), channel.Reader);
+            }
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("NativeCaptureSession.Subscribe failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 

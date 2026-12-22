@@ -108,41 +108,49 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
     internal async Task<CompletedCreation?> ClaimAsync(OrganicWireEnvelope envelope, Guid requestedSessionId,
         PublisherDocumentCreateRequest request, CancellationToken cancellationToken)
     {
-        if (envelope.MessageId == Guid.Empty || envelope.CorrelationId == Guid.Empty ||
-            string.IsNullOrWhiteSpace(envelope.SourcePeerId))
-            throw new ArgumentException("Document creation requires a complete authenticated request identity.");
-
-        var claim = new Entry(envelope.MessageId, envelope.CorrelationId, envelope.SourcePeerId, requestedSessionId,
-            Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request))), null,
-            WorkbookInputSha256: request.Workbook is { } workbook
-                ? Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(workbook)))
-                : null, ApprovedTranscript: request.Transcript, ApprovedPublicationId: request.ExpectedPublicationId, ApprovedPageId: request.ExpectedPageId);
-        var existing = Read(claim.RequestMessageId);
-        if (existing is null)
+        try
         {
-            try
+            if (envelope.MessageId == Guid.Empty || envelope.CorrelationId == Guid.Empty ||
+                string.IsNullOrWhiteSpace(envelope.SourcePeerId))
+                throw new ArgumentException("Document creation requires a complete authenticated request identity.");
+
+            var claim = new Entry(envelope.MessageId, envelope.CorrelationId, envelope.SourcePeerId, requestedSessionId,
+                Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request))), null,
+                WorkbookInputSha256: request.Workbook is { } workbook
+                    ? Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(workbook)))
+                    : null, ApprovedTranscript: request.Transcript, ApprovedPublicationId: request.ExpectedPublicationId, ApprovedPageId: request.ExpectedPageId);
+            var existing = Read(claim.RequestMessageId);
+            if (existing is null)
             {
-                Write(claim, overwrite: false);
-                logger.LogDebug("Claimed document creation request {RequestMessageId}.", claim.RequestMessageId);
-                return null;
+                try
+                {
+                    Write(claim, overwrite: false);
+                    logger.LogDebug("Claimed document creation request {RequestMessageId}.", claim.RequestMessageId);
+                    return null;
+                }
+                catch (IOException)
+                {
+                    existing = Read(claim.RequestMessageId);
+                    if (existing is null)
+                        throw;
+                }
             }
-            catch (IOException)
-            {
-                existing = Read(claim.RequestMessageId);
-                if (existing is null)
-                    throw;
-            }
+
+            if (existing.CorrelationId != claim.CorrelationId || existing.RequestedSessionId != claim.RequestedSessionId ||
+                !string.Equals(existing.PeerId, claim.PeerId, StringComparison.OrdinalIgnoreCase) || existing.RequestDigest != claim.RequestDigest)
+                throw new InvalidOperationException("The document creation identifier belongs to a different request.");
+
+            existing = await RecoverPreparedWorkbookAsync(existing, cancellationToken).ConfigureAwait(false);
+            var receipt = existing.Receipt ?? throw new InvalidOperationException(
+                "The exact document creation was already started and its outcome is unconfirmed. Check the original publication before attempting another creation.");
+            VerifyWorkbookBytes(receipt.Workbook, existing.WorkbookBytes);
+            return new CompletedCreation(receipt, existing.WorkbookBytes, existing.WorkbookTitle, existing.WorkbookMessage, existing.StoryBytes);
         }
-
-        if (existing.CorrelationId != claim.CorrelationId || existing.RequestedSessionId != claim.RequestedSessionId ||
-            !string.Equals(existing.PeerId, claim.PeerId, StringComparison.OrdinalIgnoreCase) || existing.RequestDigest != claim.RequestDigest)
-            throw new InvalidOperationException("The document creation identifier belongs to a different request.");
-
-        existing = await RecoverPreparedWorkbookAsync(existing, cancellationToken).ConfigureAwait(false);
-        var receipt = existing.Receipt ?? throw new InvalidOperationException(
-            "The exact document creation was already started and its outcome is unconfirmed. Check the original publication before attempting another creation.");
-        VerifyWorkbookBytes(receipt.Workbook, existing.WorkbookBytes);
-        return new CompletedCreation(receipt, existing.WorkbookBytes, existing.WorkbookTitle, existing.WorkbookMessage, existing.StoryBytes);
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("OrganicDocumentCreationStore.ClaimAsync failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     internal void PrepareWorkbook(PublisherApprovedWorkbookOperation operation, PublisherDocumentCreateResult result)
@@ -410,26 +418,34 @@ public sealed class OrganicDocumentCreationStore(IDataProtectionProvider protect
 
     private void Write(Entry entry, bool overwrite)
     {
-        Directory.CreateDirectory(directory);
-        var temporary = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
-        var destination = Path.Combine(directory, $"{entry.RequestMessageId:N}.receipt");
-        var data = protector.Protect(JsonSerializer.SerializeToUtf8Bytes(entry));
         try
         {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            Directory.CreateDirectory(directory);
+            var temporary = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
+            var destination = Path.Combine(directory, $"{entry.RequestMessageId:N}.receipt");
+            var data = protector.Protect(JsonSerializer.SerializeToUtf8Bytes(entry));
+            try
             {
-                stream.Write(data);
-                stream.Flush(flushToDisk: true);
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(data);
+                    stream.Flush(flushToDisk: true);
+                }
+                File.Move(temporary, destination, overwrite);
             }
-            File.Move(temporary, destination, overwrite);
+            finally
+            {
+                try { File.Delete(temporary); }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning("Could not remove a temporary document creation receipt: {ErrorType}.", exception.GetType().Name);
+                }
+            }
         }
-        finally
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            try { File.Delete(temporary); }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                logger.LogWarning("Could not remove a temporary document creation receipt: {ErrorType}.", exception.GetType().Name);
-            }
+            logger.LogError("OrganicDocumentCreationStore.Write failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 

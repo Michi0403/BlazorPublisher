@@ -6,7 +6,8 @@ namespace PublisherStudio.Services.Streaming.UseCases.Sessions;
 /// Application-level session orchestration used by both MVC controllers and the local UI facade.
 /// </summary>
 /// <param name="sessions">Media session registry dependency used by the streaming session use cases workflow to provide the corresponding application capability.</param>
-public sealed class StreamingSessionUseCases(MediaSessionRegistry sessions)
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
+public sealed class StreamingSessionUseCases(ILogger<StreamingSessionUseCases> diagnosticLogger, MediaSessionRegistry sessions)
 {
     /// <summary>
     /// Stores the media session registry dependency used by <see cref="StreamingSessionUseCases"/> to delegate that application responsibility to its owning collaborator.
@@ -25,7 +26,7 @@ public sealed class StreamingSessionUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionUseCases.Create failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionUseCases.Create failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -43,7 +44,7 @@ public sealed class StreamingSessionUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionUseCases.TryGet failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionUseCases.TryGet failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -60,7 +61,7 @@ public sealed class StreamingSessionUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionUseCases.DrainEvents failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionUseCases.DrainEvents failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -77,7 +78,7 @@ public sealed class StreamingSessionUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionUseCases.Stop failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionUseCases.Stop failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -96,7 +97,7 @@ public sealed class StreamingSessionUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionUseCases.SetOutput failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionUseCases.SetOutput failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -114,7 +115,7 @@ public sealed class StreamingSessionUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionUseCases.SetRecording failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionUseCases.SetRecording failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -132,7 +133,7 @@ public sealed class StreamingSessionUseCases(MediaSessionRegistry sessions)
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method StreamingSessionUseCases.SetProgramPage failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("StreamingSessionUseCases.SetProgramPage failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

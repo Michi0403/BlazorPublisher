@@ -8,7 +8,7 @@ namespace PublisherStudio.Services.OrganicPlugins;
 /// <summary>
 /// Represents an organic plugin protocol codec application type, grouping the state and behavior that belong to that domain concept.
 /// </summary>
-public sealed class OrganicPluginProtocolCodec : IOrganicPluginProtocolCodec
+public sealed class OrganicPluginProtocolCodec(ILogger<OrganicPluginProtocolCodec> diagnosticLogger) : IOrganicPluginProtocolCodec
 {
     /// <summary>
     /// Gets the JSON options value that forms part of the organic plugin protocol codec state consumed or produced by the surrounding workflow.
@@ -46,7 +46,7 @@ public sealed class OrganicPluginProtocolCodec : IOrganicPluginProtocolCodec
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicPluginProtocolCodec.Serialize failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicPluginProtocolCodec.Serialize failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -71,7 +71,7 @@ public sealed class OrganicPluginProtocolCodec : IOrganicPluginProtocolCodec
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicPluginProtocolCodec.DeserializeAndValidate failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicPluginProtocolCodec.DeserializeAndValidate failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -116,7 +116,7 @@ public sealed class OrganicPluginProtocolCodec : IOrganicPluginProtocolCodec
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicPluginProtocolCodec.Validate failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicPluginProtocolCodec.Validate failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -137,7 +137,7 @@ public sealed class OrganicPluginProtocolCodec : IOrganicPluginProtocolCodec
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicPluginProtocolCodec.ValidatePayloadShape failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicPluginProtocolCodec.ValidatePayloadShape failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -172,7 +172,7 @@ public sealed class OrganicPluginProtocolCodec : IOrganicPluginProtocolCodec
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicPluginProtocolCodec.BuildIntegrityBytes failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicPluginProtocolCodec.BuildIntegrityBytes failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -197,7 +197,7 @@ public sealed class OrganicPluginProtocolCodec : IOrganicPluginProtocolCodec
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OrganicPluginProtocolCodec.ComputeCrc32 failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OrganicPluginProtocolCodec.ComputeCrc32 failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

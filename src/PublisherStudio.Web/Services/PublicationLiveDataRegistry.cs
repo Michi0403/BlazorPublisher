@@ -10,6 +10,8 @@ namespace PublisherStudio.Services;
 /// </summary>
 public sealed class PublicationLiveDataRegistry
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<PublicationLiveDataRegistry> diagnosticLogger;
     /// <summary>
     /// Stores the in-memory documents collection maintained internally by <see cref="PublicationLiveDataRegistry"/> for its current workflow state.
     /// </summary>
@@ -31,7 +33,11 @@ public sealed class PublicationLiveDataRegistry
     /// Initializes a new <see cref="PublicationLiveDataRegistry"/> instance and captures the dependencies or initial state required by its publication live data workflow.
     /// </summary>
     /// <param name="webhooks">Publication webhook store dependency used by the publication live data workflow to provide the corresponding application capability.</param>
-    public PublicationLiveDataRegistry(PublicationWebhookStore webhooks) => _webhooks = webhooks;
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public PublicationLiveDataRegistry(ILogger<PublicationLiveDataRegistry> diagnosticLogger, PublicationWebhookStore webhooks) {
+        this.diagnosticLogger = diagnosticLogger;
+        _webhooks = webhooks;
+    }
 
     /// <summary>
     /// Performs register in the publication live data directory so callers observe a consistent, authoritative runtime view.
@@ -112,7 +118,7 @@ public sealed class PublicationLiveDataRegistry
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationLiveDataRegistry.Register failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationLiveDataRegistry.Register failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -140,7 +146,7 @@ public sealed class PublicationLiveDataRegistry
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationLiveDataRegistry.CanReuseDataSnapshot failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationLiveDataRegistry.CanReuseDataSnapshot failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -162,7 +168,7 @@ public sealed class PublicationLiveDataRegistry
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationLiveDataRegistry.Unregister failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationLiveDataRegistry.Unregister failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -181,7 +187,7 @@ public sealed class PublicationLiveDataRegistry
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationLiveDataRegistry.UnregisterWebhookWhenUnused failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationLiveDataRegistry.UnregisterWebhookWhenUnused failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -200,7 +206,7 @@ public sealed class PublicationLiveDataRegistry
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationLiveDataRegistry.TryGet failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationLiveDataRegistry.TryGet failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -228,7 +234,7 @@ public sealed class PublicationLiveDataRegistry
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationLiveDataRegistry.TryGetExportRows failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationLiveDataRegistry.TryGetExportRows failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }
@@ -248,7 +254,7 @@ public sealed class PublicationLiveDataRegistry
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method PublicationLiveDataRegistry.Summaries failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("PublicationLiveDataRegistry.Summaries failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

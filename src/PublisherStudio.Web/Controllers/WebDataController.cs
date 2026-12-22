@@ -14,6 +14,8 @@ namespace PublisherStudio.Controllers;
 [Route("api/publisher")]
 public sealed class WebDataController : ControllerBase
 {
+    /// <summary>Reports failures without recording request or document contents.</summary>
+    private readonly ILogger<WebDataController> diagnosticLogger;
     /// <summary>
     /// Stores the publication live data registry dependency used by <see cref="WebDataController"/> to delegate that application responsibility to its owning collaborator.
     /// </summary>
@@ -28,8 +30,10 @@ public sealed class WebDataController : ControllerBase
     /// </summary>
     /// <param name="registry">Publication live data registry dependency used by the web data workflow to provide the corresponding application capability.</param>
     /// <param name="webhooks">Publication webhook store dependency used by the web data workflow to provide the corresponding application capability.</param>
-    public WebDataController(PublicationLiveDataRegistry registry, PublicationWebhookStore webhooks)
+    /// <param name="diagnosticLogger">Logger supplied by the owning scope.</param>
+    public WebDataController(ILogger<WebDataController> diagnosticLogger, PublicationLiveDataRegistry registry, PublicationWebhookStore webhooks)
     {
+        this.diagnosticLogger = diagnosticLogger;
         _registry = registry;
         _webhooks = webhooks;
     }
@@ -41,20 +45,28 @@ public sealed class WebDataController : ControllerBase
     [HttpGet("system/status")]
     public IActionResult Status()
     {
-        var process = Process.GetCurrentProcess();
-        return Ok(new[]
+        try
         {
-            new Dictionary<string, object?>
+            var process = Process.GetCurrentProcess();
+            return Ok(new[]
             {
-                ["Name"] = "PublisherStudio",
-                ["State"] = "Running",
-                ["TimestampUtc"] = DateTimeOffset.UtcNow,
-                ["ProcessId"] = Environment.ProcessId,
-                ["Machine"] = Environment.MachineName,
-                ["WorkingSetMb"] = Math.Round(process.WorkingSet64 / 1024d / 1024d, 2),
-                ["Publications"] = _registry.Summaries().Count
-            }
-        });
+                new Dictionary<string, object?>
+                {
+                    ["Name"] = "PublisherStudio",
+                    ["State"] = "Running",
+                    ["TimestampUtc"] = DateTimeOffset.UtcNow,
+                    ["ProcessId"] = Environment.ProcessId,
+                    ["Machine"] = Environment.MachineName,
+                    ["WorkingSetMb"] = Math.Round(process.WorkingSet64 / 1024d / 1024d, 2),
+                    ["Publications"] = _registry.Summaries().Count
+                }
+            });
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("WebDataController.Status failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -62,7 +74,18 @@ public sealed class WebDataController : ControllerBase
     /// </summary>
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("publications")]
-    public IActionResult Publications() => Ok(_registry.Summaries());
+    public IActionResult Publications()
+    {
+        try
+        {
+            return Ok(_registry.Summaries());
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("WebDataController.Publications failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the publication projection for the web data API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -71,7 +94,17 @@ public sealed class WebDataController : ControllerBase
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("publications/{documentId:guid}")]
     public IActionResult Publication(Guid documentId)
-        => _registry.TryGet(documentId, out var publication) ? Ok(publication) : NotFound();
+    {
+        try
+        {
+            return _registry.TryGet(documentId, out var publication) ? Ok(publication) : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("WebDataController.Publication failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the data projection for the web data API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -82,8 +115,16 @@ public sealed class WebDataController : ControllerBase
     [HttpGet("publications/{documentId:guid}/data/{dataId:guid}")]
     public IActionResult Data(Guid documentId, Guid dataId)
     {
-        if (!_registry.TryGet(documentId, out var publication)) return NotFound();
-        return publication.DataObjects.TryGetValue(dataId, out var data) ? Ok(data) : NotFound();
+        try
+        {
+            if (!_registry.TryGet(documentId, out var publication)) return NotFound();
+            return publication.DataObjects.TryGetValue(dataId, out var data) ? Ok(data) : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("WebDataController.Data failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -95,8 +136,16 @@ public sealed class WebDataController : ControllerBase
     [HttpGet("publications/{documentId:guid}/data/{dataId:guid}/rows")]
     public IActionResult Rows(Guid documentId, Guid dataId)
     {
-        if (!_registry.TryGet(documentId, out var publication)) return NotFound();
-        return publication.DataObjects.TryGetValue(dataId, out var data) ? Ok(data.Rows) : NotFound();
+        try
+        {
+            if (!_registry.TryGet(documentId, out var publication)) return NotFound();
+            return publication.DataObjects.TryGetValue(dataId, out var data) ? Ok(data.Rows) : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("WebDataController.Rows failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -106,7 +155,17 @@ public sealed class WebDataController : ControllerBase
     /// <returns>The HTTP-facing result produced for the caller.</returns>
     [HttpGet("publications/{documentId:guid}/pages")]
     public IActionResult Pages(Guid documentId)
-        => _registry.TryGet(documentId, out var publication) ? Ok(publication.Pages) : NotFound();
+    {
+        try
+        {
+            return _registry.TryGet(documentId, out var publication) ? Ok(publication.Pages) : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("WebDataController.Pages failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     // A tokenized, read-only CORS route lets a file:// or separately hosted HTML export
     // reconnect to the user's local monolith without exposing every open publication.
@@ -120,7 +179,17 @@ public sealed class WebDataController : ControllerBase
     [HttpGet("exports/{documentId:guid}/data/{dataId:guid}/{token}/rows")]
     [EnableCors("PublisherExport")]
     public IActionResult ExportRows(Guid documentId, Guid dataId, string token)
-        => _registry.TryGetExportRows(documentId, dataId, token, out var rows) ? Ok(rows) : NotFound();
+    {
+        try
+        {
+            return _registry.TryGetExportRows(documentId, dataId, token, out var rows) ? Ok(rows) : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("WebDataController.ExportRows failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Returns the webhook projection for the web data API surface, obtaining current application state from the controller's collaborators and translating it into the HTTP-facing result.
@@ -134,12 +203,20 @@ public sealed class WebDataController : ControllerBase
     [DisableRequestSizeLimit]
     public async Task<IActionResult> Webhook(Guid bindingId, string token, CancellationToken cancellationToken)
     {
-        using var reader = new StreamReader(Request.Body, detectEncodingFromByteOrderMarks: true);
-        var content = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-        var contentType = Request.ContentType ?? "application/octet-stream";
-        return _webhooks.TryPut(bindingId, token, content, contentType)
-            ? Accepted(new { bindingId, receivedUtc = DateTimeOffset.UtcNow })
-            : NotFound(new { message = "The webhook binding is unknown or its token is invalid." });
+        try
+        {
+            using var reader = new StreamReader(Request.Body, detectEncodingFromByteOrderMarks: true);
+            var content = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+            var contentType = Request.ContentType ?? "application/octet-stream";
+            return _webhooks.TryPut(bindingId, token, content, contentType)
+                ? Accepted(new { bindingId, receivedUtc = DateTimeOffset.UtcNow })
+                : NotFound(new { message = "The webhook binding is unknown or its token is invalid." });
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("WebDataController.Webhook failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -150,9 +227,17 @@ public sealed class WebDataController : ControllerBase
     [HttpGet("webhooks/{bindingId:guid}/status")]
     public IActionResult WebhookStatus(Guid bindingId)
     {
-        if (!_webhooks.IsRegistered(bindingId)) return NotFound();
-        return _webhooks.TryGet(bindingId, out var payload)
-            ? Ok(new { bindingId, payload.ReceivedUtc, payload.ContentType, characterCount = payload.Content.Length })
-            : Ok(new { bindingId, receivedUtc = (DateTimeOffset?)null, contentType = string.Empty, characterCount = 0 });
+        try
+        {
+            if (!_webhooks.IsRegistered(bindingId)) return NotFound();
+            return _webhooks.TryGet(bindingId, out var payload)
+                ? Ok(new { bindingId, payload.ReceivedUtc, payload.ContentType, characterCount = payload.Content.Length })
+                : Ok(new { bindingId, receivedUtc = (DateTimeOffset?)null, contentType = string.Empty, characterCount = 0 });
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("WebDataController.WebhookStatus failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }

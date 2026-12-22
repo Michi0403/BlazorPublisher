@@ -9,9 +9,10 @@ namespace PublisherStudio.Controllers.Streaming.UseCases;
 /// </summary>
 /// <param name="useCases">Use cases value supplied to the streaming chat operation and used when producing its result.</param>
 /// <param name="hub">Hub value supplied to the streaming chat operation and used when producing its result.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/mediahost/sessions/{sessionId:guid}/chat")]
-public sealed class StreamingChatController(StreamingChatUseCases useCases, PlatformChatHub hub) : ControllerBase
+public sealed class StreamingChatController(ILogger<StreamingChatController> diagnosticLogger, StreamingChatUseCases useCases, PlatformChatHub hub) : ControllerBase
 {
     /// <summary>
     /// Stores the internal use cases state used by <see cref="StreamingChatController"/> while executing its surrounding workflow.
@@ -31,18 +32,26 @@ public sealed class StreamingChatController(StreamingChatUseCases useCases, Plat
     [HttpGet("{outputId:guid}/websocket")]
     public async Task Subscribe(Guid sessionId, Guid outputId)
     {
-        if (!HttpContext.WebSockets.IsWebSocketRequest || !_hub.CanOpen(sessionId))
+        try
         {
-            Response.StatusCode = HttpContext.WebSockets.IsWebSocketRequest
-                ? StatusCodes.Status404NotFound
-                : StatusCodes.Status400BadRequest;
-            return;
-        }
+            if (!HttpContext.WebSockets.IsWebSocketRequest || !_hub.CanOpen(sessionId))
+            {
+                Response.StatusCode = HttpContext.WebSockets.IsWebSocketRequest
+                    ? StatusCodes.Status404NotFound
+                    : StatusCodes.Status400BadRequest;
+                return;
+            }
 
-        using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
-        await _hub.RunSubscriberAsync(sessionId, outputId, socket, HttpContext.RequestAborted).ConfigureAwait(false);
-        if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
-            try { await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Chat subscription ended", CancellationToken.None).ConfigureAwait(false); } catch { }
+            using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
+            await _hub.RunSubscriberAsync(sessionId, outputId, socket, HttpContext.RequestAborted).ConfigureAwait(false);
+            if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+                try { await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Chat subscription ended", CancellationToken.None).ConfigureAwait(false); } catch { }
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingChatController.Subscribe failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -60,9 +69,17 @@ public sealed class StreamingChatController(StreamingChatUseCases useCases, Plat
         [FromBody] ChatSendRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await _useCases.SendAsync(sessionId, outputId, request.Message, cancellationToken).ConfigureAwait(false);
-        if (!result.Exists) return NotFound();
-        if (result.Sent) return Accepted();
-        return BadRequest(new { error = result.Error });
+        try
+        {
+            var result = await _useCases.SendAsync(sessionId, outputId, request.Message, cancellationToken).ConfigureAwait(false);
+            if (!result.Exists) return NotFound();
+            if (result.Sent) return Accepted();
+            return BadRequest(new { error = result.Error });
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingChatController.Send failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }

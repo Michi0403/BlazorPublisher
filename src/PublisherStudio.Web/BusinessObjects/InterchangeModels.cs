@@ -68,3 +68,10 @@ public sealed class VideoProjectImportResult
     /// <value>The issues value exposed by <see cref="VideoProjectImportResult"/>.</value>
     public List<InterchangeIssue> Issues { get; init; } = [];
 }
+
+/// <summary>Indicates a correctable picture interchange error before an editor document is replaced.</summary>
+public sealed class PictureImportException : System.Text.Json.JsonException
+{
+    /// <summary>Reports a safe correction without including any image or document data.</summary>
+    public PictureImportException() : base("Check the picture layer types and blend modes, then import the document again.") { }
+}

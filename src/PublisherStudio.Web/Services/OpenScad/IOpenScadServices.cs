@@ -121,7 +121,7 @@ public interface IOpenScadVideoLayerAdapter
 /// <summary>
 /// Represents an open OpenSCAD render context application type, grouping the state and behavior that belong to that domain concept.
 /// </summary>
-public sealed class OpenScadRenderContext
+public sealed class OpenScadRenderContext(ILogger diagnosticLogger)
 {
     /// <summary>
     /// Gets or sets the values value that forms part of the open OpenSCAD render context state consumed or produced by the surrounding workflow.
@@ -158,7 +158,7 @@ public sealed class OpenScadRenderContext
     }
     catch (Exception __serviceMethodException)
     {
-        System.Diagnostics.Trace.TraceError($"Service method OpenScadRenderContext.ChildBlock failed: {__serviceMethodException}");
+        diagnosticLogger.LogError("OpenScadRenderContext.ChildBlock failed ({FailureType}).", __serviceMethodException.GetType().Name);
         throw;
     }
 }

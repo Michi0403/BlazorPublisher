@@ -2715,7 +2715,18 @@
     /// <typeparam name="T">Type used for t values handled by <see cref="StreamingStudio"/>.</typeparam>
     /// <param name="value">Value value supplied to the streaming studio operation and used when producing its result.</param>
     /// <returns>The t produced by the operation.</returns>
-    private T Clone<T>(T value) => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value))!;
+    private T Clone<T>(T value)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value))!;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("StreamingStudio.Clone failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
     /// <summary>
     /// Performs short identifier for <see cref="StreamingStudio"/>, keeping the operation consistent with the state and invariants of the surrounding streaming studio workflow.
     /// </summary>

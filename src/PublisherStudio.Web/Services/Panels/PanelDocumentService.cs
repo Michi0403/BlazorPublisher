@@ -13,7 +13,7 @@ namespace PublisherStudio.Services.Panels;
 public sealed class PanelDocumentService(
     PublicationDataService data,
     PublicationComponentService components,
-    ILogger<PanelDocumentService>? logger = null)
+    ILogger<PanelDocumentService> logger)
 {
     /// <summary>
     /// Stores the publication data service dependency used by <see cref="PanelDocumentService"/> to delegate that application responsibility to its owning collaborator.
@@ -26,7 +26,7 @@ public sealed class PanelDocumentService(
     /// <summary>
     /// Stores the logger used by <see cref="PanelDocumentService"/> to record operational diagnostics without coupling callers to logging details.
     /// </summary>
-    private readonly ILogger<PanelDocumentService> logger = logger ?? NullLogger<PanelDocumentService>.Instance;
+    private readonly ILogger<PanelDocumentService> logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <summary>
     /// Stores the internal presets state used by <see cref="PanelDocumentService"/> while executing its surrounding workflow.

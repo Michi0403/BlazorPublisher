@@ -1399,8 +1399,16 @@
     /// <param name="proposal">Proposal selected by the reviewer.</param>
     private void EditAiProposal(OrganicTextInsertionProposal proposal)
     {
-        _aiProposalCorrection = proposal.Text;
-        _aiProposalCorrectionId = proposal.Id;
+        try
+        {
+            _aiProposalCorrection = proposal.Text;
+            _aiProposalCorrectionId = proposal.Id;
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            Logger.LogError("StoryEditor.EditAiProposal failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
@@ -2038,7 +2046,7 @@
             var fallback = new StoryPreviewResult
             {
                 Html = Files.ExtractHtmlBody(html),
-                Background = IsVisibleBackground(normalizedPreferredBackground)
+                Background = IsVisibleBackground(Logger, normalizedPreferredBackground)
                     ? normalizedPreferredBackground
                     : TextFrame?.DocumentBackground ?? "transparent"
             };
@@ -2056,7 +2064,7 @@
 
                 var prepared = _storyPreviewResult
                     ?? throw new JSException(_storyPreviewTransferError ?? "The formatted story preview transfer did not complete.");
-                if (IsVisibleBackground(normalizedPreferredBackground))
+                if (IsVisibleBackground(Logger, normalizedPreferredBackground))
                     prepared.Background = normalizedPreferredBackground;
                 prepared.Background = Files.NormalizeCssBackground(prepared.Background);
                 ResetStoryPreviewTransfer();
@@ -2220,17 +2228,17 @@
         {
             var safeTitle = System.Net.WebUtility.HtmlEncode(title);
             var background = files.NormalizeCssBackground(prepared.Background);
-            var pageBackground = IsVisibleBackground(background) ? background : "#ffffff";
-            var pageWidth = CssMillimeters(pageLayout.PageWidthMm);
-            var pageHeight = CssMillimeters(pageLayout.PageHeightMm);
-            var marginTop = CssMillimeters(pageLayout.MarginTopMm);
-            var marginRight = CssMillimeters(pageLayout.MarginRightMm);
-            var marginBottom = CssMillimeters(pageLayout.MarginBottomMm);
-            var marginLeft = CssMillimeters(pageLayout.MarginLeftMm);
-            var contentWidth = CssMillimeters(pageLayout.ContentWidthMm);
-            var contentHeight = CssMillimeters(pageLayout.ContentHeightMm);
+            var pageBackground = IsVisibleBackground(logger, background) ? background : "#ffffff";
+            var pageWidth = CssMillimeters(logger, pageLayout.PageWidthMm);
+            var pageHeight = CssMillimeters(logger, pageLayout.PageHeightMm);
+            var marginTop = CssMillimeters(logger, pageLayout.MarginTopMm);
+            var marginRight = CssMillimeters(logger, pageLayout.MarginRightMm);
+            var marginBottom = CssMillimeters(logger, pageLayout.MarginBottomMm);
+            var marginLeft = CssMillimeters(logger, pageLayout.MarginLeftMm);
+            var contentWidth = CssMillimeters(logger, pageLayout.ContentWidthMm);
+            var contentHeight = CssMillimeters(logger, pageLayout.ContentHeightMm);
             var pageDescription = System.Net.WebUtility.HtmlEncode(
-                $"{FormatMeasurement(pageLayout.PageWidthMm)} × {FormatMeasurement(pageLayout.PageHeightMm)} mm, "
+                $"{FormatMeasurement(logger, pageLayout.PageWidthMm)} × {FormatMeasurement(logger, pageLayout.PageHeightMm)} mm, "
                 + (pageLayout.IsLandscape ? "landscape" : "portrait"));
             var previewMode = printPreview ? "true" : "false";
             var returnPdfMode = returnPdf ? "true" : "false";
@@ -2287,7 +2295,7 @@
                     }
                   </style>
                 </head>
-                <body data-page-width-mm="{{FormatMeasurement(pageLayout.PageWidthMm)}}" data-page-height-mm="{{FormatMeasurement(pageLayout.PageHeightMm)}}">
+                <body data-page-width-mm="{{FormatMeasurement(logger, pageLayout.PageWidthMm)}}" data-page-height-mm="{{FormatMeasurement(logger, pageLayout.PageHeightMm)}}">
                   {{toolbar}}
                   <div id="publisher-story-source" class="publisher-story-source" aria-hidden="true">{{prepared.Html}}</div>
                   <div id="publisher-story-measure" class="publisher-story-measure" aria-hidden="true"></div>
@@ -2521,36 +2529,63 @@
     /// <summary>
     /// Performs CSS millimeters for <see cref="StoryEditor"/>, keeping the operation consistent with the state and invariants of the surrounding story editor workflow.
     /// </summary>
+    /// <param name="logger">Reports formatting failures without the document content.</param>
     /// <param name="value">Value value supplied to the story editor operation and used when producing its result.</param>
     /// <returns>The string produced by the operation.</returns>
-    private static string CssMillimeters(double value)
+    private static string CssMillimeters(ILogger logger, double value)
     {
-        return FormatMeasurement(value) + "mm";
+        try
+        {
+            return FormatMeasurement(logger, value) + "mm";
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("StoryEditor.CssMillimeters failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
     /// Performs format measurement for <see cref="StoryEditor"/>, keeping the operation consistent with the state and invariants of the surrounding story editor workflow.
     /// </summary>
+    /// <param name="logger">Reports formatting failures without the document content.</param>
     /// <param name="value">Value value supplied to the story editor operation and used when producing its result.</param>
     /// <returns>The string produced by the operation.</returns>
-    private static string FormatMeasurement(double value)
+    private static string FormatMeasurement(ILogger logger, double value)
     {
-        return value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        try
+        {
+            return value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("StoryEditor.FormatMeasurement failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>
     /// Determines whether visible background for <see cref="StoryEditor"/>, keeping the operation consistent with the state and invariants of the surrounding story editor workflow.
     /// </summary>
+    /// <param name="logger">Reports formatting failures without the document content.</param>
     /// <param name="value">Value value supplied to the story editor operation and used when producing its result.</param>
     /// <returns>A value indicating whether the requested condition or operation succeeded.</returns>
-    private static bool IsVisibleBackground(string? value)
+    private static bool IsVisibleBackground(ILogger logger, string? value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return false;
-        var normalized = value.Trim();
-        return !string.Equals(normalized, "transparent", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(normalized, "none", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(normalized, "rgba(0, 0, 0, 0)", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(normalized, "rgba(0,0,0,0)", StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            var normalized = value.Trim();
+            return !string.Equals(normalized, "transparent", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(normalized, "none", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(normalized, "rgba(0, 0, 0, 0)", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(normalized, "rgba(0,0,0,0)", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            logger.LogError("StoryEditor.IsVisibleBackground failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 
     /// <summary>

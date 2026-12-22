@@ -10,9 +10,10 @@ namespace PublisherStudio.Controllers.Streaming.UseCases;
 /// </summary>
 /// <param name="useCases">Use cases value supplied to the streaming ingest operation and used when producing its result.</param>
 /// <param name="webRtcHub">Web rtc hub value supplied to the streaming ingest operation and used when producing its result.</param>
+/// <param name="diagnosticLogger">Receives operation failures without user or document content.</param>
 [ApiController]
 [Route("api/mediahost/sessions/{sessionId:guid}")]
-public sealed class StreamingIngestController(StreamingIngestUseCases useCases, WebRtcSignalingHub webRtcHub) : ControllerBase
+public sealed class StreamingIngestController(ILogger<StreamingIngestController> diagnosticLogger, StreamingIngestUseCases useCases, WebRtcSignalingHub webRtcHub) : ControllerBase
 {
     /// <summary>
     /// Stores the internal ingest JSON state used by <see cref="StreamingIngestController"/> while executing its surrounding workflow.
@@ -36,45 +37,53 @@ public sealed class StreamingIngestController(StreamingIngestUseCases useCases, 
     [HttpGet("ingest/websocket")]
     public async Task Ingest(Guid sessionId, [FromQuery] Guid? outputId)
     {
-        if (!HttpContext.WebSockets.IsWebSocketRequest || !_useCases.Exists(sessionId))
-        {
-            Response.StatusCode = HttpContext.WebSockets.IsWebSocketRequest
-                ? StatusCodes.Status404NotFound
-                : StatusCodes.Status400BadRequest;
-            return;
-        }
-
-        using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
-        var buffer = new byte[1024 * 1024];
-        using var message = new MemoryStream();
         try
         {
-            while (socket.State == WebSocketState.Open)
+            if (!HttpContext.WebSockets.IsWebSocketRequest || !_useCases.Exists(sessionId))
             {
-                var result = await socket.ReceiveAsync(buffer, HttpContext.RequestAborted).ConfigureAwait(false);
-                if (result.MessageType == WebSocketMessageType.Close) break;
-                message.Write(buffer, 0, result.Count);
-                if (!result.EndOfMessage) continue;
-                var payload = message.ToArray();
-                message.SetLength(0);
-                if (result.MessageType == WebSocketMessageType.Text)
+                Response.StatusCode = HttpContext.WebSockets.IsWebSocketRequest
+                    ? StatusCodes.Status404NotFound
+                    : StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
+            var buffer = new byte[1024 * 1024];
+            using var message = new MemoryStream();
+            try
+            {
+                while (socket.State == WebSocketState.Open)
                 {
-                    var announcement = JsonSerializer.Deserialize<IngestAnnouncement>(payload, IngestJson);
-                    if (announcement is not null)
-                        _useCases.Announce(sessionId, outputId ?? announcement.OutputId, announcement);
-                }
-                else if (result.MessageType == WebSocketMessageType.Binary)
-                {
-                    _useCases.Push(sessionId, outputId, payload);
+                    var result = await socket.ReceiveAsync(buffer, HttpContext.RequestAborted).ConfigureAwait(false);
+                    if (result.MessageType == WebSocketMessageType.Close) break;
+                    message.Write(buffer, 0, result.Count);
+                    if (!result.EndOfMessage) continue;
+                    var payload = message.ToArray();
+                    message.SetLength(0);
+                    if (result.MessageType == WebSocketMessageType.Text)
+                    {
+                        var announcement = JsonSerializer.Deserialize<IngestAnnouncement>(payload, IngestJson);
+                        if (announcement is not null)
+                            _useCases.Announce(sessionId, outputId ?? announcement.OutputId, announcement);
+                    }
+                    else if (result.MessageType == WebSocketMessageType.Binary)
+                    {
+                        _useCases.Push(sessionId, outputId, payload);
+                    }
                 }
             }
+            catch (OperationCanceledException) { }
+            catch (WebSocketException) { }
+            finally
+            {
+                if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+                    try { await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Ingest closed", CancellationToken.None).ConfigureAwait(false); } catch { }
+            }
         }
-        catch (OperationCanceledException) { }
-        catch (WebSocketException) { }
-        finally
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
-            if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
-                try { await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Ingest closed", CancellationToken.None).ConfigureAwait(false); } catch { }
+            diagnosticLogger.LogError("StreamingIngestController.Ingest failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
         }
     }
 
@@ -85,8 +94,18 @@ public sealed class StreamingIngestController(StreamingIngestUseCases useCases, 
     /// <param name="sessionId">Identifier of the session to use for this operation.</param>
     /// <param name="announcement">Ingest announcement dependency used by the streaming ingest workflow to provide the corresponding application capability.</param>
     [HttpPost("ingest/announce")]
-    public IActionResult Announce(Guid sessionId, [FromBody] IngestAnnouncement announcement) =>
-        _useCases.Announce(sessionId, announcement.OutputId, announcement) ? Accepted() : NotFound();
+    public IActionResult Announce(Guid sessionId, [FromBody] IngestAnnouncement announcement)
+    {
+        try
+        {
+            return _useCases.Announce(sessionId, announcement.OutputId, announcement) ? Accepted() : NotFound();
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingIngestController.Announce failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Publishes web rtc for the streaming ingest API operation, delegating application logic to the controller's services and returning the resulting HTTP-facing value.
@@ -96,15 +115,23 @@ public sealed class StreamingIngestController(StreamingIngestUseCases useCases, 
     [HttpGet("webrtc/publisher")]
     public async Task PublishWebRtc(Guid sessionId)
     {
-        if (!HttpContext.WebSockets.IsWebSocketRequest || !_webRtcHub.CanPublish(sessionId))
+        try
         {
-            Response.StatusCode = HttpContext.WebSockets.IsWebSocketRequest
-                ? StatusCodes.Status404NotFound
-                : StatusCodes.Status400BadRequest;
-            return;
-        }
+            if (!HttpContext.WebSockets.IsWebSocketRequest || !_webRtcHub.CanPublish(sessionId))
+            {
+                Response.StatusCode = HttpContext.WebSockets.IsWebSocketRequest
+                    ? StatusCodes.Status404NotFound
+                    : StatusCodes.Status400BadRequest;
+                return;
+            }
 
-        using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
-        await _webRtcHub.RunPublisherAsync(sessionId, socket, HttpContext.RequestAborted).ConfigureAwait(false);
+            using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
+            await _webRtcHub.RunPublisherAsync(sessionId, socket, HttpContext.RequestAborted).ConfigureAwait(false);
+        }
+        catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
+        {
+            diagnosticLogger.LogError("StreamingIngestController.PublishWebRtc failed ({FailureType}).", operationFailure.GetType().Name);
+            throw;
+        }
     }
 }

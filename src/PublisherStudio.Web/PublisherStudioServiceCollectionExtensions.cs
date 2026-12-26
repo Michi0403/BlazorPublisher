@@ -152,6 +152,8 @@ public static class PublisherStudioServiceCollectionExtensions
         AddSingleton<IUserInputAutomationService, UserInputAutomationService>(services);
         AddSingleton<IScreenshotCaptureService, ScreenshotCaptureService>(services);
         AddSingleton<IApplicationPathService, ApplicationPathService>(services);
+        AddScoped<UserStorageService, UserStorageService>(services);
+        services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler>(provider => provider.GetRequiredService<UserStorageService>());
         AddSingleton<IFileLocalizationService, FileLocalizationService>(services);
         AddSingleton<IPublisherDocumentationCatalogService, PublisherDocumentationCatalogService>(services);
         AddScoped<IPublisherDocumentationViewerService, PublisherDocumentationViewerService>(services);

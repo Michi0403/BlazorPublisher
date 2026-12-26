@@ -1,5 +1,10 @@
 # PublisherStudio release task ledger
 
+## 5.4.1 · Shy Shrew
+
+- **Partial** for File → Storage. The local service checks user roots, skips links and separates metadata from text previews. Run `build/Test-StorageFolders.ps1` after the development build. Interactive editor checks and native Windows and Linux runs remain open.
+- **Closed** for the paired workbook check from 5.4.0. A paired browser received the approved spreadsheet on a second page with the original page preserved and a native formula returning eight.
+
 ## 5.4.0 · Meek Mink
 
 - **Partial** for document placement. Flexible orders can append one page without changing existing frames. Explicit page approvals remain pinned. Verify the paired mobile download and its formula before release.

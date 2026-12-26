@@ -17,6 +17,7 @@
         <DxRibbonApplicationTabItem Text='@LT("New publication")' IconCssClass="pub-icon pub-icon-newpage" Click="RequestNew" />
         <DxRibbonApplicationTabItem Text='@LT("New from template")' IconCssClass="pub-icon pub-icon-panels" Click="RequestNewFromTemplate" />
         <DxRibbonApplicationTabItem Text='@LT("Open publication")' IconCssClass="pub-icon pub-icon-open" Click="RequestOpen" />
+        <DxRibbonApplicationTabItem Text='@LT("Storage")' IconCssClass="pub-icon pub-icon-open" Click="() => storageVisible = true" />
         <DxRibbonApplicationTabItem Text='@LT("Import OpenDocument pages (ODG / ODP)")' IconCssClass="pub-icon pub-icon-open" Click="RequestImportOpenDocument" />
         <DxRibbonApplicationTabItem Text='@LT("Save publication")' IconCssClass="pub-icon pub-icon-save" Click="RequestSave" />
         <DxRibbonApplicationTabItem Text='@LT("Export current page as PNG")' IconCssClass="pub-icon pub-icon-image" Click="RequestExportPng" />
@@ -648,6 +649,14 @@
     </DxRibbonTab>
 
 </DxRibbon>
+@if (storageVisible)
+{
+    <DxPopup @bind-Visible="storageVisible" HeaderText='@LT("Storage")' Width="96vw" MaxHeight="94dvh" CloseOnOutsideClick="false">
+        <BodyContentTemplate Context="storageDialog">
+            <UserStorage />
+        </BodyContentTemplate>
+    </DxPopup>
+}
     </Template>
     </DxFormLayoutItem>
 </DxFormLayout>
@@ -655,6 +664,7 @@
 
 
 @code {
+    private bool storageVisible;
 
     /// <summary>
     /// Performs lt for <see cref="PublicationRibbon"/>, keeping the operation consistent with the state and invariants of the surrounding publication ribbon workflow.

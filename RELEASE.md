@@ -1,6 +1,12 @@
-# PublisherStudio 5.4.0 · Meek Mink
+# PublisherStudio 5.4.1 · Shy Shrew
 
-**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.0.md)
+**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.1.md)
+
+Browse user files, generated media, exports and logs from the File menu without closing the publication.
+
+## PublisherStudio 5.4.0 · Meek Mink
+
+[Published release](https://github.com/Michi0403/BlazorPublisher/releases/tag/v540) · [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.0.md)
 
 Place approved documents on a new page when the selected page has no safe space. Preserve existing content and return the workbook to the requesting client.
 

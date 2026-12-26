@@ -718,13 +718,23 @@ public sealed class EditorStateService : IDisposable
     internal const double TextFrameWidth = 90, TextFrameHeight = 45;
     internal const double SheetWidth = 125, SheetHeight = 78;
 
+    /// <summary>Insert Story content at the specified centre, optionally on a detached page in the same undo step.</summary>
+    /// <param name="centerX">Horizontal centre in millimetres.</param>
+    /// <param name="centerY">Vertical centre in millimetres.</param>
+    /// <param name="content">Native Story bytes or null for a new Story.</param>
+    /// <param name="preview">Preview markup to sanitize.</param>
+    /// <param name="title">Approved frame name.</param>
+    /// <param name="transcript">Optional verified transcript metadata.</param>
+    /// <param name="newPage">Detached overflow page, if needed.</param>
+    /// <param name="silent">Preserve selection when inserting in the background.</param>
+    /// <returns>The committed Story frame.</returns>
     internal TextFrameElement AddText(double? centerX, double? centerY, byte[]? content, string? preview,
-        string? title, PublisherGraftTranscript? transcript)
+        string? title, PublisherGraftTranscript? transcript,
+        PublicationPage? newPage = null, bool silent = false)
     {
         try
         {
             logger.LogTrace($"Entering EditorStateService.AddText.");
-                    Capture();
                     var element = new TextFrameElement
                     {
                         Name = title ?? NextName("Text Box"),
@@ -739,9 +749,7 @@ public sealed class EditorStateService : IDisposable
                         StoryFormat = StoryStorageFormat.OpenXml
                     };
                     PlaceAt(element, centerX, centerY);
-                    CurrentPage.Elements.Add(element);
-                    SetSelectionCore([element.Id], element.Id);
-                    Notify();
+                    CommitFrame(element, newPage, silent);
                     return element;
     
         }
@@ -774,8 +782,20 @@ public sealed class EditorStateService : IDisposable
         }
     }
 
+    /// <summary>Insert validated workbook bytes with the approved frame identity and optional page.</summary>
+    /// <param name="content">Workbook file bytes.</param>
+    /// <param name="fileName">Display file name.</param>
+    /// <param name="format">Native workbook format.</param>
+    /// <param name="centerX">Horizontal centre in millimetres.</param>
+    /// <param name="centerY">Vertical centre in millimetres.</param>
+    /// <param name="reservedId">Optional identity reserved by the delivery receipt.</param>
+    /// <param name="approvedTitle">Approved workbook label.</param>
+    /// <param name="newPage">Detached overflow page with the reserved page identity.</param>
+    /// <param name="silent">Keep the user's current selection.</param>
+    /// <returns>The committed workbook frame.</returns>
     internal SpreadsheetElement AddSpreadsheet(byte[] content, string fileName, SpreadsheetStorageFormat format,
-        double? centerX, double? centerY, Guid? reservedId, string? approvedTitle)
+        double? centerX, double? centerY, Guid? reservedId, string? approvedTitle,
+        PublicationPage? newPage = null, bool silent = false)
     {
         try
         {
@@ -783,7 +803,6 @@ public sealed class EditorStateService : IDisposable
             if (reservedId is { } id && (id == Guid.Empty || Document.Pages.Any(page => page.Elements.Any(element => element.Id == id))))
                 throw new InvalidOperationException("The approved spreadsheet object identity is already in use.");
                     _spreadsheets.ValidateWorkbookContent(content, format);
-                    Capture();
                     var preview = _spreadsheets.RenderPreviewHtml(content, format, out var activeSheetName);
                     var element = new SpreadsheetElement
                     {
@@ -801,9 +820,7 @@ public sealed class EditorStateService : IDisposable
                         ZIndex = NextZ()
                     };
                     PlaceAt(element, centerX, centerY);
-                    CurrentPage.Elements.Add(element);
-                    SetSelectionCore([element.Id], element.Id);
-                    Notify();
+                    CommitFrame(element, newPage, silent);
                     return element;
     
         }
@@ -2418,6 +2435,73 @@ public sealed class EditorStateService : IDisposable
         }
     }
 
+    /// <summary>Build a detached page, including shared components, for a placement check before committing any change.</summary>
+    /// <param name="source">Page whose dimensions, timeline and background the new page inherits.</param>
+    /// <returns>A new page with its final identity. The caller owns insertion into the document.</returns>
+    internal PublicationPage PrepareNextPage(PublicationPage source)
+    {
+        try
+        {
+            var publicationPage = new PublicationPage
+            {
+                Name = $"Page {Document.Pages.Count + 1}",
+                WidthMm = source.WidthMm,
+                HeightMm = source.HeightMm,
+                Background = source.Background,
+                Transition = CloneTransition(source.Transition),
+                TimelineDurationSeconds = source.TimelineDurationSeconds
+            };
+            foreach (var shared in Document.Pages.SelectMany(page => page.Elements).OfType<DevExtremeComponentElement>()
+                         .Where(component => component.Scope == PublicationComponentScope.Document && component.SharedComponentId is not null)
+                         .GroupBy(component => component.SharedComponentId).Select(group => group.First()))
+            {
+                var clone = _components.Clone(shared);
+                clone.Id = Guid.NewGuid();
+                clone.X = Math.Clamp(clone.X, -clone.Width + 2, publicationPage.WidthMm - 2);
+                clone.Y = Math.Clamp(clone.Y, -clone.Height + 2, publicationPage.HeightMm - 2);
+                publicationPage.Elements.Add(clone);
+            }
+            return publicationPage;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError("Page preparation failed ({Type}).", ex.GetType().Name);
+            throw;
+        }
+    }
+
+    /// <summary>Commit a prepared native frame and any new destination page as one undoable edit.</summary>
+    /// <param name="element">Validated Story or workbook, including its preview.</param>
+    /// <param name="newPage">Detached overflow page, or null for insertion on the current page.</param>
+    /// <param name="silent">Keep the original page and selection when appending silently.</param>
+    private void CommitFrame(PublicationElement element, PublicationPage? newPage, bool silent)
+    {
+        try
+        {
+            var destination = newPage ?? CurrentPage;
+            if (newPage != null)
+            {
+                if (Document.Pages.Any(page => page.Id == newPage.Id))
+                    throw new InvalidOperationException("The prepared page is already in the publication.");
+                element.ZIndex = destination.Elements.Select(item => item.ZIndex).DefaultIfEmpty(0).Max() + 1;
+            }
+            Capture();
+            destination.Elements.Add(element);
+            if (newPage != null) Document.Pages.Add(newPage);
+            if (!silent)
+            {
+                SelectedPageId = destination.Id;
+                SetSelectionCore([element.Id], element.Id);
+            }
+            Notify();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError("Native frame insertion failed ({Type}).", ex.GetType().Name);
+            throw;
+        }
+    }
+
     /// <summary>
     /// Adds page as part of the editor state service workflow, applying the service's runtime policy, state management, and diagnostics as required.
     /// </summary>
@@ -2427,26 +2511,7 @@ public sealed class EditorStateService : IDisposable
         {
             logger.LogTrace($"Entering EditorStateService.AddPage.");
                     Capture();
-                    var source = CurrentPage;
-                    var publicationPage = new PublicationPage
-                    {
-                        Name = $"Page {Document.Pages.Count + 1}",
-                        WidthMm = source.WidthMm,
-                        HeightMm = source.HeightMm,
-                        Background = source.Background,
-                        Transition = CloneTransition(source.Transition),
-                        TimelineDurationSeconds = source.TimelineDurationSeconds
-                    };
-                    foreach (var shared in Document.Pages.SelectMany(page => page.Elements).OfType<DevExtremeComponentElement>()
-                                 .Where(component => component.Scope == PublicationComponentScope.Document && component.SharedComponentId is not null)
-                                 .GroupBy(component => component.SharedComponentId).Select(group => group.First()))
-                    {
-                        var clone = _components.Clone(shared);
-                        clone.Id = Guid.NewGuid();
-                        clone.X = Math.Clamp(clone.X, -clone.Width + 2, publicationPage.WidthMm - 2);
-                        clone.Y = Math.Clamp(clone.Y, -clone.Height + 2, publicationPage.HeightMm - 2);
-                        publicationPage.Elements.Add(clone);
-                    }
+                    var publicationPage = PrepareNextPage(CurrentPage);
                     Document.Pages.Add(publicationPage);
                     SelectedPageId = publicationPage.Id;
                     ClearSelectionCore();

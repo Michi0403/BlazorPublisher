@@ -35,6 +35,11 @@
                             <span>Format · @documentKind</span>
                         }
                         <span>Check the destination page in the main publication. No separate media editor is required.</span>
+                        @if (current.Request.Properties?.GetValueOrDefault("Parameters") is { ValueKind: System.Text.Json.JsonValueKind.Object } placement &&
+                             !placement.TryGetProperty("page", out _) && !placement.TryGetProperty("targetPageId", out _))
+                        {
+                            <span>If the page is full, this approval adds one page to the same publication.</span>
+                        }
                         @if (new Uri(Navigation.Uri).AbsolutePath != new Uri(Navigation.BaseUri).AbsolutePath)
                         {
                             <a href="/" target="_blank" rel="noopener">Open main publication if it is closed</a>
@@ -55,6 +60,15 @@
                             <span class="ms-2">@($"Page {pageNumber}")</span>
                         }
                         <pre>@transcriptText</pre>
+                    </div>
+                }
+                else if (current.CapabilityKey == "publisher.document.create" &&
+                         current.Request.Properties?.GetValueOrDefault("Parameters") is { ValueKind: System.Text.Json.JsonValueKind.Object } parameters &&
+                         parameters.TryGetProperty("workbook", out var workbook))
+                {
+                    <div class="organic-approval-transcript">
+                        <strong>Workbook cells and formulas</strong>
+                        <pre>@workbook.GetRawText()</pre>
                     </div>
                 }
                 else if (NeedsEditor(current.Request))

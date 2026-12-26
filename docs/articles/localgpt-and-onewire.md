@@ -88,3 +88,9 @@ Folders | 12 | 0 | 3
 Use a unique name per row and nonnegative whole numbers. Keep the input within 254 rows and 4,096 characters. The names go in column A in the order entered. The closing quantities in B should be 18 and 9 in this example. The last row should sum them to 27.
 
 The movements go to the Council and to the separate LocalGPT calculation. LocalGPT can correct the numeric balances and SUM once before review. It leaves other columns alone. Check all source numbers and the proposed worksheet before approval. If the names or row order disagree, inspect the request before starting a new one. Leave the field empty for ordinary workbooks.
+
+## When the current page is full
+
+Review the data and the destination in **AI Council approvals**. If the order leaves the page open, PublisherStudio looks for clear space on the selected page. If the frame does not fit, it checks one new page with the same size, background and shared components. The new page and frame form a single undo step. The delivery receipt identifies the actual page and object. Silent placement keeps the current selection.
+
+An order approved for a specific page stays on that page. If that page is full, or if even a fresh page cannot fit the frame, PublisherStudio reports the problem and leaves the publication unchanged.

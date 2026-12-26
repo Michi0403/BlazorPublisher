@@ -314,11 +314,21 @@ public sealed class PublisherAiDocumentInsertionService(
             var destination = editor.Document.Pages[targetIndex];
             var width = isSpreadsheet ? EditorStateService.SheetWidth : EditorStateService.TextFrameWidth;
             var height = isSpreadsheet ? EditorStateService.SheetHeight : EditorStateService.TextFrameHeight;
-            var slot = layout.FindAvailablePlacement(destination.Elements, width, height, destination.WidthMm, destination.HeightMm);
-            if (slot.Width < width || slot.Height < height || destination.Elements.Any(other => other.Visible &&
-                other.X < slot.X + width && other.X + other.Width > slot.X &&
-                other.Y < slot.Y + height && other.Y + other.Height > slot.Y))
-                return CreateFailure("No clear space on the selected page. Make room or choose a different page.");
+            var slot = FreeSlot(destination, width, height);
+            PublicationPage? newPage = null;
+            if (slot is null)
+            {
+                // A page-bound approval cannot be silently redirected. Flexible orders authorize
+                // one extra page in this publication, never a different open publication.
+                if (request.ExpectedPageId.HasValue || request.TargetPage.HasValue || request.Transcript != null)
+                    return CreateFailure("No clear space on the approved page. Select a different page and review a new order.");
+                newPage = editor.PrepareNextPage(destination);
+                slot = FreeSlot(newPage, width, height);
+                if (slot is null)
+                    return CreateFailure("No clear space on a new page of this size with the shared components. No page was added.");
+                targetIndex = editor.Document.Pages.Count;
+                targetPageId = newPage.Id;
+            }
             var centerX = slot.X + width / 2;
             var centerY = slot.Y + height / 2;
 
@@ -330,7 +340,7 @@ public sealed class PublisherAiDocumentInsertionService(
                 DocumentBytes = documentBytes,
                 Workbook = workbook,
                 Transcript = request.Transcript,
-                Message = presentation == "visible"
+                Message = newPage != null ? $"Created on new page {targetIndex + 1} because the selected page was full." : presentation == "visible"
                     ? "Created and selected in the open publication. The native editor dialog is not opened automatically."
                     : "Created silently on the requested page; the user's page and selection were kept."
             };
@@ -339,25 +349,24 @@ public sealed class PublisherAiDocumentInsertionService(
 
             var previousPageId = editor.SelectedPageId;
             var previousElementId = editor.SelectedElementId;
-            if (pages[targetIndex].Id != editor.SelectedPageId) editor.SelectPage(pages[targetIndex].Id);
+            if (newPage == null && targetPageId != editor.SelectedPageId) editor.SelectPage(targetPageId);
             PublicationElement created;
             if (isSpreadsheet)
             {
                 var fileName = new string(title.Where(character => char.IsLetterOrDigit(character) || character is ' ' or '-' or '_').ToArray()).Trim();
                 var workbookFileName = (fileName.Length == 0 ? "AI spreadsheet" : fileName) + ".xlsx";
-                created = result.ObjectId == Guid.Empty
-                    ? editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx, centerX, centerY)
-                    : editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx, centerX, centerY, result.ObjectId, title);
+                created = editor.AddSpreadsheet(bytes, workbookFileName, SpreadsheetStorageFormat.Xlsx, centerX, centerY,
+                    result.ObjectId == Guid.Empty ? null : result.ObjectId, title, newPage, presentation == "silent");
             }
             else
             {
-                created = editor.AddText(centerX, centerY, storyContent, storyPreview, title, request.Transcript);
+                created = editor.AddText(centerX, centerY, storyContent, storyPreview, title, request.Transcript, newPage, presentation == "silent");
             }
             created.Name = title;
             result.ObjectId = created.Id;
-            if (presentation == "silent")
+            if (presentation == "silent" && previousPageId != editor.SelectedPageId)
             {
-                if (previousPageId != editor.SelectedPageId) editor.SelectPage(previousPageId);
+                editor.SelectPage(previousPageId);
                 editor.SelectElement(previousElementId);
             }
             if (workbook is not null || request.Transcript is not null)
@@ -368,10 +377,35 @@ public sealed class PublisherAiDocumentInsertionService(
             logger.LogInformation("Approved 1-Wire document creation added a {Kind} object on page {Page} ({Presentation}).", kind, targetIndex + 1, presentation);
             return result;
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Approved 1-Wire document creation failed.");
+            logger.LogError("Approved 1-Wire document creation failed ({Type}).", exception.GetType().Name);
             return CreateFailure("The content was rejected or could not be inserted: " + exception.Message);
+        }
+    }
+
+    /// <summary>Reject the layout service's best-effort fallback if it overlaps a visible object or clips the native frame.</summary>
+    /// <param name="page">Current or detached destination page.</param>
+    /// <param name="width">Required frame width in millimetres.</param>
+    /// <param name="height">Required frame height in millimetres.</param>
+    /// <returns>A clear rectangle or null when the full frame does not fit.</returns>
+    private PublicationCanvasBounds? FreeSlot(PublicationPage page, double width, double height)
+    {
+        try
+        {
+            var slot = layout.FindAvailablePlacement(page.Elements, width, height, page.WidthMm, page.HeightMm);
+            if (slot.Width < width || slot.Height < height || slot.X < 0 || slot.Y < 0 ||
+                slot.X + width > page.WidthMm || slot.Y + height > page.HeightMm ||
+                page.Elements.Any(other => other.Visible && other.X < slot.X + width && other.X + other.Width > slot.X &&
+                    other.Y < slot.Y + height && other.Y + other.Height > slot.Y))
+                return null;
+            return slot;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError("Document layout check failed ({Type}).", ex.GetType().Name);
+            throw;
         }
     }
 

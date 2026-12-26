@@ -33,7 +33,7 @@ public sealed class PublisherDocumentCreateRequest
     /// <value>The presentation name.</value>
     public string Presentation { get; set; } = "visible";
 
-    /// <summary>Gets or sets the optional one-based target page; the current page is used when it is null.</summary>
+    /// <summary>Gets or sets the optional one-based target page; null permits the current page or one new page in the same publication when full.</summary>
     /// <value>The one-based page number or null.</value>
     public int? TargetPage { get; set; }
 

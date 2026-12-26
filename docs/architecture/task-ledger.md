@@ -1,5 +1,9 @@
 # PublisherStudio release task ledger
 
+## 5.4.0 · Meek Mink
+
+- **Partial** for document placement. Flexible orders can append one page without changing existing frames. Explicit page approvals remain pinned. Verify the paired mobile download and its formula before release.
+
 ## 5.3.8 · Mumbling Mole
 
 - **Closed** for the portable text conversion checks. The maintained export test covers Markdown, JSON, UTF-8, range selection, original document integrity and rejected input.

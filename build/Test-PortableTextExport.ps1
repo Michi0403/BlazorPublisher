@@ -120,6 +120,26 @@ foreach ($width in 90,125) {
 }
 Write-Output 'Both Story placements clear existing elements and page edges.'
 
+# The layout engine returns a least-overlapping candidate on full pages. The insertion service must reject it.
+$insertionType = [PublisherStudio.Services.OrganicPlugins.PublisherAiDocumentInsertionService]
+$insertionLog = [Microsoft.Extensions.Logging.Abstractions.NullLogger[PublisherStudio.Services.OrganicPlugins.PublisherAiDocumentInsertionService]]::Instance
+$insertion = $insertionType.GetConstructors()[0].Invoke([object[]]@($null,$null,$null,$null,$null,$null,$null,$layout,$insertionLog))
+$freeSlot = $insertionType.GetMethod('FreeSlot', [Reflection.BindingFlags]'NonPublic,Instance')
+$sheetPage = [PublisherStudio.BusinessObjects.PublicationPage]@{ WidthMm=210; HeightMm=297 }
+$sheetPage.Elements.Add([PublisherStudio.BusinessObjects.TextFrameElement]@{ X=0; Y=0; Width=210; Height=297; Visible=$true })
+foreach ($frame in @(@(125,78), @(90,45))) {
+    $bounds = $freeSlot.Invoke($insertion, [object[]]@($sheetPage, [double]$frame[0], [double]$frame[1]))
+    if ($null -ne $bounds) { throw 'A full page must trigger overflow instead of overlapping its content.' }
+    $blank = [PublisherStudio.BusinessObjects.PublicationPage]@{ WidthMm=210; HeightMm=297 }
+    $bounds = $freeSlot.Invoke($insertion, [object[]]@($blank, [double]$frame[0], [double]$frame[1]))
+    if ($null -eq $bounds -or $sheetPage.Elements.Count -ne 1) { throw 'A clear page must fit without modifying the source.' }
+    $blank.WidthMm = 40
+    if ($null -ne $freeSlot.Invoke($insertion, [object[]]@($blank, [double]$frame[0], [double]$frame[1]))) {
+        throw 'A clipped frame must never qualify as a free slot.'
+    }
+}
+Write-Output 'Workbook and Story frames reject overlap and clipping and fit the fresh page.'
+
 # Exercise the compiled editor parser without opening a publication or changing a user profile.
 $pictures = [PublisherStudio.Services.PictureDocumentService]::new(
     [Microsoft.Extensions.Logging.Abstractions.NullLogger[PublisherStudio.Services.PictureDocumentService]]::Instance)

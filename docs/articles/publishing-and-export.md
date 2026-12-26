@@ -6,6 +6,8 @@ PublisherStudio can deliver one project in several forms.
 
 Open **File → Storage** on the computer running PublisherStudio. The dialog keeps the publication open. Start with **App data** to see the current profile, or choose a location such as **Exports**, **Projects** or **Pictures** to follow your configured paths.
 
+The summary shows up to four file types that take the most space. Each bar shows that type’s share of the listed bytes. The grid gives exact byte counts.
+
 Use **Include subfolders** to count files below the selected folder. Filter by type, sort by size or date, or choose **Logs** to find diagnostic files. The totals cover listed entries before the grid search. If the view reports a partial result, open a smaller folder. Links are skipped.
 
 **Details** shows the location, size and modification time. In a content location you can read the start of text, Markdown and CSV files. The app keeps logs and private application data in the metadata view.

@@ -20,6 +20,13 @@ $ctx.Connection.LocalIpAddress=[Net.IPAddress]::Loopback
 $ctx.Connection.RemoteIpAddress=[Net.IPAddress]::Loopback
 $token=[Threading.CancellationToken]::None
 $logger=Get-StorageLogger $serviceType
+$project=Join-Path $root 'src/PublisherStudio.Web'
+$editors=@('UserStorage.razor')
+foreach ($editor in $editors) {
+ $markup=Get-Content -LiteralPath (Join-Path $project "Components/Shared/$editor") -Raw
+ $matchesFound=[regex]::Matches($markup,'<DxTextBox\s+@bind-Text="(?:folderName|name)"[^>]*\bBindValueMode="BindValueMode\.OnInput"')
+ if ($matchesFound.Count -ne 1) {throw "$editor requires one live folder editor. Found $($matchesFound.Count)."}
+}
 $qa=Join-Path $root 'artifacts/qa'
 foreach ($dir in @((Join-Path $root 'artifacts'),$qa)) {
  if ([IO.Directory]::Exists($dir) -and ([IO.File]::GetAttributes($dir) -band [IO.FileAttributes]::ReparsePoint)) {throw 'Unexpected QA link'}

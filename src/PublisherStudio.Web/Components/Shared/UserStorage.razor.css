@@ -24,7 +24,30 @@
 }
 .storage-locations strong { padding: .25rem .4rem; font-size: .9rem; }
 .storage-locations ::deep .dxbl-btn { min-height: 2.45rem; justify-content: flex-start; }
-.storage-workspace { display: grid; align-content: start; gap: .75rem; min-width: 0; }
+.storage-workspace { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: .75rem; min-width: 0; }
+.storage-toolbar ::deep .storage-name { flex: 1 1 14rem; min-width: 0; }
+.storage-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: .65rem 1rem;
+    list-style: none;
+    margin: 0;
+    padding: .2rem .35rem;
+    font-variant-numeric: tabular-nums;
+    font-size: .9rem;
+}
+.storage-breakdown li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .3rem .6rem; }
+.storage-breakdown span { overflow-wrap: anywhere; }
+.storage-breakdown progress { width: 100%; height: .45rem; grid-column: 1 / -1; accent-color: var(--storage-accent); }
+.storage-heading [role=status] strong { font-size: 1rem; }
+.storage-locations ::deep .dxbl-btn[aria-pressed=false] {
+    background: transparent;
+    border-color: transparent;
+    color: inherit;
+}
+.storage-locations ::deep .dxbl-btn[aria-pressed=false]:hover {
+    background: color-mix(in srgb, var(--storage-surface) 86%, var(--storage-accent));
+}
 .storage-toolbar, .storage-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .storage-heading {
     justify-content: space-between;
@@ -41,6 +64,8 @@
 .storage-browser p { margin: 0; }
 .storage-browser [role=alert] { padding: .65rem; border-inline-start: .22rem solid var(--bs-danger, #bb2838); }
 @media (max-width: 850px) {
+    .storage-breakdown { grid-template-columns: repeat(2, minmax(0,1fr)); font-size: .82rem; }
+    .storage-breakdown li { grid-template-columns: 1fr; gap: .15rem; }
     .storage-browser { grid-template-columns: minmax(0, 1fr); }
     .storage-locations { flex-direction: row; overflow-x: auto; align-items: center; white-space: nowrap; padding: .45rem; }
     .storage-locations ::deep .dxbl-btn { flex: 0 0 auto; }

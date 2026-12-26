@@ -13,11 +13,11 @@
                 else
                 {
                 <div class="storage-browser">
-                    <div class="storage-locations" aria-label='@Label("Locations")'>
+                    <div class="storage-locations" role="group" aria-label='@Label("Locations")'>
                         <strong>@Label("Locations")</strong>
                         @foreach (var place in locations)
                         {
-                            <DxButton Text="@Label(place.Title)" title="@place.Path" Enabled="@(!busy)"
+                            <DxButton Text="@Label(place.Title)" title="@place.Path" Enabled="@(!busy)" aria-pressed="@(place == root ? "true" : "false")"
                                       RenderStyle="@(place == root ? ButtonRenderStyle.Primary : ButtonRenderStyle.Secondary)"
                                       Click="() => LoadAsync(place, place.Path, false)" />
                         }
@@ -31,10 +31,23 @@
                                 <span class="storage-path">@listing.Folder</span>
                             </div>
                             <div role="status">
-                                <strong>@rows.Count.ToString("N0") @Label("items") · @visibleBytes.ToString("N0") @Label("Bytes")</strong>
+                                <strong title='@($"{visibleBytes:N0} {Label("Bytes")}")'>@rows.Count.ToString("N0") @Label("items") · @FormatSize(visibleBytes)</strong>
                                 <div>@(tree ? Label("Including subfolders") : Label("This folder only"))</div>
                             </div>
                         </div>
+                        @if (!logsOnly && categories.Length > 0)
+                        {
+                            <ul class="storage-breakdown" aria-label='@Label("Type")'>
+                                @foreach (var category in categories)
+                                {
+                                    <li>
+                                        <span>@Label(category.Kind) · @category.Count.ToString("N0")</span>
+                                        <strong>@FormatSize(category.Size)</strong>
+                                        <progress aria-hidden="true" value="@category.Size" max="@visibleBytes"></progress>
+                                    </li>
+                                }
+                            </ul>
+                        }
                         <div class="storage-toolbar">
                             <DxButton Text='@Label("Up")' Enabled="@(!busy && listing.Parent != null)"
                                       Click="() => LoadAsync(root, listing.Parent!, false)" />
@@ -52,7 +65,7 @@
                         @if (creating)
                         {
                             <div class="storage-toolbar">
-                                <DxTextBox @bind-Text="name" NullText='@Label("Folder name")' aria-label='@Label("Folder name")' BindMode="BindMode.OnInput" />
+                                <DxTextBox @bind-Text="name" CssClass="storage-name" NullText='@Label("Folder name")' aria-label='@Label("Folder name")' BindValueMode="BindValueMode.OnInput" />
                                 <DxButton Text='@Label("Create folder")' Enabled="@(!busy && !string.IsNullOrWhiteSpace(name))" Click="CreateAsync" />
                                 <DxButton Text='@Label("Cancel")' Enabled="@(!busy)" Click="CancelFolder" />
                             </div>
@@ -84,20 +97,24 @@
                     }
                     @if (listing != null)
                     {
-                        <DxGrid Data="@rows" PageSize="15" ShowFilterRow="true" ShowSearchBox="true"
+                        <DxGrid @key="listing" Data="@rows" PageSize="15" ShowFilterRow="true" ShowSearchBox="true"
                                 HighlightRowOnHover="true" CssClass="storage-grid">
                             <Columns>
                                 <DxGridDataColumn FieldName="@nameof(StorageEntry.Name)" Caption='@Label("Name")' MinWidth="190" />
-                                <DxGridDataColumn FieldName="@nameof(StorageEntry.Kind)" Caption='@Label("Type")' Width="140px" />
-                                <DxGridDataColumn FieldName="@nameof(StorageEntry.Bytes)" Caption='@Label("Bytes")' DisplayFormat="N0" Width="140px" />
-                                <DxGridDataColumn FieldName="@nameof(StorageEntry.Changed)" Caption='@Label("Modified")' Width="190px" />
-                                <DxGridDataColumn Caption='@Label("Action")' Width="116px">
+                                <DxGridDataColumn Caption='@Label("Action")' Width="128px">
                                     <CellDisplayTemplate Context="storageCell">
                                         @{ var item = (StorageEntry)storageCell.DataItem; }
                                         <DxButton Text="@(item.Bytes == null ? Label("Open") : Label("Details"))"
-                                                  Enabled="@(!busy)" Click="() => InspectAsync(item)" />
+                                                  RenderStyle="ButtonRenderStyle.Secondary" Enabled="@(!busy)" Click="() => InspectAsync(item)" />
                                     </CellDisplayTemplate>
                                 </DxGridDataColumn>
+                                <DxGridDataColumn FieldName="@nameof(StorageEntry.Kind)" Caption='@Label("Type")' Width="140px">
+                                    <CellDisplayTemplate Context="typeCell">
+                                        @Label(((StorageEntry)typeCell.DataItem).Kind)
+                                    </CellDisplayTemplate>
+                                </DxGridDataColumn>
+                                <DxGridDataColumn FieldName="@nameof(StorageEntry.Bytes)" Caption='@Label("Bytes")' DisplayFormat="N0" Width="140px" />
+                                <DxGridDataColumn FieldName="@nameof(StorageEntry.Changed)" Caption='@Label("Modified")' Width="190px" />
                             </Columns>
                         </DxGrid>
                         <small>@Label("Links are skipped. The app shows file details only for logs and private application data.")</small>

@@ -19,6 +19,7 @@ public partial class UserStorage : IDisposable
     private bool busy;
     private bool tree;
     private long visibleBytes;
+    private (string Kind, int Count, long Size)[] categories = [];
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
@@ -62,6 +63,29 @@ public partial class UserStorage : IDisposable
         }
     }
 
+    /// <summary>Formats the summary using binary units. The grid retains exact sortable bytes.</summary>
+    /// <param name="bytes">Size of the listed files.</param>
+    /// <returns>Localized quantity with its unit.</returns>
+    private string FormatSize(long bytes)
+    {
+        try
+        {
+            return bytes switch
+            {
+                >= 1L << 40 => $"{bytes / (double)(1L << 40):N1} TiB",
+                >= 1L << 30 => $"{bytes / (double)(1L << 30):N1} GiB",
+                >= 1L << 20 => $"{bytes / (double)(1L << 20):N1} MiB",
+                >= 1024 => $"{bytes / 1024d:N1} KiB",
+                _ => $"{bytes:N0} {Label("Bytes")}"
+            };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning("Storage size formatting failed ({FailureType}).", ex.GetType().Name);
+            return bytes.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
     /// <summary>Commits navigation only after a successful scan, keeping the previous path on failure.</summary>
     /// <param name="location">Chosen location.</param>
     /// <param name="path">Path within the location.</param>
@@ -74,6 +98,12 @@ public partial class UserStorage : IDisposable
             busy = true;
             message = string.Empty;
             var result = await Storage.BrowseAsync(location, path, recursive, lifetime.Token);
+            categories = result.Entries.Where(row => row.Bytes.HasValue)
+                .GroupBy(row => row.Kind, StringComparer.Ordinal)
+                .Select(group => (Kind: group.Key, Count: group.Count(), Size: group.Sum(row => row.Bytes ?? 0)))
+                .Where(group => group.Size > 0)
+                .OrderByDescending(group => group.Size).ThenBy(group => group.Kind, StringComparer.Ordinal)
+                .Take(4).ToArray();
             listing = result;
             root = location;
             rows = result.Entries;

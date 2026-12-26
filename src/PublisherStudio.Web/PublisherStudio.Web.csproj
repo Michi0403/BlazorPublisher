@@ -6,9 +6,9 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <RootNamespace>PublisherStudio</RootNamespace>
     <AssemblyName>PublisherStudio.Web</AssemblyName>
-    <Version>5.3.9</Version>
+    <Version>5.4.0</Version>
     <Product>PublisherStudio</Product>
-    <ReleaseCodename>Startled Stoat</ReleaseCodename>
+    <ReleaseCodename>Meek Mink</ReleaseCodename>
     <AssemblyTitle>$(Product) $(Version) · $(ReleaseCodename)</AssemblyTitle>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>

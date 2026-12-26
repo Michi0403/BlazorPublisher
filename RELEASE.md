@@ -1,6 +1,12 @@
-# PublisherStudio 5.3.9 · Startled Stoat
+# PublisherStudio 5.4.0 · Meek Mink
 
-**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.3.9.md)
+**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.0.md)
+
+Place approved documents on a new page when the selected page has no safe space. Preserve existing content and return the workbook to the requesting client.
+
+## PublisherStudio 5.3.9 · Startled Stoat
+
+[Published release](https://github.com/Michi0403/BlazorPublisher/releases/tag/v539) · [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.3.9.md)
 
 ### Public downloads
 

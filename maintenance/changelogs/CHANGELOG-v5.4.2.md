@@ -22,6 +22,7 @@
 The fixes affect automatic chart field selection and video preview time. Existing publication field selections require separate review.
 
 - Shared the Linux user folder resolver between setup and the application. New profile directories are private.
+- Added a Ribbon action, D-pad row navigation and an inset focus ring. The left stick moves the selection or free cursor. A brief paw shows pointer presses and mapped controller buttons, with a still version for reduced motion.
 - Added contextual controller actions, directional focus, mapped button prompts, a touch and keyboard wheel and six localized label sets. Run `node tests/controller-actions.cjs` for the simulated input checks.
 - Raised contrast in Controls and made the editor and shell use the same controller module. Select page objects by cursor or cycle through them with the primary button.
 - Added a Menu wheel for focus, mode changes and per-controller button swaps. Run `node tests/controller-wheel.cjs` for the event checks. Physical input tests remain open.

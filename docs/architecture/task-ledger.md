@@ -6,7 +6,7 @@
 
 - **Partial** — Verify user folders from setup through first launch and File → Storage on SteamOS. Desktop, Gaming Mode and paired workbook acceptance remain open.
 
-- **Partial** — [Controller actions](../index.md#controller-shortcuts) use the focused surface, mapped button prompts and the existing editor commands. Check physical selection, movement, swapping, mixed input and focus return on the Deck.
+- **Partial** — [Controller actions](../index.md#controller-shortcuts) use the focused surface, mapped button prompts and the existing editor commands. Simulated frames cover cursor snapping, the ribbon return route and one paw per press. Check physical selection, movement, swapping, mixed input and focus return on the Deck.
 - **Partial** — The Steam Deck validation record in `maintenance/validation/VALIDATION-20261228-STEAMOS.md` covers the quarterly chart, spreadsheet formula and HTML output, FFmpeg conversion and the live video playhead. The web and Setup assemblies both reported 5.4.2.0. Test opening the saved publication and running the downloaded site in Edge, preserving heading semantics through RichEdit and operating the editor with actual gamepads and touch.
 
 ## 5.4.1 · Shy Shrew

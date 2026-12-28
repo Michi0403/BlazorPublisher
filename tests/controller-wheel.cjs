@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../src/PublisherStudio.Web/wwwroot/js/publisherInterop.js'), 'utf8');
-const start = source.indexOf('function createControllerWheel(');
+const start = source.indexOf('function createControllerPopup(');
 const end = source.indexOf('const publisherControllerStorageKey =', start);
 assert.ok(start >= 0 && end > start);
 const events = {}, saved = new Map(), pads = [];

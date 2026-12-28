@@ -1557,6 +1557,54 @@ function publisherConnectedGamepad() { try {
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:publisherConnectedGamepad', __javascriptError); return null; }}
 
 // Hold Menu and point, then release. Keep raw input out of the editor until the controls return to neutral.
+// DevExtreme owns modal focus containment, outside clicks, positioning and dismissal.
+// Keep the two small views mounted so focus moves never require a Blazor round trip.
+function createControllerPopup(diagnostics) {
+    const owner = document.querySelector?.('[data-pad-popup]');
+    const actions = document.querySelector?.('.pad-actions');
+    const navigation = document.querySelector?.('.pad-navigation');
+    let popup, current, onCancel, closing = false;
+    function hide() {
+        try {
+            current = onCancel = null;
+            if (!closing) popup?.hide();
+        } catch (error) { diagnostics.report('controller.popup.hide', error); }
+    }
+    function show(view, cancel) {
+        try {
+            if (!owner || !view || current) return;
+            if (!popup) {
+                popup = new globalThis.DevExpress.ui.dxPopup(owner, {
+                    visible: false, deferRendering: false, animation: null, showTitle: false, dragEnabled: false,
+                    hideOnOutsideClick: true, shading: true, shadingColor: 'rgba(3,17,31,.56)',
+                    wrapperAttr: { class: 'publisher-pad-popup' },
+                    width: 'auto', height: 'auto', maxWidth: '98vw', maxHeight: '98vh',
+                    onShown() {
+                        try {
+                            current?.querySelector('[data-pad-command="close"],[data-pad-action]:not([hidden])')?.focus({ preventScroll: true });
+                        } catch (error) { diagnostics.report('controller.popup.focus', error); }
+                    },
+                    onHiding() {
+                        try {
+                            closing = true; if (current) onCancel?.();
+                        } catch (error) { diagnostics.report('controller.popup.cancel', error); } finally { closing = false; }
+                    }
+                });
+            }
+            current = view;
+            onCancel = cancel;
+            actions.hidden = view !== actions;
+            navigation.hidden = view !== navigation;
+            popup.option('wrapperAttr', { class: 'publisher-pad-popup', 'aria-label': view.getAttribute('aria-label') });
+            popup.show();
+        } catch (error) {
+            hide();
+            diagnostics.report('controller.popup.show', error);
+        }
+    }
+    return { actions, navigation, show, hide, active: () => current };
+}
+
 function createControllerWheel(storageKey, diagnostics) {
     let identity = '', map = [], heldAt = null, overlay, bind, quiet = true, activeIndex = -1;
     const pressed = button => Boolean(button?.pressed || button?.value > .55);
@@ -1629,7 +1677,7 @@ function createControllerWheel(storageKey, diagnostics) {
     }
     function tick(pad, now, toggle, context) {
         try {
-            if (navigation?.open || actions?.open || !document.hasFocus()) { dismiss(); return true; }
+            if (surface.active() || !document.hasFocus()) { dismiss(); return true; }
             const menu = pressed(pad.raw[9]);
             if (quiet) {
                 quiet = pad.raw.some(pressed) || pad.axes.slice(0, 4).some(a => Math.abs(a) > .35);
@@ -1693,15 +1741,15 @@ function createControllerWheel(storageKey, diagnostics) {
         }
     }
     // Steam Input can deliver keyboard events even when the browser sees no Gamepad API device.
-    const actions = document.querySelector?.('dialog.pad-actions');
+    const surface = createControllerPopup(diagnostics);
+    const { navigation } = surface;
     let navigate;
-    const navigation = document.querySelector?.('dialog.pad-navigation');
     if (navigation) {
         let origin;
         function closeNavigation(command) {
             try {
-                if (!navigation.open) return;
-                navigation.close();
+                if (surface.active() !== navigation) return;
+                surface.hide();
                 const target = origin?.isConnected ? origin : document.body;
                 origin = null;
                 target.focus?.({ preventScroll: true });
@@ -1723,10 +1771,10 @@ function createControllerWheel(storageKey, diagnostics) {
         }
         function openNavigation(trigger) {
             try {
-                if (navigation.open || actions?.open) return;
+                if (surface.active()) return;
                 dismiss();
                 origin = trigger || document.activeElement;
-                navigation.showModal();
+                surface.show(navigation, closeNavigation);
             } catch (error) { diagnostics.report('controller.openNavigation', error); }
         }
         navigate = openNavigation;
@@ -1734,7 +1782,7 @@ function createControllerWheel(storageKey, diagnostics) {
             try {
                 const trigger = event.target.closest?.('[data-pad-open]');
                 if (trigger) openNavigation(trigger);
-                else if (navigation.open && navigation.contains(event.target)) {
+                else if (surface.active() === navigation && navigation.contains(event.target)) {
                     const button = event.target.closest?.('[data-pad-command]');
                     if (button) closeNavigation(button.dataset.padCommand);
                     else if (event.target === navigation) closeNavigation();
@@ -1745,7 +1793,7 @@ function createControllerWheel(storageKey, diagnostics) {
             try {
                 if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
                 const shortcut = event.shiftKey && event.key === 'F8';
-                if (!navigation.open) {
+                if (surface.active() !== navigation) {
                     if (!shortcut || event.repeat || event.target.closest?.('input, textarea, select, iframe, [role="textbox"], [role="slider"], [role="combobox"], [contenteditable]:not([contenteditable="false"]), .dxreControl, .dxreRoot')) return;
                     event.preventDefault();
                     event.stopImmediatePropagation();
@@ -1761,25 +1809,22 @@ function createControllerWheel(storageKey, diagnostics) {
                 else closeNavigation();
             } catch (error) { diagnostics.report('controller.navigationKey', error); }
         }, true);
-        navigation.addEventListener('cancel', () => closeNavigation());
         window.addEventListener('blur', () => closeNavigation());
     }
     window.addEventListener('blur', dismiss);
     window.addEventListener('gamepaddisconnected', event => { if (event.gamepad.index === activeIndex) dismiss(); });
     document.addEventListener('pointerdown', () => { if (overlay || heldAt !== null) dismiss(); }, true);
     document.addEventListener('keydown', event => { if (event.key === 'Escape') dismiss(); }, true);
-    return { read, tick, dismiss, navigate, busy: () => Boolean(actions?.open || navigation?.open) || quiet || heldAt !== null || Boolean(overlay) || pressed(navigator.getGamepads?.()[activeIndex]?.buttons?.[9]) || !document.hasFocus() };
+    return { read, tick, dismiss, navigate, surface, busy: () => Boolean(surface.active()) || quiet || heldAt !== null || Boolean(overlay) || pressed(navigator.getGamepads?.()[activeIndex]?.buttons?.[9]) || !document.hasFocus() };
 }
 
 // The hosts supply action names and callbacks. Device-specific labels never decide what an action does.
 function createPadActions(wheel, diagnostics, host) {
-    const menu = document.querySelector('dialog.pad-actions');
-    const navigation = document.querySelector('dialog.pad-navigation');
+    const { actions: menu, navigation, active: activeDialog } = wheel.surface;
     const prompts = document.querySelector('.pad-prompts');
     const labels = Object.fromEntries([...menu.querySelectorAll('[data-pad-label]')].map(el => [el.dataset.padLabel, el.textContent]));
     const targets = 'button,a[href],summary,[role="button"],[role="tab"],[role="menuitem"],[tabindex],input,textarea,select';
     const blocked = '[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],:disabled';
-    const activeDialog = () => menu.open ? menu : navigation.open ? navigation : null;
     const visible = el => !el.closest(blocked) && el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
     let previous = [], direction = '', repeatAt = 0, target, signature, device, origin, active = false;
     let bindings = new Map(), ready = false, nextPaint = 0;
@@ -1808,12 +1853,8 @@ function createPadActions(wheel, diagnostics, host) {
         prompts.hidden = true;
         delete document.documentElement.dataset.padActive;
     }
-    function item(name, key, pad, interactive) {
-        const entry = document.createElement(interactive ? 'button' : 'span');
-        if (interactive) {
-            entry.type = 'button';
-            entry.dataset.padAction = name;
-        }
+    function item(name, key, pad) {
+        const entry = document.createElement('span');
         if (key != null) {
             const badge = document.createElement('kbd');
             badge.textContent = glyph(pad, key);
@@ -1823,8 +1864,8 @@ function createPadActions(wheel, diagnostics, host) {
         return entry;
     }
     function leave() {
-        if (!menu.open) return;
-        menu.close();
+        if (activeDialog() !== menu) return;
+        wheel.surface.hide();
         if (origin?.isConnected) origin.focus?.({ preventScroll: true });
         origin = null;
         bindings.clear();
@@ -1842,14 +1883,20 @@ function createPadActions(wheel, diagnostics, host) {
                 ['Navigation', () => wheel.navigate()], ['Close', () => {}]]);
             const shortcuts = new Map([...screen.hints, [mode, 8], ['Close', 1]]);
             menu.querySelector('.pad-scope').textContent = labels[screen.scope];
-            menu.querySelector('.pad-choices').replaceChildren(...[...bindings.keys()].map(name => item(name, shortcuts.get(name), pad, true)));
+            for (const button of menu.querySelectorAll('[data-pad-action]')) {
+                const name = button.dataset.padAction;
+                button.hidden = !bindings.has(name);
+                const badge = button.querySelector('kbd');
+                badge.hidden = !shortcuts.has(name);
+                badge.textContent = badge.hidden ? '' : glyph(pad, shortcuts.get(name));
+            }
             menu.querySelector('footer').replaceChildren(item('Browse', '✚', pad), item('Choose', 0, pad), item('Back', 1, pad));
             prompts.hidden = true;
             signature = '';
             mark(null);
             ready = false;
             wheel.dismiss();
-            menu.showModal();
+            wheel.surface.show(menu, leave);
         } catch (error) { diagnostics.report('controller.actions.open', error); }
     }
     function focus(key, dialog) {
@@ -1885,7 +1932,7 @@ function createPadActions(wheel, diagnostics, host) {
             const dialog = activeDialog();
             if (!pad || !document.hasFocus() || (blockedInput && !dialog)) {
                 if (active) hide();
-                if (menu.open && !document.hasFocus()) leave();
+                if (activeDialog() === menu && !document.hasFocus()) leave();
                 ready = false;
                 return true;
             }
@@ -1916,7 +1963,7 @@ function createPadActions(wheel, diagnostics, host) {
                 signature = '';
                 mark(document.activeElement);
                 if (back) {
-                    if (menu.open) leave();
+                    if (activeDialog() === menu) leave();
                     else navigation.querySelector('[data-pad-command="close"]').click();
                     return true;
                 }
@@ -1950,7 +1997,7 @@ function createPadActions(wheel, diagnostics, host) {
                 }
             }
             if (dir && (dir !== direction || now >= repeatAt)) {
-                if (navigation.open) {
+                if (activeDialog() === navigation) {
                     const command = { left: 'previous', right: 'next', up: 'up', down: 'down' }[dir];
                     navigation.querySelector('[data-pad-command="' + command + '"]').focus();
                 } else focus(dir, dialog);
@@ -1967,7 +2014,7 @@ function createPadActions(wheel, diagnostics, host) {
     document.addEventListener('click', event => {
         try {
             if (event.target.closest?.('[data-pad-actions]')) { open(); return; }
-            if (!menu.open) return;
+            if (activeDialog() !== menu) return;
             const button = event.target.closest?.('[data-pad-action]');
             const action = button && menu.contains(button) && bindings.get(button.dataset.padAction);
             if (action || event.target === menu) { leave(); event.stopPropagation(); }
@@ -1977,7 +2024,7 @@ function createPadActions(wheel, diagnostics, host) {
     document.addEventListener('keydown', event => {
         try {
             if (event.isTrusted && active) hide();
-            if (!menu.open || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+            if (activeDialog() !== menu || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
             if (event.key === 'Escape') leave();
             else if (event.key.startsWith('Arrow')) focus(event.key.slice(5).toLowerCase(), menu);
             else if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -1986,7 +2033,6 @@ function createPadActions(wheel, diagnostics, host) {
             event.stopImmediatePropagation();
         } catch (error) { diagnostics.report('controller.actions.key', error); }
     }, true);
-    menu.addEventListener('cancel', leave);
     window.addEventListener('blur', () => { leave(); hide(); ready = false; });
     window.addEventListener('gamepaddisconnected', event => {
         if (event.gamepad.index === device) { leave(); hide(); device = null; ready = false; }
@@ -2021,7 +2067,7 @@ function padCanvas() {
         const stage = document.getElementById('publisher-stage');
         const state = stage && canvasStates.get(stage);
         if (!state || !canvasInteractionEnabled(state) || state.operation || stage.closest('[inert],[hidden],.canvas-interaction-suspended')
-            || [...document.querySelectorAll('dialog[open]:not(.pad-actions),[aria-modal="true"]')].some(el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible')) return null;
+            || [...document.querySelectorAll('[aria-modal="true"]')].some(el => !el.closest('.publisher-pad-popup') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible')) return null;
         return state;
     } catch (error) { publisherStudioDiagnostics.report('controller.canvas', error); return null; }
 }
@@ -2347,7 +2393,7 @@ function ensurePublisherControllerInput() { try {
         if (event.target.closest?.('[data-pad-switch]')) toggleMode();
     } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padSwitch', error); }}, { signal, capture: true });
     document.addEventListener('keydown', event => { try {
-        if (event.isComposing || event.repeat || document.querySelector('dialog[open]') || publisherNativeInputOwnsInteraction()) return;
+        if (event.isComposing || event.repeat || actionWheel.surface.active() || publisherNativeInputOwnsInteraction()) return;
         check('keys');
         if (event.key === 'F8' && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey
             && document.querySelector('.publisher-pad-readout')) {

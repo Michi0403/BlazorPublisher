@@ -28,7 +28,11 @@ function element(x = 0, y = 0) {
 }
 const a = element(), b = element(120, 0), c = element(5, 80);
 const prompts = element(), choices = element(), navigation = element(), actions = element();
-actions.querySelectorAll = () => labels.map(textContent => ({ textContent, dataset: { padLabel: textContent } }));
+if (!local) choices.children = ['Context', 'Cursor', 'Direct', 'Navigation', 'Close'].map(padAction => ({
+    ...element(), dataset: { padAction }, querySelector: () => element()
+}));
+actions.querySelectorAll = selector => selector === '[data-pad-action]' ? choices.children :
+    labels.map(textContent => ({ textContent, dataset: { padLabel: textContent } }));
 actions.querySelector = selector => selector === '.pad-choices' ? choices : element();
 actions.showModal = () => { actions.open = true; choices.children[0].focus(); };
 actions.close = () => { actions.open = false; };
@@ -45,6 +49,10 @@ const make = vm.runInNewContext(source.slice(start, end) + '\ncreatePadActions',
 const pad = { buttons: Array.from({ length: 17 }, () => ({})), axes: [0,0], index: 0,
     mapping: 'standard', physical: Array.from({ length: 17 }, (_, i) => i) };
 const wheel = { read: () => pad, busy: () => false, dismiss() {} };
+wheel.surface = {
+    actions, navigation, active: () => actions.open ? actions : null,
+    show: view => view.showModal(), hide: () => actions.close()
+};
 let selected = false, back = 0;
 const input = make(wheel, { report(name, error) { throw error; } }, {
     editor: () => false, back: () => { back++; }, cursor: () => false,

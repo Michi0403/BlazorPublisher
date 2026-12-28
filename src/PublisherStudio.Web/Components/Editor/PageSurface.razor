@@ -50,7 +50,7 @@
 
     @if (showControllerCheck)
     {
-        <section class="publisher-pad-check" aria-label='@Localization.Get("Pad.Title")' @onclick:stopPropagation="true"
+        <div class="publisher-pad-check" role="region" aria-label='@Localization.Get("Pad.Title")' @onclick:stopPropagation="true"
                  data-none="@Localization.Get("Pad.None")" data-keys="@Localization.Get("Pad.Keys")"
                  data-pointer="@Localization.Get("Pad.Pointer")" data-touch="@Localization.Get("Pad.Touch")"
                  data-unavailable="@Localization.Get("Pad.Unavailable")">
@@ -66,7 +66,7 @@
                 </div>
                 <p>@Localization.Get("Pad.Help")</p>
             </div>
-        </section>
+        </div>
     }
 
     <div id="publisher-scroll-area" class="page-scroll-area">

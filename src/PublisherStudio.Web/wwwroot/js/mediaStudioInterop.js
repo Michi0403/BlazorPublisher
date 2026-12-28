@@ -945,10 +945,11 @@ function videoTimeAt(overlay, clientX, clampToSelection = false) { try {
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/mediaStudioInterop.js:videoTimeAt@527', __javascriptError); throw __javascriptError; }}
 
 function formatMediaTime(seconds) { try {
-    const safe = Math.max(0, Number(seconds) || 0);
-    const minutes = Math.floor(safe / 60);
-    const remainder = safe - minutes * 60;
-    return `${minutes}:${remainder.toFixed(1).padStart(4, '0')}`;
+    const tenths = Math.round(Math.max(0, Number(seconds) || 0) * 10);
+    const hours = Math.floor(tenths / 36000);
+    const minutes = Math.floor(tenths / 600) % 60;
+    const prefix = hours ? `${hours}:${String(minutes).padStart(2, '0')}` : String(minutes);
+    return `${prefix}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/mediaStudioInterop.js:formatMediaTime@537', __javascriptError); throw __javascriptError; }}
 
 function syncVideoSelectionControls(overlay, start, end, pointSelection) { try {
@@ -982,7 +983,7 @@ function syncVideoSelectionControls(overlay, start, end, pointSelection) { try {
     const sequenceDuration = Math.max(.01, Number(overlay?.dataset?.sequenceDuration) || 0);
     const segmentTimelineStart = Math.max(0, Number(overlay?.dataset?.segmentTimelineStart) || 0);
     const segmentSourceStart = Math.max(0, Number(overlay?.dataset?.segmentSourceStart) || 0);
-    const playbackRate = Math.max(.1, Number(overlay?.dataset?.playbackRate) || 1);
+    const playbackRate = Math.max(.0001, Number(overlay?.dataset?.segmentEffectiveRate) || Number(overlay?.dataset?.playbackRate) || 1);
     const timelineStart = segmentTimelineStart + Math.max(0, Number(start) - segmentSourceStart) / playbackRate;
     const timelineEnd = segmentTimelineStart + Math.max(0, Number(end) - segmentSourceStart) / playbackRate;
     if (detail) detail.textContent = pointSelection
@@ -1065,8 +1066,11 @@ function setVideoPlayheadVisual(overlay, sourceSeconds) { try {
     const sequenceDuration = Math.max(.01, Number(overlay?.dataset?.sequenceDuration) || 0);
     const segmentTimelineStart = Math.max(0, Number(overlay?.dataset?.segmentTimelineStart) || 0);
     const segmentSourceStart = Math.max(0, Number(overlay?.dataset?.segmentSourceStart) || 0);
-    const playbackRate = Math.max(.1, Number(overlay?.dataset?.playbackRate) || 1);
-    const timelineSeconds = segmentTimelineStart + Math.max(0, current - segmentSourceStart) / playbackRate;
+    const playbackRate = Math.max(.0001, Number(overlay?.dataset?.segmentEffectiveRate) || Number(overlay?.dataset?.playbackRate) || 1);
+    const timelineSeconds = Math.min(sequenceDuration, segmentTimelineStart + Math.max(0, current - segmentSourceStart) / playbackRate);
+    // Keep playback local to the preview. Only an explicit edit commits a new position to Blazor.
+    const sequenceReadout = document.getElementById('media-studio-sequence-time');
+    if (sequenceReadout) sequenceReadout.textContent = formatMediaTime(timelineSeconds);
     const sequencePlayhead = document.getElementById('media-studio-sequence-playhead');
     if (sequencePlayhead instanceof HTMLElement) {
         sequencePlayhead.style.left = `${Math.max(0, Math.min(100, timelineSeconds / sequenceDuration * 100))}%`;

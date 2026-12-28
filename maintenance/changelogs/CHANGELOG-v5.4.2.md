@@ -24,3 +24,5 @@ No new canvas objects, layer commands or render and export behavior are planned.
 - Added a canvas input check, keyboard mode switch and Linux profile FFmpeg discovery. SteamOS setup avoids system package changes.
 - Add an optional native Flatpak bundle and verify requested Linux package names on resume. Package installation and updates remain untested.
 - Keep alphanumeric labels such as Q1 out of the numeric chart measures when importing quarterly data.
+- Match PublisherStudio Setup to the web version and check the existing 1-Wire traffic and version contract during local development builds.
+- Synchronize the Video Studio playhead label and marker during preview. Account for the selected segment speed and roll over the displayed time at minute and hour boundaries.

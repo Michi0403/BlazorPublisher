@@ -45,6 +45,7 @@ $packageDirectory = Join-Path $root "packages"
 
 # Report narrow protocol/wiring findings without blocking local development.
 & (Join-Path $root "build/Assert-OneWireArchitecture.ps1")
+& (Join-Path $root "build/Assert-OneWireTrafficFile.ps1")
 & (Join-Path $root "build/Assert-InstallerWorkflow.ps1")
 
 function Invoke-DotNet {

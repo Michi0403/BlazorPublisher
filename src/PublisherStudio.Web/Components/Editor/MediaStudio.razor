@@ -188,6 +188,7 @@
                                      data-sequence-duration="@Inv(SequenceDuration)"
                                      data-segment-timeline-start="@Inv(SelectedSegmentTimelineStart)"
                                      data-segment-source-start="@Inv(SelectedSegmentSourceStart)"
+                                     data-segment-effective-rate="@Inv(SelectedSegmentEffectiveRate)"
                                      data-playback-rate="@Inv(_playbackRate)"
                                      data-volume="@Inv(_volume)"
                                      data-muted="@(_muted ? "true" : "false")"
@@ -429,7 +430,7 @@
                             </div>
                             <div class="media-sequence-status">
                                 <span><b>@LT("Mode:")</b> @MouseModeLabel</span>
-                                <span><b>@LT("Playhead:")</b> @Time(_playhead)</span>
+                                <span><b>@LT("Playhead:")</b> <span id="media-studio-sequence-time">@Time(_playhead)</span></span>
                                 <span><b>@LT("Selected:")</b> @SelectedSectionSummary</span>
                             </div>
                         </div>

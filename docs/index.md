@@ -74,6 +74,10 @@ Setup and the application use `$XDG_DATA_HOME/PublisherStudio` or `~/.local/shar
 Check that the desktop and Steam shortcuts use the same absolute data home before starting.
 Check **File → Storage** and the path report in `Configuration/path-layout.json`. Media and project folders follow your configured paths.
 
+### Video Studio preview
+
+The video overlay shows source time. **Playhead** under the sequence follows the marker in project time, including the clip's trim, position and playback speed. Use the timeline to commit an edit. Playing the preview alone leaves the publication unchanged.
+
 ### Controller shortcuts
 
 Use a standard browser gamepad layout. Press and release a button to connect. If Steam Input

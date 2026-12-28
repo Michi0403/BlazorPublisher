@@ -5923,7 +5923,7 @@ dxbl-popup-root > dxbl-popup-cell > dxbl-modal dxbl-modal-dialog.dxbl-popup .dxb
 
 /* This status display never receives the mouse or takes focus from an editor. */
 .controller-action-wheel {
-    position: fixed; z-index: 2147483645; top: 50%; left: 50%;
+    position: fixed; z-index: var(--publisher-z-notification); top: 50%; left: 50%;
     transform: translate(-50%, -50%); pointer-events: none;
     width: min(90vw, 82dvh, 23rem); aspect-ratio: 1;
     display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
@@ -6007,7 +6007,7 @@ dxbl-popup-root > dxbl-popup-cell > dxbl-modal dxbl-modal-dialog.dxbl-popup .dxb
     font: 500 15px/1.35 system-ui, sans-serif; box-shadow: 0 6px 22px #041e3690;
 }
 .pad-prompts {
-    position: fixed; z-index: 2147483600; left: 50%; transform: translateX(-50%);
+    position: fixed; z-index: var(--publisher-z-chrome); left: 50%; transform: translateX(-50%);
     bottom: max(8px, env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 16px);
     display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; padding: 7px 12px;
     pointer-events: none; border-radius: 12px;
@@ -6108,7 +6108,7 @@ html body .pointer-state-indicator .publisher-pad-trigger:is(:hover, :focus, [ar
 /* Short-lived input feedback stays outside the authored page and never takes a hit. */
 .pad-press-paw {
     position: fixed !important; pointer-events: none !important; user-select: none;
-    z-index: 2147483646; width: 36px; height: 36px; margin: -18px 0 0 -18px;
+    z-index: var(--publisher-z-tooltip); width: 36px; height: 36px; margin: -18px 0 0 -18px;
     background: url('../icons/paw-cursor.svg') center / contain no-repeat;
     filter: drop-shadow(0 1px 2px #122746a6); animation: pad-press 420ms ease-out both;
 }

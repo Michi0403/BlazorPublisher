@@ -7011,7 +7011,8 @@ function websitePresentationRuntime() { try {
         clickGroups = [];
      } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:cancelPlayback@5425', __javascriptError); throw __javascriptError; }};
     const fitPages = () => { try {
-        const controlsHeight = controls && !controls.hidden ? 62 : 18;
+        const controlsHeight = controls && !controls.hidden ? controls.offsetHeight + 20 : 0;
+        stage.style.top = 'calc(50% - ' + controlsHeight / 2 + 'px)';
         const scale = Math.min(
             (innerWidth - 32) / frameWidth,
             (innerHeight - controlsHeight - 24) / frameHeight,
@@ -7123,8 +7124,9 @@ function websitePresentationRuntime() { try {
 
     const controls = document.createElement('nav');
     controls.className = 'ps-controls';
+    controls.setAttribute('aria-label', 'Presentation');
     controls.hidden = !showControls;
-    controls.innerHTML = '<button type="button" data-ps-previous title="Previous page">‹</button><button type="button" data-ps-replay title="Replay page">↻</button><span data-ps-counter></span><button type="button" data-ps-next title="Next page">›</button><button type="button" data-ps-fullscreen title="Full screen">⛶</button>';
+    controls.innerHTML = '<button type="button" data-ps-previous aria-label="Previous page" title="Previous page">‹</button><button type="button" data-ps-replay aria-label="Replay page" title="Replay page">↻</button><span data-ps-counter role="status" aria-atomic="true"></span><button type="button" data-ps-next aria-label="Next page" title="Next page">›</button><button type="button" data-ps-fullscreen aria-label="Full screen" title="Full screen">⛶</button>';
     document.body.appendChild(controls);
     const previousButton = controls.querySelector('[data-ps-previous]');
     const nextButton = controls.querySelector('[data-ps-next]');
@@ -7223,14 +7225,88 @@ function websitePresentationRuntime() { try {
     };
 
     addEventListener('resize', fitPages);
-    addEventListener('keydown', event => { try {
-        if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); if (!runNextClickGroup()) goNext(); }
-        else if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); goPrevious(); }
-        else if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); if (!runNextClickGroup()) goNext(); }
-        else if (event.key.toLowerCase() === 'r') replayCurrent();
-        else if (event.key === 'Home') showPage(0, -1, true);
-        else if (event.key === 'End') showPage(pages.length - 1, 1, true);
-     } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:callback:addEventListener@5643', __javascriptError); throw __javascriptError; }});
+    // The exported presentation runs without the editor shell. Use the same playback
+    // commands for keys and standard gamepads, leaving widgets and media in control.
+    function bindPresentationInput() {
+        try {
+            const ownsInput = target => Boolean(target?.closest?.('audio[controls],video[controls],input,select,textarea,iframe,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="slider"],[role="grid"],[role="combobox"],[role="dialog"],.ps-pointer-owner,[data-panel-root]'));
+            let advancing = false;
+            async function turn(forward, skipSteps = false) {
+                try {
+                    if (advancing || (forward && !skipSteps && runNextClickGroup())) return;
+                    advancing = true;
+                    try { await (forward ? goNext() : goPrevious()); }
+                    finally { advancing = false; }
+                } catch (error) { publisherStudioDiagnostics.report('presentation.turn', error); }
+            }
+            addEventListener('keydown', event => {
+                try {
+                    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+                        || ownsInput(event.target) || (nativePresentationControlOwnsClick(event) && !controls.contains(event.target))) return;
+                    if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); void turn(true); }
+                    else if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); void turn(false); }
+                    else if (event.key === ' ' || event.key === 'Enter') {
+                        if (controls.contains(event.target)) return;
+                        event.preventDefault();
+                        if (!event.repeat) void turn(true);
+                    } else if (event.key.toLowerCase() === 'r') replayCurrent();
+                    else if (event.key === 'Home') showPage(0, -1, true);
+                    else if (event.key === 'End') showPage(pages.length - 1, 1, true);
+                } catch (error) { publisherStudioDiagnostics.report('presentation.key', error); }
+            });
+            if (!showControls || typeof navigator.getGamepads !== 'function' || window.self !== window.top) return;
+            let frame = 0, armed = false;
+            function reset() {
+                try {
+                    if (frame) cancelAnimationFrame(frame);
+                    frame = 0;
+                    armed = false;
+                    delete controls.dataset.padDirection;
+                } catch (error) { publisherStudioDiagnostics.report('presentation.reset', error); }
+            }
+            function poll() {
+                try {
+                    frame = 0;
+                    if (document.hidden || !document.hasFocus()) { reset(); return; }
+                    const pads = Array.from(navigator.getGamepads()).filter(pad => pad?.connected && pad.mapping === 'standard');
+                    if (!pads.length) { reset(); return; }
+                    const down = index => pads.some(pad => pad.buttons[index]?.pressed);
+                    const next = down(15) || down(5), previous = down(14) || down(4);
+                    if (!next && !previous) {
+                        if (!armed) delete controls.dataset.padDirection;
+                        armed = true;
+                    } else if (armed) {
+                        armed = false;
+                        if (next !== previous && !ownsInput(document.activeElement)) {
+                            controls.dataset.padDirection = next ? 'next' : 'previous';
+                            void turn(next, down(5));
+                        }
+                    }
+                    frame = requestAnimationFrame(poll);
+                } catch (error) {
+                    reset();
+                    if (error.name !== 'SecurityError') publisherStudioDiagnostics.report('presentation.gamepad', error);
+                }
+            }
+            function start() {
+                try { if (!frame) poll(); }
+                catch (error) { publisherStudioDiagnostics.report('presentation.start', error); }
+            }
+            function reconnect() {
+                try { reset(); start(); }
+                catch (error) { publisherStudioDiagnostics.report('presentation.reconnect', error); }
+            }
+            addEventListener('gamepadconnected', reconnect);
+            addEventListener('gamepaddisconnected', reconnect);
+            addEventListener('focus', start);
+            addEventListener('pageshow', start);
+            addEventListener('blur', reset);
+            addEventListener('pagehide', reset);
+            document.addEventListener('visibilitychange', reconnect);
+            start();
+        } catch (error) { publisherStudioDiagnostics.report('presentation.input', error); }
+    }
+    bindPresentationInput();
     fitPages();
     shells[0].hidden = false;
     shells[0].classList.add('active');
@@ -9303,7 +9379,10 @@ body{margin:0;font-family:Segoe UI,system-ui,sans-serif;user-select:text}
 .website-publication .text-frame-content{user-select:text}
 .ps-pointer-passive{pointer-events:none!important}.ps-interactive{cursor:pointer}.ps-interactive:hover{outline:2px solid #48a7e8aa;outline-offset:2px}.ps-action-hidden{visibility:hidden!important;pointer-events:none!important}
 .ps-controls{position:fixed;z-index:1000;left:50%;bottom:14px;display:flex;align-items:center;gap:7px;min-height:38px;padding:6px 9px;border:1px solid #ffffff38;border-radius:999px;background:#111827dd;box-shadow:0 6px 24px #0009;transform:translateX(-50%);backdrop-filter:blur(10px)}
-.ps-controls[hidden]{display:none!important}.ps-controls button{display:grid;place-items:center;width:31px;height:31px;padding:0;border:1px solid #ffffff38;border-radius:50%;color:#fff;background:#ffffff12;font:600 18px/1 Segoe UI,system-ui,sans-serif;cursor:pointer}.ps-controls button:hover{background:#ffffff2c}.ps-controls button:disabled{opacity:.35;cursor:default}.ps-controls span{min-width:58px;color:#e5e7eb;text-align:center;font-size:12px}
+.ps-controls[hidden]{display:none!important}.ps-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #ffffff38;border-radius:50%;color:#fff;background:#ffffff12;font:600 18px/1 Segoe UI,system-ui,sans-serif;cursor:pointer}.ps-controls button:hover{background:#ffffff2c}
+.ps-controls button:focus-visible,.ps-controls[data-pad-direction="previous"] [data-ps-previous],.ps-controls[data-pad-direction="next"] [data-ps-next]{color:#10283e;background:#b7eeff;outline:2px solid white;outline-offset:1px}
+@media (max-width:320px){.ps-controls{gap:2px;padding:4px}.ps-controls span{min-width:42px}}
+.ps-controls button:disabled{opacity:.35;cursor:default}.ps-controls span{min-width:min(58px,16vw);color:#e5e7eb;text-align:center;font-size:14px}
 @media (prefers-reduced-motion:reduce){.ps-slide,.website-publication [data-publication-element]{animation-duration:.001ms!important;animation-delay:0ms!important}}
 @media print{html,body{width:auto;height:auto;overflow:visible!important;background:#fff!important}.website-publication{position:static;display:block!important;overflow:visible}.ps-stage{position:static;left:auto;top:auto;width:auto!important;height:auto!important;overflow:visible;transform:none!important;box-shadow:none}.ps-slide,.ps-slide[hidden]{position:relative;display:block!important;inset:auto;overflow:hidden;break-after:page}.website-publication .print-page{position:relative;left:auto;top:auto;margin:0 auto;box-shadow:none;transform:none!important}.ps-controls{display:none!important}}
 `;

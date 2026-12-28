@@ -91,6 +91,8 @@ Press and release a gamepad button. The first press connects the device. Wait fo
 - To swap, release the buttons and press two individually. Menu cancels. To reset, choose Swap, press View, release it, then press Menu. Menu and the system button stay reserved. Mappings stay in this browser for this controller model and site.
 - For a keyboard layout, use **Shift+F8** outside text fields, then arrows and Enter for focus or scrolling. Escape closes the wheel. Touch can choose an action directly. When switching controllers, release the previous device first.
 
+In an exported presentation with playback controls visible, use a standard gamepad in the focused browser window. Press D-pad right to run the next animation or advance. D-pad left returns to the previous page. The shoulder buttons go directly to the previous or next page. Release before stepping again. The player leaves fields, video controls and embedded panels in charge of their own input. For other layouts, map the arrow keys in Steam Input. The exported player does not read the editor’s saved button swaps.
+
 If Steam sends only pointer events, choose **Gamepad with Mouse Trackpad** for the Edge Steam shortcut. For Edge Flatpak on Steam Deck, [Microsoft’s setup guide](https://support.microsoft.com/en-gb/edge/xbox-cloud-gaming-in-microsoft-edge-with-steam-deck) includes read-only access to `/run/udev`. Fully exit Edge and its installed web apps after changing permissions.
 
 #### Input design

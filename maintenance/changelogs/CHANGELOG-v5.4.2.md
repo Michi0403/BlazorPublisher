@@ -8,6 +8,7 @@
 
 - [x] [Steam Deck browser checks](../validation/VALIDATION-20261228-STEAMOS.md) for a new Quarterly Sales chart, an ASP.NET Core worksheet with a formula totaling eight, and the exported presentation's embedded chart and table.
 - [x] Check converted MP4 playback and verify that the video playhead label and marker agree during playback and pause.
+- [ ] Check the exported presentation controls with a physical controller and touch. Run `node tests/presentation-controls.cjs` for standard button events and keyboard ownership.
 - [ ] Reopen the editable file in Edge, run the downloaded HTML and verify the original heading element survives a DOCX round trip.
 
 - [ ] Verify quarterly labels stay text and Revenue is the first numeric measure in the editor and exported website. Check locales, explicit mappings and existing files.
@@ -22,6 +23,7 @@
 The fixes affect automatic chart field selection and video preview time. Existing publication field selections require separate review.
 
 - Shared the Linux user folder resolver between setup and the application. New profile directories are private.
+- Exported presentations use 44 px controls, announce page changes and support standard D-pad and shoulder buttons. Enter and Space activate the focused player button.
 - Added a Ribbon action, D-pad row navigation and an inset focus ring. The left stick moves the selection or free cursor. A brief paw shows pointer presses and mapped controller buttons, with a still version for reduced motion.
 - Added contextual controller actions, directional focus, mapped button prompts, a touch and keyboard wheel and six localized label sets. Run `node tests/controller-actions.cjs` for the simulated input checks.
 - Raised contrast in Controls and made the editor and shell use the same controller module. Select page objects by cursor or cycle through them with the primary button.

@@ -75,3 +75,9 @@ Use `--release-source website` for direct downloads, `--release-source github` f
 [Setup guide](src/PublisherStudio.InstallerConsole/README.md#windows-release-source) · [Changelog](maintenance/changelogs/CHANGELOG-v5.3.7.md) · [Qualification](docs/architecture/task-ledger.md)
 
 Michi0403 pioneered PublisherStudio and its integration with LocalGPT. This release text was written and contributed by Codex.
+
+## Linux content rating review for 5.4.2
+
+Review Streaming Studio with chat and broadcasting enabled. Platform chat can show and send unmoderated messages. Broadcasters can transmit live audio and video without a required moderator. Platform account names can identify participants and the operator can send identifiable data to a configured service. This accounts for the four intense social attributes. Local editing alone needs none of those connections.
+
+Use the [OARS questions](https://hughsie.github.io/oars/generate.html) for the capabilities and examples that ship. Revisit the MetaInfo file in `build/flatpak` when sample content, communications, payments, data sharing or provider defaults change. Check the Flatpak and AppImage metadata with AppStream. Regional labels vary. These attributes cannot predict imported content or live model responses. For Steam, complete the [separate content survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey) including AI features and safeguards before submission.

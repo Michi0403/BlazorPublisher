@@ -2021,7 +2021,7 @@ function padCanvas() {
         const stage = document.getElementById('publisher-stage');
         const state = stage && canvasStates.get(stage);
         if (!state || !canvasInteractionEnabled(state) || state.operation || stage.closest('[inert],[hidden],.canvas-interaction-suspended')
-            || document.querySelector('dialog[open]:not(.pad-actions),[aria-modal="true"]:not([hidden])')) return null;
+            || [...document.querySelectorAll('dialog[open]:not(.pad-actions),[aria-modal="true"]')].some(el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible')) return null;
         return state;
     } catch (error) { publisherStudioDiagnostics.report('controller.canvas', error); return null; }
 }

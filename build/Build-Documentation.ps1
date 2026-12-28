@@ -1094,6 +1094,22 @@ function Find-PublisherStudioDocumentationBrowser {
         $candidates.Add([pscustomobject]@{ Path = $env:PUBLISHERSTUDIO_DOCUMENTATION_BROWSER; Name = "configured-browser" })
     }
 
+    # Prefer the print-only browser provisioned in the documentation cache on Linux.
+    if ([Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Linux)) {
+        foreach ($browserRoot in @($env:PLAYWRIGHT_BROWSERS_PATH, $playwrightBrowserRoot)) {
+            if ([string]::IsNullOrWhiteSpace($browserRoot) -or -not [IO.Path]::IsPathFullyQualified($browserRoot) -or
+                -not [IO.Directory]::Exists($browserRoot)) { continue }
+            foreach ($build in @(Get-ChildItem -LiteralPath $browserRoot -Directory -Filter 'chromium_headless_shell-*' |
+                Where-Object { $_.Name -match '^chromium_headless_shell-[0-9]+$' } |
+                Sort-Object -Property { [long]($_.Name.Split('-')[-1]) } -Descending)) {
+                $shell = [IO.Path]::Combine($build.FullName, 'chrome-headless-shell-linux64', 'chrome-headless-shell')
+                if ([IO.File]::Exists($shell)) {
+                    $candidates.Add([pscustomobject]@{ Path = $shell; Name = 'Chromium Headless Shell' })
+                }
+            }
+        }
+    }
+
     $programFilesX86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
     if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles)) {
         $candidates.Add([pscustomobject]@{ Path = (Join-Path $env:ProgramFiles "Microsoft\Edge\Application\msedge.exe"); Name = "Microsoft Edge" })
@@ -2678,11 +2694,13 @@ if ($documentationSerializeHeavyStages) {
 }
 New-Item -ItemType Directory -Path $documentationWorkRoot -Force | Out-Null
 
-@($manifestPath, $configPath, $PSCommandPath) | ForEach-Object {
-    if (Test-Path -LiteralPath $_) { Unblock-File -LiteralPath $_ -ErrorAction SilentlyContinue }
-}
-Get-ChildItem -LiteralPath $docsRoot -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
-    Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue
+if ($documentationWindowsHost) {
+    @($manifestPath, $configPath, $PSCommandPath) | ForEach-Object {
+        if (Test-Path -LiteralPath $_) { Unblock-File -LiteralPath $_ -ErrorAction SilentlyContinue }
+    }
+    Get-ChildItem -LiteralPath $docsRoot -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+        Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue
+    }
 }
 
 $publishRoots = [System.Collections.Generic.List[string]]::new()

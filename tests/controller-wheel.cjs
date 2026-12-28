@@ -63,3 +63,41 @@ assert.equal(wheel.read().buttons[12].pressed,true,'raw Linux hat up');
 pads[0].axes[7]=0; pads[0].axes[6]=1;
 assert.equal(wheel.read().buttons[15].pressed,true,'raw Linux hat right');
 console.log('Linux raw hat axes and neutral triggers passed.');
+
+// Exercise the real popup coordinator separately from the input adapter's dialog stub.
+const view = () => ({ hidden:true, getAttribute:()=> 'Controls', querySelector:()=>null });
+const views = { '[data-pad-popup]':{}, '.pad-actions':view(), '.pad-navigation':view() };
+let popup, cancellations = 0;
+class Popup {
+    constructor(owner, options) { popup = this; this.options = options; }
+    option(name, value) { if (arguments.length === 2) this.options[name] = value; return this.options[name]; }
+    show() { this.options.visible = true; this.options.onShown(); }
+    hide() { this.options.visible = false; this.options.onHidden(); }
+}
+const createPopup = vm.runInNewContext(source.slice(start,source.indexOf('function createControllerWheel(',start))+'\ncreateControllerPopup', {
+    DevExpress:{ui:{dxPopup:Popup}},document:{querySelector:key=>views[key]}
+});
+const surface = createPopup({ report(name, error) { throw error; } });
+const cancel = () => { cancellations++; surface.hide(); };
+for (const current of [surface.actions, surface.navigation, surface.actions]) {
+    surface.show(current,cancel);
+    assert.equal(surface.active(),current);
+    assert.equal(current.hidden,false);
+    surface.hide();
+    assert.equal(surface.active(),null);
+    assert.ok(surface.actions.hidden && surface.navigation.hidden);
+}
+assert.equal(cancellations,0);
+surface.show(surface.actions,cancel);
+popup.hide();
+assert.equal(cancellations,1,'outside dismissal returns focus just once');
+surface.show(surface.navigation,cancel);
+popup.options.onHidden();
+assert.equal(surface.active(),surface.navigation,'an old completion must not close a new view');
+popup.option('visible',false);
+assert.equal(surface.active(),null,'a lost callback cannot block future actions');
+assert.equal(cancellations,2);
+surface.show(surface.actions,cancel);
+assert.equal(surface.active(),surface.actions);
+surface.hide();
+console.log('Controller popup passed repeated opens, external dismissal and stale visibility recovery.');

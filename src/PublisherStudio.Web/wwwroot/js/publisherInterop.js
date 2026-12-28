@@ -1564,10 +1564,28 @@ function createControllerPopup(diagnostics) {
     const actions = document.querySelector?.('.pad-actions');
     const navigation = document.querySelector?.('.pad-navigation');
     let popup, current, onCancel, closing = false;
+    // Keep DevExtreme's visible state and the input owner together, including outside
+    // clicks and native dismissals that never reach the keyboard/gamepad handlers.
+    function clearViews() {
+        if (actions) actions.hidden = true;
+        if (navigation) navigation.hidden = true;
+    }
+    function dismissed() {
+        if (!current) return;
+        closing = true;
+        try { onCancel?.(); }
+        catch (error) { diagnostics.report('controller.popup.cancel', error); }
+        finally {
+            current = onCancel = null;
+            closing = false;
+            clearViews();
+        }
+    }
     function hide() {
         try {
             current = onCancel = null;
             if (!closing) popup?.hide();
+            clearViews();
         } catch (error) { diagnostics.report('controller.popup.hide', error); }
     }
     function show(view, cancel) {
@@ -1584,11 +1602,9 @@ function createControllerPopup(diagnostics) {
                             current?.querySelector('[data-pad-command="close"],[data-pad-action]:not([hidden])')?.focus({ preventScroll: true });
                         } catch (error) { diagnostics.report('controller.popup.focus', error); }
                     },
-                    onHiding() {
-                        try {
-                            closing = true;
-                            if (current) onCancel?.();
-                        } catch (error) { diagnostics.report('controller.popup.cancel', error); } finally { closing = false; }
+                    onHidden() {
+                        // An action can switch directly to the wheel in the same frame.
+                        if (current && !popup.option('visible')) dismissed();
                     }
                 });
             }
@@ -1598,12 +1614,16 @@ function createControllerPopup(diagnostics) {
             navigation.hidden = view !== navigation;
             popup.option('wrapperAttr', { class: 'publisher-pad-popup', 'aria-label': view.getAttribute('aria-label') });
             popup.show();
+            if (!popup.option('visible')) dismissed();
         } catch (error) {
             hide();
             diagnostics.report('controller.popup.show', error);
         }
     }
-    return { actions, navigation, show, hide, active: () => current };
+    return { actions, navigation, show, hide, active() {
+        if (current && !closing && !popup?.option('visible')) dismissed();
+        return current;
+    } };
 }
 
 function createControllerWheel(storageKey, diagnostics) {
@@ -1901,6 +1921,16 @@ function createPadActions(wheel, diagnostics, host) {
         if (Array.isArray(saved) && saved.length === 2 && saved.every(name => destinations.includes(name))) jumps = saved;
     } catch (error) { diagnostics.report('controller.readJumps', error); }
     function refreshJumps(pad) {
+        // The user can change both sticks without closing the menu. Update the action
+        // badges in the same frame, including a duplicate mapping to the same target.
+        for (const button of menu.querySelectorAll('[data-pad-action]')) {
+            const name = button.dataset.padAction;
+            if (name !== 'Ribbon' && name !== 'Navigation') continue;
+            const badge = button.querySelector('kbd');
+            const slots = jumps.flatMap((dest, i) => dest === name ? [glyph(pad, i + 10)] : []);
+            badge.textContent = slots.join(' / ');
+            badge.hidden = !slots.length;
+        }
         for (const button of menu.querySelectorAll('[data-pad-jump]')) {
             const slot = Number(button.dataset.padJump);
             if (slot !== 0 && slot !== 1) continue;
@@ -1996,8 +2026,7 @@ function createPadActions(wheel, diagnostics, host) {
             bindings = new Map([...screen.actions, ['Context', host.context], [mode, host.toggle],
                 ['Navigation', () => wheel.navigate()], ['Close', () => {}]]);
             if (screen.ribbon && labels.Ribbon) bindings.set('Ribbon', enterRibbon);
-            refreshJumps(pad);
-            const shortcuts = new Map([...(screen.shortcuts || screen.hints), [mode, 3], ['Context', 9], ...jumps.map((name, i) => [name, 10 + i])]);
+            const shortcuts = new Map([...(screen.shortcuts || screen.hints), [mode, 3], ['Context', 9]]);
             if (!shortcuts.has('Clear')) shortcuts.set('Close', 1);
             menu.querySelector('.pad-scope').textContent = labels[screen.scope];
             for (const button of menu.querySelectorAll('[data-pad-action]')) {
@@ -2007,6 +2036,7 @@ function createPadActions(wheel, diagnostics, host) {
                 badge.hidden = !shortcuts.has(name);
                 badge.textContent = badge.hidden ? '' : glyph(pad, shortcuts.get(name));
             }
+            refreshJumps(pad);
             menu.querySelector('footer').replaceChildren(item('Browse', '✚', pad), item('Choose', 0, pad), item('Back', 1, pad));
             prompts.hidden = true;
             signature = '';
@@ -2226,7 +2256,7 @@ function createPadActions(wheel, diagnostics, host) {
             if (desktopKey(event)) return;
             if (event.isTrusted && active) hide();
             if (activeDialog() !== menu || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-            if (event.key === 'Escape') leave();
+            if (event.key === 'Escape' || event.key === 'F9') { if (!event.repeat) leave(); }
             else if (event.key.startsWith('Arrow')) focus(event.key.slice(5).toLowerCase(), menu);
             else if (event.key !== 'Enter' && event.key !== ' ') return;
             else { if (!event.repeat && menu.contains(document.activeElement)) document.activeElement.click(); }

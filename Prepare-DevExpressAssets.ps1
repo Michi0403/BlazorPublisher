@@ -73,6 +73,21 @@ function Test-PreparedDevExpressAssetsCurrent {
             }
         }
 
+        # On Linux a user can replace an older key without changing the npm version.
+        # Compare timestamps only. The vendor generator retains ownership of key handling.
+        if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and
+            [string]::IsNullOrWhiteSpace($env:DevExpress_License) -and
+            [string]::IsNullOrWhiteSpace($env:DevExpress_LicensePath)) {
+            $machineKey = '/usr/share/DevExpress/DevExpress_License.txt'
+            $userKey = Join-Path $HOME '.config/DevExpress/DevExpress_License.txt'
+            $keyFile = if (Test-Path -LiteralPath $machineKey -PathType Leaf) { $machineKey } else { $userKey }
+            if ((Test-Path -LiteralPath $keyFile -PathType Leaf) -and
+                [IO.File]::GetLastWriteTimeUtc($keyFile) -gt [IO.File]::GetLastWriteTimeUtc($runtimeLicensePath)) {
+                Write-Host 'The local DevExpress license changed. Refreshing the browser runtime license.'
+                return $false
+            }
+        }
+
         $versionMarker = (Get-Content -LiteralPath $runtimeLicenseVersionPath -Raw).Trim()
         if ($versionMarker -ne $Version) {
             return $false

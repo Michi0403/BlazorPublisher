@@ -1,6 +1,12 @@
-# PublisherStudio 5.4.1 · Shy Shrew
+# PublisherStudio 5.4.2 · Modest Marmoset
 
-**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.1.md)
+**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.2.md)
+
+Prepare per-user installation on SteamOS and verify shared folder locations.
+
+## PublisherStudio 5.4.1 · Shy Shrew
+
+[Published release](https://github.com/Michi0403/BlazorPublisher/releases/tag/v541) · [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.1.md)
 
 Browse user files, generated media, exports and logs from the File menu without closing the publication.
 

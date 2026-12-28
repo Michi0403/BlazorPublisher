@@ -1,5 +1,9 @@
 # PublisherStudio release task ledger
 
+## 5.4.2 · Modest Marmoset
+
+- **Partial** — Verify user folders from setup through first launch and File → Storage on SteamOS. Desktop, Gaming Mode and paired workbook acceptance remain open.
+
 ## 5.4.1 · Shy Shrew
 
 - **Partial** for File → Storage. The local service checks user roots, skips links and separates metadata from text previews. Run `build/Test-StorageFolders.ps1` after the development build. Interactive editor checks and native Windows and Linux runs remain open.

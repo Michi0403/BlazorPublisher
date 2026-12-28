@@ -1586,7 +1586,8 @@ function createControllerPopup(diagnostics) {
                     },
                     onHiding() {
                         try {
-                            closing = true; if (current) onCancel?.();
+                            closing = true;
+                            if (current) onCancel?.();
                         } catch (error) { diagnostics.report('controller.popup.cancel', error); } finally { closing = false; }
                     }
                 });
@@ -1822,6 +1823,14 @@ function createControllerWheel(storageKey, diagnostics) {
 function createPadActions(wheel, diagnostics, host) {
     const { actions: menu, navigation, active: activeDialog } = wheel.surface;
     const prompts = document.querySelector('.pad-prompts');
+    // A previous shell can still be open when the development server refreshes its JS.
+    if (!menu || !navigation || !prompts) {
+        return {
+            open: host.context,
+            consume: () => false,
+            hide: () => {}
+        };
+    }
     const labels = Object.fromEntries([...menu.querySelectorAll('[data-pad-label]')].map(el => [el.dataset.padLabel, el.textContent]));
     const targets = 'button,a[href],summary,[role="button"],[role="tab"],[role="menuitem"],[tabindex],input,textarea,select';
     const blocked = '[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],:disabled';

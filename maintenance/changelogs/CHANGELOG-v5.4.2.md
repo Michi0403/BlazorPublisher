@@ -2,6 +2,7 @@
 
 **In development.**
 
+- Fixed Flatpak validation of hidden Linux staging folders. Include application metadata and consistent access permissions in AppImages.
 - Keep other build configurations available during release cleanup and support AppImage builders without a FUSE device. Preserve executable permissions for the Debian dependency check and use RPM v4 for older readers. Document the strict Linux package set and Mac release handoff.
 - Load the offscreen RichEdit only while an approved 1-Wire Story conversion needs it. The main editor keeps its own focus and shortcuts during normal use.
 - Added Y mode switching, Menu context actions, Linux D-pad axes, keyboard navigation and configurable stick shortcuts. The right stick shortcut opens the ribbon by default.

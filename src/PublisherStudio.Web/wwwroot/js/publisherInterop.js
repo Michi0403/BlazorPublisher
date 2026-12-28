@@ -1658,7 +1658,15 @@ function createControllerWheel(storageKey, diagnostics) {
                         && saved[9] === 9 && (saved.length <= 16 || saved[16] === 16)) map = saved;
                 } catch (error) { diagnostics.report('controller.readBindings', error); }
             }
-            return { buttons: map.map(index => pad.buttons[index]), axes: pad.axes, raw: pad.buttons,
+            // Linux raw layouts can expose D-pad axes and triggers resting at -1.
+            const buttons = map.map(index => pad.buttons[index]);
+            let axes = pad.axes;
+            if (!pad.mapping && axes.length === 8 && [axes[6], axes[7]].every(a => a === 0 || Math.abs(a) === 1)) {
+                const hat = [axes[7] < 0, axes[7] > 0, axes[6] < 0, axes[6] > 0];
+                hat.forEach((value, i) => { if (value) buttons[12 + i] = { pressed: true, value: 1 }; });
+                axes = [axes[0], axes[1], axes[3], axes[4]];
+            }
+            return { buttons, axes, raw: pad.buttons,
                 physical: map, mapping: pad.mapping, index: pad.index,
                 layout: /dualsense|dualshock|playstation|054c/i.test(pad.id) ? 'sony'
                     : /nintendo|joy-con|057e/i.test(pad.id) ? 'nintendo' : 'standard' };
@@ -1681,7 +1689,7 @@ function createControllerWheel(storageKey, diagnostics) {
             if (surface.active() || !document.hasFocus()) { dismiss(); return true; }
             const menu = pressed(pad.raw[9]);
             if (quiet) {
-                quiet = pad.raw.some(pressed) || pad.axes.slice(0, 4).some(a => Math.abs(a) > .35);
+                quiet = pad.buttons.some(pressed) || pad.axes.slice(0, 4).some(a => Math.abs(a) > .35);
                 return true;
             }
             if (bind != null) {
@@ -1882,10 +1890,72 @@ function createPadActions(wheel, diagnostics, host) {
         const symbols = pad?.layout === 'sony' ? ['×','○','□','△','L1','R1','L2','R2','Share','Options']
             : pad?.layout === 'nintendo' ? ['B','A','Y','X','L','R','ZL','ZR','−','+']
             : ['A','B','X','Y','LB','RB','LT','RT','View','Menu'];
-        return symbols[index] || ['LS','RS','↑','↓','←','→'][index - 10] || 'B' + index;
+        return symbols[index] || ['L3','R3','↑','↓','←','→'][index - 10] || 'B' + index;
+    }
+    // Only named destinations can be saved. Button swaps still decide which physical switch invokes a slot.
+    const destinations = ['Actions', 'Ribbon', 'Canvas', 'Navigation'];
+    const jumpKey = 'publisherstudio.controllerJumps.v1';
+    let jumps = destinations.slice(0, 2);
+    try {
+        const saved = JSON.parse(window.localStorage?.getItem(jumpKey) || 'null');
+        if (Array.isArray(saved) && saved.length === 2 && saved.every(name => destinations.includes(name))) jumps = saved;
+    } catch (error) { diagnostics.report('controller.readJumps', error); }
+    function refreshJumps(pad) {
+        for (const button of menu.querySelectorAll('[data-pad-jump]')) {
+            const slot = Number(button.dataset.padJump);
+            if (slot !== 0 && slot !== 1) continue;
+            button.textContent = glyph(pad, slot + 10) + ' / Shift+F' + (slot + 6) + ' · ' + labels[jumps[slot]];
+        }
+    }
+    function cycleJump(slot) {
+        if (slot !== 0 && slot !== 1) return;
+        const next = [...jumps];
+        next[slot] = destinations[(destinations.indexOf(next[slot]) + 1) % destinations.length];
+        window.localStorage.setItem(jumpKey, JSON.stringify(next));
+        jumps = next;
+        signature = '';
+        refreshJumps(wheel.read());
+    }
+    function jump(slot) {
+        const name = jumps[slot];
+        if (name === 'Actions') { open(); return; }
+        if (name === 'Navigation') { wheel.navigate(); return; }
+        if (name === 'Ribbon' && host.screen().ribbon) enterRibbon();
+        else if (name === 'Canvas' && padCanvas()) place(document.getElementById('publisher-stage'));
+        else open();
+    }
+    function contextual() {
+        try {
+            if (activeDialog()) return;
+            if (!host.context()) open();
+        } catch (error) { diagnostics.report('controller.context', error); }
+    }
+    // Steam Input desktop layouts can deliver arrow keys without any Gamepad API device.
+    function desktopKey(event) {
+        if (activeDialog() || event.defaultPrevented || event.isComposing || event.altKey || event.metaKey || event.ctrlKey ||
+            host.editor(event.target) || event.target.closest?.('[data-pad-game="true"],[role="grid"],[role="tree"],[role="listbox"],[role="spinbutton"],[role="slider"],[role="application"],video,audio,.dxreRoot,.monaco-editor,.cm-editor')) return false;
+        const modal = [...document.querySelectorAll('dialog[open],[aria-modal="true"]')].some(visible);
+        if (!modal && event.shiftKey && (event.key === 'F6' || event.key === 'F7')) {
+            if (!event.repeat) jump(event.key === 'F6' ? 0 : 1);
+        } else if (!modal && !event.shiftKey && event.key === 'ContextMenu') {
+            if (!event.repeat) contextual();
+        } else if (!modal && !event.shiftKey && event.key === 'F9') {
+            if (!event.repeat) open();
+        } else if (!modal && !event.shiftKey && event.key === 'F8') {
+            if (!event.repeat) host.toggle();
+        } else if (!event.shiftKey && /^Arrow(Left|Right|Up|Down)$/.test(event.key)) {
+            if (event.target.closest?.('[role="menubar"],[role="menu"],[role="tablist"]:not(.publication-ribbon *),[data-panel-studio-arrange="true"]')) return false;
+            focus(event.key.slice(5).toLowerCase(), null);
+        } else return false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return true;
     }
     function mark(next) {
         if (next === target) return;
+        const rect = next?.getBoundingClientRect?.();
+        if (rect && rect.bottom > innerHeight - 130 && rect.top > 100) prompts.dataset.edge = 'top';
+        else delete prompts.dataset.edge;
         target?.removeAttribute('data-pad-target');
         target = next;
         target?.setAttribute('data-pad-target', '');
@@ -1926,7 +1996,8 @@ function createPadActions(wheel, diagnostics, host) {
             bindings = new Map([...screen.actions, ['Context', host.context], [mode, host.toggle],
                 ['Navigation', () => wheel.navigate()], ['Close', () => {}]]);
             if (screen.ribbon && labels.Ribbon) bindings.set('Ribbon', enterRibbon);
-            const shortcuts = new Map([...(screen.shortcuts || screen.hints), [mode, 8], ['Ribbon', 3]]);
+            refreshJumps(pad);
+            const shortcuts = new Map([...(screen.shortcuts || screen.hints), [mode, 3], ['Context', 9], ...jumps.map((name, i) => [name, 10 + i])]);
             if (!shortcuts.has('Clear')) shortcuts.set('Close', 1);
             menu.querySelector('.pad-scope').textContent = labels[screen.scope];
             for (const button of menu.querySelectorAll('[data-pad-action]')) {
@@ -1999,7 +2070,7 @@ function createPadActions(wheel, diagnostics, host) {
             const next = host.step(key, from);
             if (next) { place(next); return; }
         }
-        const items = [...scope.querySelectorAll(targets)].filter(el => el.tabIndex >= 0 && visible(el)
+        const items = [...scope.querySelectorAll(targets)].filter(el => (el.tabIndex >= 0 || el.matches('[role="tab"],[role="menuitem"]')) && visible(el)
             && !el.closest('.pad-prompts') && !host.editor(el));
         if (!items.length) return;
         const horizontal = key === 'left' || key === 'right';
@@ -2049,7 +2120,7 @@ function createPadActions(wheel, diagnostics, host) {
                 signature = '';
                 active = true;
             }
-            const accept = down[0] && !previous[0], back = down[1] && !previous[1];
+            const accept = (down[0] && !previous[0]) || (down[7] && !previous[7]), back = down[1] && !previous[1];
             const edge = down.findIndex((held, i) => held && !previous[i] && i !== 16);
             if (ready && edge >= 0) {
                 const point = dialog ? document.activeElement : host.cursor() ? host.target() : host.feedback?.() || document.activeElement;
@@ -2085,12 +2156,21 @@ function createPadActions(wheel, diagnostics, host) {
             nextPaint = now + 90;
             const screen = dialog ? null : host.screen();
             if (!dialog) {
-                if (screen.ribbon && edge === 3 && !down[8]) { enterRibbon(); return true; }
+                const shortcutsAllowed = !screen.game && ![...document.querySelectorAll('dialog[open],[aria-modal="true"]')].some(visible);
+                if (shortcutsAllowed && !down[8] && (edge === 3 || edge === 10 || edge === 11)) {
+                    if (edge === 3) host.toggle();
+                    else jump(edge - 10);
+                    signature = '';
+                    return true;
+                }
                 const hints = [...screen.hints];
-                if (screen.ribbon && labels.Ribbon) hints.push(['Ribbon', 3]);
-                hints.push([host.cursor() ? 'Direct' : 'Cursor', 8], ['Actions', 9]);
-                const next = hints.map(([name, slot]) => name + glyph(pad, slot)).join('|');
+                if (shortcutsAllowed) {
+                    hints.push([host.cursor() ? 'Direct' : 'Cursor', 3], ['Context', 9]);
+                    jumps.forEach((name, i) => hints.push([name, i + 10]));
+                } else hints.push([host.cursor() ? 'Direct' : 'Cursor', 8]);
+                const next = screen.scope + '|' + hints.map(([name, slot]) => name + glyph(pad, slot)).join('|');
                 if (next !== signature) {
+                    prompts.dataset.mode = labels[screen.scope] || '';
                     prompts.replaceChildren(...hints.map(([name, slot]) => item(name, slot, pad)));
                     signature = next;
                 }
@@ -2133,6 +2213,8 @@ function createPadActions(wheel, diagnostics, host) {
         try {
             if (event.target.closest?.('[data-pad-actions]')) { open(); return; }
             if (activeDialog() !== menu) return;
+            const choice = event.target.closest?.('[data-pad-jump]');
+            if (choice && menu.contains(choice)) { cycleJump(Number(choice.dataset.padJump)); event.stopPropagation(); return; }
             const button = event.target.closest?.('[data-pad-action]');
             const action = button && menu.contains(button) && bindings.get(button.dataset.padAction);
             if (action || event.target === menu) { leave(); event.stopPropagation(); }
@@ -2141,6 +2223,7 @@ function createPadActions(wheel, diagnostics, host) {
     }, true);
     document.addEventListener('keydown', event => {
         try {
+            if (desktopKey(event)) return;
             if (event.isTrusted && active) hide();
             if (activeDialog() !== menu || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
             if (event.key === 'Escape') leave();
@@ -2156,8 +2239,8 @@ function createPadActions(wheel, diagnostics, host) {
         if (event.gamepad.index === device) { leave(); hide(); device = null; ready = false; }
     });
     document.addEventListener('pointerdown', hide, true);
-    document.addEventListener('pointermove', () => { if (active) hide(); }, { passive: true });
-    return { open, consume, hide, labels };
+    document.addEventListener('pointermove', event => { if (active && event.isTrusted && (event.movementX || event.movementY)) hide(); }, { passive: true });
+    return { open, contextual, consume, hide, labels };
 }
 
 const publisherControllerStorageKey = 'publisherstudio.controllerMode';
@@ -2289,7 +2372,7 @@ const padCommands = createPadActions(actionWheel, publisherStudioDiagnostics, {
         const selected = state && state.page.querySelector('[data-publication-element].selection-primary');
         const actions = [];
         const hints = owns ? [] : [['Choose', 0], ['Back', 1], ['Browse', '✚']];
-        if (cursor) hints.push(['Context', 4]);
+        if (cursor) hints.push(['Choose', 7]);
         if (state && state.page.querySelector('.pub-element[data-publication-element]')) {
             if (full) actions.push(['Object', () => padNextObject(state)]);
             if (owns) hints.push(['Object', 0]);
@@ -2297,7 +2380,7 @@ const padCommands = createPadActions(actionWheel, publisherStudioDiagnostics, {
         }
         if (selected || panel) {
             if (panel || !selected.classList.contains('locked')) {
-                if (owns) hints.push(['Move', panel ? '✚' : 'LS'], ['Duplicate', 2], ['Backward', 4], ['Forward', 5]);
+                if (owns) hints.push(['Move', panel ? '✚' : 'LS'], ['Duplicate', 2], ['Backward', 4], ['Forward', 5], ['Rear', 6], ['Front', 7]);
                 if (full) for (const [name, command] of [['Duplicate','duplicate'], ['Backward','backward'], ['Forward','forward']]) {
                     actions.push([name, () => {
                         if (panel) {
@@ -2458,8 +2541,7 @@ function publisherControllerPrimaryAction() { try {
 
 function publisherControllerContextAction(target = publisherControllerTarget(), x = publisherControllerState.x, y = publisherControllerState.y) { try {
     if (!(target instanceof Element)) return false;
-    target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, buttons: 2, clientX: x, clientY: y, view: globalThis }));
-    return true;
+    return !target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, buttons: 2, clientX: x, clientY: y, view: globalThis }));
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:publisherControllerContextAction', __javascriptError); throw __javascriptError; }}
 
 function publisherControllerContextForControlMode() { try {
@@ -2514,7 +2596,7 @@ function pollPublisherControllerInput(time) { try {
 
     const claimed = padCommands.consume(gamepad, time, false);
     if (actionWheel.tick(gamepad, time,
-        () => setPublisherControllerMode(publisherControllerState.mode === 'cursor' ? 'control' : 'cursor'), padCommands.open) || claimed) {
+        () => setPublisherControllerMode(publisherControllerState.mode === 'cursor' ? 'control' : 'cursor'), padCommands.contextual) || claimed) {
         publisherControllerState.buttons = gamepad.buttons.map(button => Boolean(button?.pressed || button?.value > .55));
         schedulePublisherControllerInput();
         return;
@@ -2530,12 +2612,14 @@ function pollPublisherControllerInput(time) { try {
         publisherControllerState.y = clamp(publisherControllerState.y + y * speed * elapsedSeconds, 8, globalThis.innerHeight - 8);
         updatePublisherControllerCursor();
         publisherControllerScroll(gamepad, elapsedSeconds);
-        if (publisherControllerButtonEdge(gamepad, 0)) publisherControllerPrimaryAction();
+        const primary = publisherControllerButtonEdge(gamepad, 0);
+        const trigger = publisherControllerButtonEdge(gamepad, 7);
+        if (primary || trigger) publisherControllerPrimaryAction();
         if (publisherControllerButtonEdge(gamepad, 4)) publisherControllerContextAction();
         if (publisherControllerButtonEdge(gamepad, 1)) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
     } else {
         // Keep global edge state current while existing canvas/Panel Studio semantic controller handlers own direct control actions.
-        for (const index of [0, 1, 4, 12, 13, 14, 15]) publisherControllerButtonEdge(gamepad, index);
+        for (const index of [0, 1, 4, 7, 12, 13, 14, 15]) publisherControllerButtonEdge(gamepad, index);
         updatePublisherControllerCursor();
     }
     schedulePublisherControllerInput();
@@ -2580,7 +2664,7 @@ function ensurePublisherControllerInput() { try {
         if (event.target.closest?.('[data-pad-switch]')) toggleMode();
     } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padSwitch', error); }}, { signal, capture: true });
     document.addEventListener('keydown', event => { try {
-        if (event.isComposing || event.repeat || actionWheel.surface.active() || publisherNativeInputOwnsInteraction()) return;
+        if (event.defaultPrevented || event.isComposing || event.repeat || actionWheel.surface.active() || publisherNativeInputOwnsInteraction()) return;
         check('keys');
         if (event.key === 'F8' && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey
             && document.querySelector('.publisher-pad-readout')) {

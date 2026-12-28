@@ -56,9 +56,10 @@ wheel.surface = {
     actions, navigation, active: () => actions.open ? actions : null,
     show: view => view.showModal(), hide: () => actions.close()
 };
-let selected = false, back = 0, cursor = false, snapped;
+let selected = false, back = 0, cursor = false, snapped, switched = 0, contexts = 0;
 const input = make(wheel, { report(name, error) { throw error; } }, {
-    editor: () => false, back: () => { back++; }, cursor: () => cursor, snap: el => { snapped = el; },
+    toggle() { switched++; cursor = !cursor; }, context() { contexts++; return true; },
+    editor: el => el.editing, back: () => { back++; }, cursor: () => cursor, snap: el => { snapped = el; },
     target: () => document.activeElement, point: () => ({ clientX: 1007, clientY: 3 }),
     screen: () => ({ scope: 'Direct', actions: [], hints: selected ? [['Duplicate', 2]] : [['Choose', 0]] })
 });
@@ -124,6 +125,24 @@ assert.equal(trigger.isConnected, false, 'replace the previous paw');
 assert.equal(paw.dataset.badge, 'B', 'show the swapped physical label');
 events.animationcancel();
 assert.equal(paw.isConnected, false);
+frame(525); frame(530,3); frame(540,3); frame(550);
+assert.equal(switched, 1, 'Y cycles the mode once, without stealing the editor action');
+assert.equal(cursor, false);
+input.contextual();
+assert.equal(contexts,1);
+assert.ok(!actions.open, 'handled context does not open a second overlay');
+a.focus();
+const arrow = {target:a, isTrusted:true, key:'ArrowDown', preventDefault(){ this.consumed = true; }, stopImmediatePropagation(){}};
+events.keydown(arrow);
+assert.ok(arrow.consumed);
+assert.equal(document.activeElement,c,'Steam arrow fallback moves the highlight');
+a.editing = true;
+events.keydown({...arrow, consumed:false, preventDefault(){ assert.fail('editing keys must stay native'); }});
+a.editing = false;
+frame(560,10); frame(561);
+assert.ok(actions.open, 'L3 defaults to actions');
+frame(565,1); frame(570);
+assert.equal(actions.open, false);
 if (!local) {
     const home = element(80), insert = element(155), disabled = element(155, 50);
     const command = element(205, 50), quick = element(160, 110), other = element(620, 110), stage = element(640, 200);

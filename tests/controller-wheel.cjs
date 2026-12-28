@@ -54,3 +54,12 @@ pads.pop();
 pads[0].buttons[1].pressed = true;
 assert.ok(wheel.read().buttons[0].pressed);
 console.log('Controller wheel passed tap, hold, swap, blur, device change and mapping restoration.');
+
+pads.splice(0, pads.length, {...pad(3), mapping:'', axes:[0,0,-1,0,0,-1,0,0]});
+frame(3000);
+assert.equal(frame(3010),false,'resting analog triggers do not block Linux input');
+pads[0].axes[7]=-1;
+assert.equal(wheel.read().buttons[12].pressed,true,'raw Linux hat up');
+pads[0].axes[7]=0; pads[0].axes[6]=1;
+assert.equal(wheel.read().buttons[15].pressed,true,'raw Linux hat right');
+console.log('Linux raw hat axes and neutral triggers passed.');

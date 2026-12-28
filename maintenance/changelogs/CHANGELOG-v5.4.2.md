@@ -2,6 +2,8 @@
 
 **In development.**
 
+- Added Y mode switching, Menu context actions, Linux D-pad axes, keyboard navigation and configurable stick shortcuts. The right stick shortcut opens the ribbon by default.
+
 - **Partial** — Prepare per-user installation on SteamOS and verify shared folder locations. Native acceptance is pending.
 
 ## Interaction checklist

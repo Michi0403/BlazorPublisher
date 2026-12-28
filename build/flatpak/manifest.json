@@ -1,0 +1,15 @@
+{
+  "app-id": "io.github.Michi0403.PublisherStudio",
+  "runtime": "org.freedesktop.Platform",
+  "runtime-version": "25.08",
+  "command": "publisherstudio",
+  "finish-args": [
+    "--share=network",
+    "--device=dri",
+    "--filesystem=~/.local/share/PublisherStudio:create"
+  ],
+  "product": "PublisherStudio",
+  "executable": "PublisherStudio.Web",
+  "icon": "docs/templates/publisherstudio/public/logo.svg",
+  "notices": "THIRD-PARTY-NOTICES.md"
+}

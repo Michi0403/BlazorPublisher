@@ -26,6 +26,8 @@ $directory = Join-Path $artifacts $version
 $wireProtocolPackageName = 'LocalGPT.WireProtocolVersion.2.1.1.nupkg'
 $releasePackagingPackageName = 'LocalGPT.ReleasePackaging.1.1.3.nupkg'
 $script:releaseSourceFingerprint = '1' * 64
+$IncludeFlatpak = $false
+$RequireOptionalNativePackages = $false
 $mac = @(Get-RequiredRuntimeArtifactNames 'osx-arm64' $version)
 $full = $mac + @(Get-RequiredRuntimeArtifactNames 'linux-x64' $version) + @(Get-RequiredRuntimeArtifactNames 'win-x64' $version)
 
@@ -65,6 +67,13 @@ try {
     if (-not (Test-ExistingReleaseBundleComplete -Version $version -RequiredArtifacts $full)) {
         throw 'The complete multi-runtime bundle was rejected.'
     }
+    $IncludeFlatpak = $true
+    $linux = @(Get-RequiredRuntimeArtifactNames 'linux-x64' $version)
+    if ("PublisherStudio-$version-linux-x64-full.flatpak" -cnotin $linux -or
+        (Test-ExistingReleaseBundleComplete -Version $version -RequiredArtifacts $linux)) {
+        throw 'A Linux bundle without its requested Flatpak was accepted.'
+    }
+    $IncludeFlatpak = $false
     $script:releaseSourceFingerprint = '2' * 64
     if (Test-ExistingReleaseBundleComplete -Version $version -RequiredArtifacts $full) {
         throw 'A bundle from a different source fingerprint was accepted.'

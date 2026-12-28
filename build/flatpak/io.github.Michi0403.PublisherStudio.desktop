@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PublisherStudio
+Comment=Design publications and interactive presentations
+Exec=publisherstudio
+Icon=io.github.Michi0403.PublisherStudio
+Terminal=true
+Categories=Office;
+StartupNotify=false

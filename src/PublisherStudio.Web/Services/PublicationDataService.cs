@@ -1295,10 +1295,10 @@ public sealed class PublicationDataService(IPublicationGridRowFactory gridRows, 
         }
     }
 
-    /// <summary>Parses numeric publication values including localized thousands separators, currency symbols, percentages, and accounting negatives.</summary>
-    /// <param name="value">Value value supplied to the publication operation and used when producing its result.</param>
-    /// <param name="number">Number value supplied to the publication operation and used when producing its result.</param>
-    /// <returns>A value indicating whether the requested condition or operation succeeded.</returns>
+    /// <summary>Parses localized numbers, currency, percentages and accounting negatives without treating digits inside labels as measures.</summary>
+    /// <param name="value">The original cell display text, including any currency sign or percent suffix.</param>
+    /// <param name="number">The parsed amount, scaled for percentages, or zero when parsing fails.</param>
+    /// <returns>True when the entire cell represents a numeric measure.</returns>
     public bool TryParseNumber(string? value, out double number)
     {
         number = 0;
@@ -1316,7 +1316,11 @@ public sealed class PublicationDataService(IPublicationGridRowFactory gridRows, 
             // separator as a decimal merely because the machine culture is de-DE would silently turn
             // 858,882 into 858.882. Preserve the spreadsheet's visible grouping intent before trying cultures.
             var hasCurrencySymbol = text.Any(character => CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.CurrencySymbol);
-            if (hasCurrencySymbol)
+            // Only formatted amounts may use the permissive separator fallback. A label such as Q1 must stay text.
+            var amountCharactersOnly = text.All(character => char.IsDigit(character) || char.IsWhiteSpace(character)
+                || character is '-' or '+' or '.' or ',' or '(' or ')' or '\u0027' or '\u2019'
+                || CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.CurrencySymbol);
+            if (hasCurrencySymbol && amountCharactersOnly)
             {
                 var compact = new string(text.Where(character => char.IsDigit(character) || character is '-' or '+' or '.' or ',' or '(' or ')').ToArray());
                 var commaCount = compact.Count(character => character == ',');
@@ -1353,6 +1357,8 @@ public sealed class PublicationDataService(IPublicationGridRowFactory gridRows, 
                 if (percent) number /= 100d;
                 return true;
             }
+
+            if (!amountCharactersOnly) return false;
 
             // Spreadsheet display text can combine a currency symbol with separators from a different locale.
             // Strip only currency/spacing characters, then infer the final decimal/group separator conservatively.

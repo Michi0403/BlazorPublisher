@@ -2,7 +2,7 @@
 
 **In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.2.md)
 
-Prepare per-user installation on SteamOS and verify shared folder locations.
+Prepare per-user installation on SteamOS and verify shared folder locations. See the [native Linux Flatpak recipe](build/flatpak/README.md) for the opt-in packaging checks.
 
 ## PublisherStudio 5.4.1 · Shy Shrew
 

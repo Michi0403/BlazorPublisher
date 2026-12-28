@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Michi0403.PublisherStudio</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>PublisherStudio</name>
+  <summary>Design publications and interactive presentations</summary>
+  <description>
+    <p>Arrange text, graphics, spreadsheets and media on pages. Export your work as documents or interactive websites.</p>
+  </description>
+  <launchable type="desktop-id">io.github.Michi0403.PublisherStudio.desktop</launchable>
+  <url type="homepage">https://github.com/Michi0403/BlazorPublisher</url>
+  <developer id="io.github.michi0403"><name>Michael Fleischer</name></developer>
+  <provides><binary>publisherstudio</binary></provides>
+</component>

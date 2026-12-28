@@ -31,7 +31,8 @@ param(
     [switch]$SkipReleaseBundle,
     [string]$PreparedDocumentationRoot = "",
     [switch]$UsePreparedClientAssets,
-    [ValidateSet('None', 'Update', 'UpdateWithSudo')][string]$DotNetWorkloads = 'None'
+    [ValidateSet('None', 'Update', 'UpdateWithSudo')][string]$DotNetWorkloads = 'None',
+    [switch]$IncludeFlatpak
 )
 
 $ErrorActionPreference = "Stop"
@@ -67,6 +68,12 @@ function Resolve-ProjectVersion {
 }
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+if ($IncludeFlatpak) {
+    if ($CompileOnly -or $Runtime -cnotin @('linux-x64','linux-arm64')) {
+        throw 'Use -IncludeFlatpak with one native Linux -Runtime and a full build.'
+    }
+    & (Join-Path $root 'build/flatpak/Build-Flatpak.ps1') -Rid $Runtime -CheckHost
+}
 . (Join-Path $root 'build/RepositoryBuildLock.Common.ps1')
 $repositoryBuildLock = Enter-PublisherStudioRepositoryBuildLock -RepositoryRoot $root -Operation 'the release build'
 try {
@@ -224,7 +231,11 @@ function Get-RequiredRuntimeArtifactNames([string]$Rid, [string]$Version) {
         "$baseName.dmg"
         "$baseName.pkg"
     }
-    elseif ($Rid.StartsWith('linux-')) { "$baseName.deb" }
+    elseif ($Rid.StartsWith('linux-')) {
+        "$baseName.deb"
+        if ($IncludeFlatpak) { "$baseName.flatpak" }
+        if ($RequireOptionalNativePackages) { "$baseName.rpm"; "$baseName.AppImage" }
+    }
 }
 
 function Assert-PublishedConfigurationFiles {
@@ -891,7 +902,7 @@ function Publish-UnixRuntime {
         $protocolDirectory = Join-Path $publishFolder 'protocol'; New-Item -ItemType Directory -Path $protocolDirectory -Force | Out-Null
         Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocolDirectory $wireProtocolPackageName) -Force
         $publisherIcon = Join-Path $root 'assets/PublisherStudio.ico'; if (Test-Path -LiteralPath $publisherIcon -PathType Leaf) { Copy-Item -LiteralPath $publisherIcon -Destination (Join-Path $publishFolder 'PublisherStudio.ico') -Force }
-        $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -DeferMacNotarization:$script:deferMacNotarization -SkipMacNotarization:$AllowUnsignedMacPackages
+        $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -IncludeFlatpak:$IncludeFlatpak -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -DeferMacNotarization:$script:deferMacNotarization -SkipMacNotarization:$AllowUnsignedMacPackages
         foreach ($artifact in @($nativeArtifacts)) { if (-not [string]::IsNullOrWhiteSpace([string]$artifact)) { $script:releaseZipPaths.Add([string]$artifact) } }
         # Native artifacts are now complete; do not keep another multi-gigabyte documentation-bearing RID tree alive.
         Remove-Item -LiteralPath $publishFolder -Recurse -Force -ErrorAction SilentlyContinue
@@ -1002,7 +1013,7 @@ function Publish-Runtime {
 }
 
 function Get-RuntimeResumeKey {
-    return "$script:releaseSourceFingerprint|$Configuration|$WireProtocolVersion|$ReleasePackagingVersion|$UseBundledWireProtocolPackage|$UseContainerPackaging|$ProvisionNativePackagingTools|$RequireOptionalNativePackages"
+    return "$script:releaseSourceFingerprint|$Configuration|$WireProtocolVersion|$ReleasePackagingVersion|$UseBundledWireProtocolPackage|$UseContainerPackaging|$ProvisionNativePackagingTools|$RequireOptionalNativePackages|$IncludeFlatpak"
 }
 
 function Get-ResumableRuntimeFiles([string]$Rid) {

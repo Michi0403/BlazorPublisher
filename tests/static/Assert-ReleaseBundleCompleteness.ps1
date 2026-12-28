@@ -67,6 +67,17 @@ try {
     if (-not (Test-ExistingReleaseBundleComplete -Version $version -RequiredArtifacts $full)) {
         throw 'The complete multi-runtime bundle was rejected.'
     }
+    foreach ($asset in 'linx64.zip','setuplinx64.zip') {
+        $path = Join-Path $directory $asset
+        if ($asset -cnotin $full) { throw "$asset was missing from the required release files." }
+        [IO.File]::Delete($path)
+        Write-Checksums
+        if (Test-ExistingReleaseBundleComplete -Version $version -RequiredArtifacts $full) {
+            throw "A complete checksum list without $asset was accepted."
+        }
+        [IO.File]::WriteAllText($path, $asset)
+        Write-Checksums
+    }
     $IncludeFlatpak = $true
     $linux = @(Get-RequiredRuntimeArtifactNames 'linux-x64' $version)
     if ("PublisherStudio-$version-linux-x64-full.flatpak" -cnotin $linux -or

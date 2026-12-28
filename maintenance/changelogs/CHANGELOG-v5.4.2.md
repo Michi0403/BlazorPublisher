@@ -2,6 +2,7 @@
 
 **In development.**
 
+- Require the Linux application and console installer ZIPs alongside the native packages, with matching source and version stamps and executable launchers.
 - Check the generated DevExtreme public registration at canvas and popup initialization. Restore it through the vendor configuration API if another integration changes it. Diagnostics omit all key values.
 - Included reviewed OARS 1.1 content attributes in Linux AppStream metadata for Flatpak and AppImage.
 - Use content-specific URLs for the DevExtreme runtime and its generated browser license so a replacement key refreshes independently of the package version.

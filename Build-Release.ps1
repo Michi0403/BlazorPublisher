@@ -241,6 +241,9 @@ function Get-RequiredRuntimeArtifactNames([string]$Rid, [string]$Version) {
         "$baseName.pkg"
     }
     elseif ($Rid.StartsWith('linux-')) {
+        $profile = Resolve-ReleaseProfile -Rid $Rid
+        $profile.AppAsset
+        $profile.SetupAsset
         "$baseName.deb"
         if ($IncludeFlatpak) { "$baseName.flatpak" }
         if ($RequireOptionalNativePackages) { "$baseName.rpm"; "$baseName.AppImage" }
@@ -865,6 +868,43 @@ function Copy-PublisherStudioRuntimeDocumentation {
     $status | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $statusPath -Encoding utf8
 }
 
+function Publish-LinuxPortableArchives {
+    param([Parameter(Mandatory)][string]$Rid, [Parameter(Mandatory)][string]$ApplicationDirectory)
+    $profile = Resolve-ReleaseProfile -Rid $Rid
+    $appZip = Join-Path $artifacts $profile.AppAsset
+    $setupZip = Join-Path $artifacts $profile.SetupAsset
+    $setupDirectory = Join-Path $artifacts ("staging/$Rid/setup-" + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $setupDirectory -ErrorAction Stop | Out-Null
+    try {
+        # The console expects both archives side by side, with the same RID, version and source identity.
+        Invoke-DotNet -Arguments @('restore', $setupProject, '-r', $Rid, '--disable-parallel', '--force-evaluate') -FailureMessage "PublisherStudio setup restore failed for $Rid."
+        Invoke-DotNet -Arguments @(
+            'publish', $setupProject, '-c', $Configuration, '-r', $Rid, "-p:PublishProfile=$($profile.SetupProfile)",
+            "-p:PublishDir=$setupDirectory/", "-p:PublishUrl=$setupDirectory/", "-p:Version=$setupVersion",
+            '--no-restore', '-maxcpucount:1', '-p:DebugType=None', '-p:DebugSymbols=false'
+        ) -FailureMessage "PublisherStudio setup publish failed for $Rid."
+        foreach ($command in 'Install.cmd','Start.cmd','Update.cmd') {
+            $path = Join-Path $setupDirectory $command
+            if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path -Force }
+        }
+        foreach ($stamp in 'RELEASE-VERSION.txt','SOURCE-SHA256.txt') {
+            Copy-Item -LiteralPath (Join-Path $ApplicationDirectory $stamp) -Destination $setupDirectory
+        }
+        $protocol = Join-Path $setupDirectory 'protocol'
+        New-Item -ItemType Directory -Path $protocol -Force | Out-Null
+        Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocol $wireProtocolPackageName) -Force
+        New-PublisherStudioReleaseArchive -SourceDirectory $ApplicationDirectory -DestinationPath $appZip -RootFolderName $profile.AppFolder -WriteUnixPermissions -UnixExecutableRelativePaths @('PublisherStudio.Web')
+        New-PublisherStudioReleaseArchive -SourceDirectory $setupDirectory -DestinationPath $setupZip -RootFolderName $profile.SetupFolder -WriteUnixPermissions -UnixExecutableRelativePaths @('PublisherStudio.Setup')
+        Assert-ReleaseArchiveLayout -ArchivePath $appZip -RootFolderName $profile.AppFolder -Executable 'PublisherStudio.Web' -Version $appVersion -RequireDocumentation
+        Assert-ReleaseArchiveLayout -ArchivePath $setupZip -RootFolderName $profile.SetupFolder -Executable 'PublisherStudio.Setup' -Version $appVersion
+        $script:releaseZipPaths.Add($appZip)
+        $script:releaseZipPaths.Add($setupZip)
+        Write-Host "Verified portable PublisherStudio application and setup archives for $Rid." -ForegroundColor Green
+    } finally {
+        Remove-Item -LiteralPath $setupDirectory -Recurse -Force
+    }
+}
+
 function Publish-UnixRuntime {
     param([Parameter(Mandatory)][string]$Rid)
     if ($Rid.StartsWith('win-')) { throw "Publish-UnixRuntime received Windows RID $Rid." }
@@ -884,7 +924,7 @@ function Publish-UnixRuntime {
     }
         Remove-Item -LiteralPath $publishFolder -Recurse -Force -ErrorAction SilentlyContinue
         New-Item -ItemType Directory -Path $publishFolder -Force | Out-Null
-        Write-Host "Publishing PublisherStudio $Rid $mode application payload (no setup console)..." -ForegroundColor Cyan
+        Write-Host "Publishing PublisherStudio $Rid $mode application payload..." -ForegroundColor Cyan
         Invoke-DotNet -Arguments (@('restore', $webProject, '-r', $Rid, '--disable-parallel', '--force-evaluate') + $wireProperties) -FailureMessage "PublisherStudio application restore failed for $Rid $mode."
         Invoke-DotNet -Arguments (@(
             'publish', $webProject, '-c', $Configuration, '-r', $Rid, '--no-restore', '-o', $publishFolder,
@@ -911,6 +951,7 @@ function Publish-UnixRuntime {
         $protocolDirectory = Join-Path $publishFolder 'protocol'; New-Item -ItemType Directory -Path $protocolDirectory -Force | Out-Null
         Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocolDirectory $wireProtocolPackageName) -Force
         $publisherIcon = Join-Path $root 'assets/PublisherStudio.ico'; if (Test-Path -LiteralPath $publisherIcon -PathType Leaf) { Copy-Item -LiteralPath $publisherIcon -Destination (Join-Path $publishFolder 'PublisherStudio.ico') -Force }
+        if ($Rid.StartsWith('linux-')) { Publish-LinuxPortableArchives -Rid $Rid -ApplicationDirectory $publishFolder }
         $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -IncludeFlatpak:$IncludeFlatpak -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -DeferMacNotarization:$script:deferMacNotarization -SkipMacNotarization:$AllowUnsignedMacPackages
         foreach ($artifact in @($nativeArtifacts)) { if (-not [string]::IsNullOrWhiteSpace([string]$artifact)) { $script:releaseZipPaths.Add([string]$artifact) } }
         # Native artifacts are now complete; do not keep another multi-gigabyte documentation-bearing RID tree alive.

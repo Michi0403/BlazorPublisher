@@ -44,6 +44,11 @@ foreach ($rid in 'linux-x64','linux-arm64','win-x64','osx-arm64') {
     $extra = @(Get-RequiredRuntimeArtifactNames $rid '1.2.3')
     $expected = $normal
     if ($rid.StartsWith('linux-')) {
+        $arch = $rid.Substring(6)
+        foreach ($asset in "lin$arch.zip","setuplin$arch.zip") {
+            $count = @($normal | Where-Object { $_ -ceq $asset }).Count
+            if ($count -ne 1) { throw "Expected one $asset for $rid, found $count." }
+        }
         $base = "PublisherStudio-1.2.3-$rid-full"
         if ("$base.deb" -cnotin $normal -or "$base.tar.gz" -cnotin $normal -or "$base.flatpak" -cin $normal) {
             throw "Incorrect default Linux artifact list for $rid."

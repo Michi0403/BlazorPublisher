@@ -2,6 +2,7 @@
 
 **In development.**
 
+- Check the generated DevExtreme public registration at canvas and popup initialization. Restore it through the vendor configuration API if another integration changes it. Diagnostics omit all key values.
 - Included reviewed OARS 1.1 content attributes in Linux AppStream metadata for Flatpak and AppImage.
 - Use content-specific URLs for the DevExtreme runtime and its generated browser license so a replacement key refreshes independently of the package version.
 - Fixed Flatpak validation of hidden Linux staging folders. Include application metadata and consistent access permissions in AppImages.

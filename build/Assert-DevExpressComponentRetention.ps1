@@ -24,12 +24,12 @@ if (-not (Test-Path -LiteralPath $componentsRoot -PathType Container)) {
 # Both browser resources can change independently. A version-only URL would reuse an old key.
 $hostMarkup = [IO.File]::ReadAllText((Join-Path $componentsRoot 'App.razor'))
 $previousIndex = -1
-foreach ($asset in 'vendor/devextreme-dist/js/dx.all.js','vendor/devextreme-license.js') {
+foreach ($asset in 'vendor/devextreme-dist/js/dx.all.js','vendor/devextreme-license.js','js/devextreme-registration.js') {
     $references = [regex]::Matches($hostMarkup, '<script\s+src="[^>]*?' + [regex]::Escape($asset) + '[^>]*>')
     if ($references.Count -ne 1) { throw "Expected one script reference for $asset, found $($references.Count)." }
     $expected = '<script src="@Assets["' + $asset + '"]"'
     if (-not $references[0].Value.StartsWith($expected, [StringComparison]::Ordinal) -or $references[0].Index -le $previousIndex) {
-        throw "Load the fingerprinted DevExtreme runtime before its fingerprinted license. Check $asset in App.razor."
+        throw "Check the fingerprinted DevExtreme runtime, generated license and registration order. Check $asset in App.razor."
     }
     $previousIndex = $references[0].Index
 }

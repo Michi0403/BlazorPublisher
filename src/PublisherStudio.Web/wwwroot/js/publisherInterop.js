@@ -1097,6 +1097,7 @@ export function initializeCanvas(stageId, scrollId, pageId, horizontalRulerId, v
     const scroll = document.getElementById(scrollId);
     const page = document.getElementById(pageId);
     if (!stage || !scroll || !page || !stage.isConnected || !scroll.isConnected || !page.isConnected) return false;
+    globalThis.publisherStudioDevExtreme?.ensureRegistration();
     const normalizedConfig = {
         pxPerMm: Math.max(.0001, number(config?.pxPerMm, PX_PER_MM_AT_96_DPI)),
         zoomMode: String(config?.zoomMode || 'CssLayout'),
@@ -1592,6 +1593,7 @@ function createControllerPopup(diagnostics) {
         try {
             if (!owner || !view || current) return;
             if (!popup) {
+                globalThis.publisherStudioDevExtreme?.ensureRegistration();
                 popup = new globalThis.DevExpress.ui.dxPopup(owner, {
                     visible: false, deferRendering: false, animation: null, showTitle: false, dragEnabled: false,
                     hideOnOutsideClick: true, shading: true, shadingColor: 'rgba(3,17,31,.56)',

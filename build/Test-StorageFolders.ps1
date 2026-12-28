@@ -9,6 +9,17 @@ foreach ($dll in (Get-ChildItem $framework -File -Filter 'Microsoft*.dll')) {
  if (![AppDomain]::CurrentDomain.GetAssemblies().GetName().Name.Contains($dll.BaseName)){[void][Reflection.Assembly]::LoadFrom($dll.FullName)}
 }
 $lib=[Reflection.Assembly]::LoadFrom((Resolve-Path (Join-Path $root 'src/PublisherStudio.Web/bin/Debug/net10.0/PublisherStudio.Web.dll')).Path)
+if ([Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Linux)) {
+ $setup=[Reflection.Assembly]::LoadFrom((Resolve-Path (Join-Path $root 'src/PublisherStudio.InstallerConsole/bin/Debug/net10.0/PublisherStudio.Setup.dll')).Path)
+ $expected=if ([string]::IsNullOrWhiteSpace($env:XDG_DATA_HOME)) { Join-Path $env:HOME '.local/share' } else { $env:XDG_DATA_HOME }
+ if (![IO.Path]::IsPathFullyQualified($expected)) { throw 'Linux data home must be absolute.' }
+ foreach ($assembly in @($lib,$setup)) {
+  $type=$assembly.GetType('PublisherStudio.PublisherStudioUserFolders',$true)
+  $actual=$type.GetMethod('ResolveLocalApplicationData',[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,@())
+  if ($actual -cne [IO.Path]::GetFullPath($expected)) {throw 'Setup and application must use the active Linux data home.'}
+ }
+ Write-Output 'Both assemblies resolved the active Linux data home.'
+}
 function Get-StorageLogger([type]$t) {return [Microsoft.Extensions.Logging.Abstractions.NullLogger[object]].GetGenericTypeDefinition().MakeGenericType($t).GetField('Instance').GetValue($null)}
 $serviceType=$lib.GetType('PublisherStudio.Services.Configuration.UserStorageService', $true)
 $access=[Microsoft.AspNetCore.Http.HttpContextAccessor]::new()

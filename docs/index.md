@@ -66,3 +66,21 @@ The packaged PDF is built from the same reviewed Kawaii HTML tree as the website
 In Story, use **Export → Download document → Text and tables only** to save Markdown or JSON. The copy uses the current edited body. Standard headings, direct bold and italic runs and simple tables can carry into Markdown. Lists become bullets, links keep their text, and media and page layout are omitted.
 
 In Spreadsheet, select the cells and open **Create data object from selection**. Check the first-row setting and column names. Choose **Markdown** or **JSON** to download the whole selected range as text. Close the preview without creating a data object if you only need the file. Keep the original workbook for formulas and formatting.
+
+## Steam Deck and Linux setup
+
+In Desktop Mode, run setup as the same user who will launch PublisherStudio. Keep SteamOS read-only.
+Setup and the application use `$XDG_DATA_HOME/PublisherStudio` or `~/.local/share/PublisherStudio`.
+Check that the desktop and Steam shortcuts use the same absolute data home before starting.
+Check **File → Storage** and the path report in `Configuration/path-layout.json`. Media and project folders follow your configured paths.
+
+### Controller shortcuts
+
+Use a standard browser gamepad layout. Press and release a button to connect. If Steam Input
+emulates a mouse, switch to a gamepad layout to send gamepad buttons instead. The last active
+controller takes over when the previous one is idle. Release the controls after switching.
+
+- Press View (Select) for cursor mode. Move with the left stick or D-pad, scroll with the right stick, and press the bottom face button to click. View returns to direct control.
+- Tap Menu (Start) for the context menu. Hold Menu and point up to switch modes, left or right to move focus, or down to swap two buttons. Release Menu while pointing. Center the stick to cancel before release.
+- To swap, let go and press the first and second buttons separately. Menu cancels. To restore defaults, choose Swap, press View, release it, then press Menu. Menu and the system button stay reserved. Mappings stay in this browser for this controller model and site.
+- Touch and mouse keep working. Use **Steam + X** for text if the keyboard stays closed. Pointer input or Escape dismisses the wheel.

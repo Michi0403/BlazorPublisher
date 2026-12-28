@@ -132,6 +132,7 @@
 
 
   <ItemGroup>
+    <Compile Include="../Shared/PublisherStudioUserFolders.cs" Link="PublisherStudioUserFolders.cs" />
     <Compile Include="..\Shared\ConsoleProductIdentity.cs" Link="ConsoleProductIdentity.cs" />
   </ItemGroup>
 

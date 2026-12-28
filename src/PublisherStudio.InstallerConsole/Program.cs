@@ -42,7 +42,7 @@ internal static class Program
     {
         try
         {
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var localAppData = global::PublisherStudio.PublisherStudioUserFolders.ResolveLocalApplicationData();
             if (!string.IsNullOrWhiteSpace(localAppData))
             {
                 var root = Path.Combine(localAppData, "PublisherStudio");
@@ -78,7 +78,7 @@ internal static class Program
         if (string.IsNullOrWhiteSpace(processPath) || !File.Exists(processPath))
             return false;
 
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var localAppData = global::PublisherStudio.PublisherStudioUserFolders.ResolveLocalApplicationData();
         if (string.IsNullOrWhiteSpace(localAppData))
             return false;
 
@@ -169,6 +169,7 @@ internal static class Program
 
             ColorConsoleLoggerConfiguration colorLoggerProviderOptions = new ColorConsoleLoggerConfiguration() { EventId = 0 };
             ColorConsoleLoggerProvider colorLoggerProvider = new ColorConsoleLoggerProvider(colorLoggerProviderOptions);
+            global::PublisherStudio.PublisherStudioUserFolders.PrepareLinuxProfile();
             var setupLogPath = ResolveSetupLogPath();
             SetupFileLoggerProvider setupFileLoggerProvider = new SetupFileLoggerProvider(setupLogPath);
 
@@ -330,7 +331,7 @@ internal static class Program
                 GetExpectedPublishedExecutable(runtimeIdentifier, setupAsset: true),
                 logger);
 
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var localAppData = global::PublisherStudio.PublisherStudioUserFolders.ResolveLocalApplicationData();
             if (string.IsNullOrWhiteSpace(localAppData))
                 throw new InvalidOperationException("LOCALAPPDATA could not be resolved.");
 
@@ -340,6 +341,7 @@ internal static class Program
             if (options.ForceDelete)
                 DeleteIfExists(targetPath, logger);
 
+            global::PublisherStudio.PublisherStudioUserFolders.PrepareLinuxProfile();
             Directory.CreateDirectory(targetPath);
 
             logger.LogInformation(
@@ -1119,7 +1121,7 @@ internal static class Program
     {
         try
         {
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var localAppData = global::PublisherStudio.PublisherStudioUserFolders.ResolveLocalApplicationData();
 
             if (string.IsNullOrWhiteSpace(localAppData))
                 throw new InvalidOperationException("LOCALAPPDATA could not be resolved.");
@@ -1291,7 +1293,7 @@ internal static class Program
     {
         url = string.Empty;
         var endpointPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            global::PublisherStudio.PublisherStudioUserFolders.ResolveLocalApplicationData(),
             runtimeProductDirectory,
             "runtime",
             "server.json");
@@ -1389,7 +1391,7 @@ internal static class Program
         ILogger logger)
     {
         var endpointPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            global::PublisherStudio.PublisherStudioUserFolders.ResolveLocalApplicationData(),
             runtimeProductDirectory,
             "runtime",
             "server.json");

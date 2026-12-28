@@ -2,6 +2,8 @@
 
 ## 5.4.2 · Modest Marmoset
 
+- **Partial** — Controller wheel and mapping persistence have an event test. Check focus, text, touch, layer controls, and website export on hardware.
+
 - **Partial** — Verify user folders from setup through first launch and File → Storage on SteamOS. Desktop, Gaming Mode and paired workbook acceptance remain open.
 
 ## 5.4.1 · Shy Shrew

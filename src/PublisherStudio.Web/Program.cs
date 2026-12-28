@@ -36,6 +36,7 @@ public static class Program
         try
         {
             global::ProjectConsoleIdentity.ConsoleProductIdentity.WriteStartupHeader();
+            PublisherStudioUserFolders.PrepareLinuxProfile();
             TryAppendBootstrapDiagnostic($"PublisherStudio process starting. assembly={typeof(Program).Assembly.GetName().Version}; executable={Environment.ProcessPath ?? "unknown"}; base={AppContext.BaseDirectory}");
             app = BuildWebApp(args);
         }
@@ -298,17 +299,7 @@ internal static class PublisherApplicationDataPaths
         }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
         {
-            var xdgDataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
-            if (!string.IsNullOrWhiteSpace(xdgDataHome))
-                return Path.GetFullPath(xdgDataHome);
-
-            var linuxLocal = Environment.GetFolderPath(
-                Environment.SpecialFolder.LocalApplicationData,
-                Environment.SpecialFolderOption.DoNotVerify);
-            if (!string.IsNullOrWhiteSpace(linuxLocal))
-                return Path.GetFullPath(linuxLocal);
-            if (!string.IsNullOrWhiteSpace(userProfile))
-                return Path.GetFullPath(Path.Combine(userProfile, ".local", "share"));
+            return PublisherStudioUserFolders.ResolveLocalApplicationData();
         }
 
         var configured = Environment.GetFolderPath(

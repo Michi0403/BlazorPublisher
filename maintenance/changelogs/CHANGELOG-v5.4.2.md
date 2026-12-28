@@ -2,6 +2,7 @@
 
 **In development.**
 
+- Use content-specific URLs for the DevExtreme runtime and its generated browser license so a replacement key refreshes independently of the package version.
 - Fixed Flatpak validation of hidden Linux staging folders. Include application metadata and consistent access permissions in AppImages.
 - Keep other build configurations available during release cleanup and support AppImage builders without a FUSE device. Preserve executable permissions for the Debian dependency check and use RPM v4 for older readers. Document the strict Linux package set and Mac release handoff.
 - Load the offscreen RichEdit only while an approved 1-Wire Story conversion needs it. The main editor keeps its own focus and shortcuts during normal use.

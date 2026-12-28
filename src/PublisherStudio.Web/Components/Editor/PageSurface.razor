@@ -35,19 +35,9 @@
     <div class="pointer-state-indicator" @onclick:stopPropagation="true" title="Current mouse mode">
         <strong>Mouse</strong>
         <span>@PointerStateText</span>
-        <div class="publisher-pad-check" data-none="@Localization.Get("Pad.None")" data-keys="@Localization.Get("Pad.Keys")" data-pointer="@Localization.Get("Pad.Pointer")">
-            <DxButton Text='@Localization.Get("Pad.Title")' Click="@(() => showControllerCheck = !showControllerCheck)"
-                      aria-expanded='@(showControllerCheck ? "true" : "false")' RenderStyleMode="ButtonRenderStyleMode.Outline" />
-            @if (showControllerCheck)
-            {
-                <div class="publisher-pad-readout">
-                    <strong data-pad-state>@Localization.Get("Pad.None")</strong>
-                    <small data-pad-input></small>
-                    <p>@Localization.Get("Pad.Help")</p>
-                    <DxButton data-pad-switch="true">@Localization.Get("Pad.Switch") · F8</DxButton>
-                </div>
-            }
-        </div>
+        <DxButton Text='@Localization.Get("Pad.Title")' Click="@(() => showControllerCheck = !showControllerCheck)"
+                  CssClass="publisher-pad-trigger" aria-expanded='@(showControllerCheck ? "true" : "false")'
+                  RenderStyleMode="ButtonRenderStyleMode.Outline" />
         @if (IsMapComponentSelected && !State.HasMultipleSelection && State.ConnectorTool == ConnectorToolKind.None && !State.CropMode)
         {
             <button type="button" @onclick="ToggleMapMouseMode">@(State.ContentPanMode ? "Move object" : "Pan map")</button>
@@ -57,6 +47,27 @@
             <button type="button" @onclick="ResetPointerState">Reset</button>
         }
     </div>
+
+    @if (showControllerCheck)
+    {
+        <section class="publisher-pad-check" aria-label='@Localization.Get("Pad.Title")' @onclick:stopPropagation="true"
+                 data-none="@Localization.Get("Pad.None")" data-keys="@Localization.Get("Pad.Keys")"
+                 data-pointer="@Localization.Get("Pad.Pointer")" data-touch="@Localization.Get("Pad.Touch")"
+                 data-unavailable="@Localization.Get("Pad.Unavailable")">
+            <div class="publisher-pad-readout">
+                <div class="publisher-pad-status">
+                    <strong data-pad-state>@Localization.Get("Pad.None")</strong>
+                    <small data-pad-input></small>
+                </div>
+                <div class="publisher-pad-actions">
+                    <DxButton data-pad-actions="true" RenderStyleMode="ButtonRenderStyleMode.Outline">@Localization.Get("Pad.Actions") · Menu</DxButton>
+                    <DxButton CssClass="publisher-pad-mode" data-pad-switch="true" aria-keyshortcuts="F8">@Localization.Get("Pad.Switch") · F8</DxButton>
+                    <DxButton CssClass="publisher-pad-wheel" data-pad-open="true" aria-keyshortcuts="Shift+F8" RenderStyleMode="ButtonRenderStyleMode.Outline">@Localization.Get("Pad.Navigation") · Shift+F8</DxButton>
+                </div>
+                <p>@Localization.Get("Pad.Help")</p>
+            </div>
+        </section>
+    }
 
     <div id="publisher-scroll-area" class="page-scroll-area">
         <div id="publisher-page" class="publication-page @CanvasZoomModeClass @(State.CropMode ? "crop-mode" : null) @(State.ContentPanMode ? "content-pan-mode" : null)"
@@ -995,7 +1006,7 @@
                     $"{State.Document.View.GridSpacingMm.ToString("R", CultureInfo.InvariantCulture)}|{State.ConnectorTool}|{selectionKey}|{clipboardKey}";
                 var dataVisualLayoutKey = $"{State.CurrentPage.Id:N}|{State.Revision}|{State.Document.Zoom.ToString("R", CultureInfo.InvariantCulture)}|{State.Document.View.CanvasZoomMode}";
 
-                _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/publisherInterop.js?v=4.3.0").ConfigureAwait(true);
+                _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/publisherInterop.js?v=" + typeof(App).Assembly.GetName().Version?.ToString(3)).ConfigureAwait(true);
                 if (initializationKey != _canvasInitializationKey)
                 {
                     _self ??= DotNetObjectReference.Create(this);
@@ -1080,7 +1091,7 @@
     {
         try
         {
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/publisherInterop.js?v=4.3.0").ConfigureAwait(true);
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/publisherInterop.js?v=" + typeof(App).Assembly.GetName().Version?.ToString(3)).ConfigureAwait(true);
             var zoom = await _module.InvokeAsync<double>(
                 "calculateFitZoom",
                 "publisher-stage",
@@ -2161,7 +2172,7 @@
             {
                 try
                 {
-                    _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/publisherInterop.js?v=4.3.0").ConfigureAwait(true);
+                    _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/publisherInterop.js?v=" + typeof(App).Assembly.GetName().Version?.ToString(3)).ConfigureAwait(true);
                     var point = await _module.InvokeAsync<double[]>("elementRelativePoint", "publisher-page", element.Id.ToString("D"), args.ClientX, args.ClientY).ConfigureAwait(true);
                     if (point.Length >= 2)
                     {

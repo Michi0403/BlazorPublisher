@@ -22,6 +22,8 @@
 The fixes affect automatic chart field selection and video preview time. Existing publication field selections require separate review.
 
 - Shared the Linux user folder resolver between setup and the application. New profile directories are private.
+- Added contextual controller actions, directional focus, mapped button prompts, a touch and keyboard wheel and six localized label sets. Run `node tests/controller-actions.cjs` for the simulated input checks.
+- Raised contrast in Controls and made the editor and shell use the same controller module. Select page objects by cursor or cycle through them with the primary button.
 - Added a Menu wheel for focus, mode changes and per-controller button swaps. Run `node tests/controller-wheel.cjs` for the event checks. Physical input tests remain open.
 
 - Reuse the ordered DocFX page list between print batches and check repeated Linux link targets once per validation pass.

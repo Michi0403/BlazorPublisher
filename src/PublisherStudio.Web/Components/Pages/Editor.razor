@@ -2781,7 +2781,7 @@
             }
             catch (JSException)
             {
-                var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/publisherInterop.js?v=4.3.0").ConfigureAwait(true);
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/publisherInterop.js?v=" + typeof(App).Assembly.GetName().Version?.ToString(3)).ConfigureAwait(true);
                 await using var configuredModuleAsyncDisposal = module.ConfigureAwait(true);
                 await module.InvokeVoidAsync("clickElementById", id).ConfigureAwait(true);
             }

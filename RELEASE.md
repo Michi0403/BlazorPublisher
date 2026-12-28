@@ -4,6 +4,16 @@
 
 Prepare per-user installation on SteamOS and verify shared folder locations. See the [native Linux Flatpak recipe](build/flatpak/README.md) for the opt-in packaging checks.
 
+### Linux x64 build and Mac handoff
+
+Run on the Deck from the same reviewed main commit as the Mac, after the local development build. Keep the existing Mac signing and notarization workflow on macOS. Use an empty release root for a new revision.
+
+```powershell
+pwsh -NoProfile -File ./Build-Release.ps1 -Runtime linux-x64 -IncludeFlatpak -RequireOptionalNativePackages -ReleaseOutputRoot ./artifacts/release -LocalGptRepository ../LocalGPT
+```
+
+The strict build requires the application ZIP, setup ZIP, tar.gz, DEB, RPM, AppImage and Flatpak. Check `sha256sum --check SHA256SUMS.txt` inside `artifacts/release/5.4.2`. Record the commit, runtime and version alongside the checksums. Compare the release tag with that commit and review the existing GitHub asset names and digests before proposing missing Linux files. Preserve Mac signatures and shared files. Reconcile checksums with the release owner. A build does not authorize an upload or replacement.
+
 ## PublisherStudio 5.4.1 · Shy Shrew
 
 [Published release](https://github.com/Michi0403/BlazorPublisher/releases/tag/v541) · [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.1.md)

@@ -1853,8 +1853,9 @@ exec "$HERE/__EXECUTABLE__" "$@"
             $previousExtractAndRun = $env:APPIMAGE_EXTRACT_AND_RUN
             try {
                 $env:ARCH = $appImageArch
-                if (-not [string]::IsNullOrWhiteSpace($env:WSL_DISTRO_NAME) -or -not [string]::IsNullOrWhiteSpace($env:WSL_INTEROP)) {
-                    # WSL commonly has no FUSE device. appimagetool supports extract-and-run mode.
+                if (($isLinuxHost -and -not (Test-Path -LiteralPath '/dev/fuse')) -or
+                    -not [string]::IsNullOrWhiteSpace($env:WSL_DISTRO_NAME) -or -not [string]::IsNullOrWhiteSpace($env:WSL_INTEROP)) {
+                    # WSL and sandboxed Linux builders can run appimagetool without mounting it.
                     $env:APPIMAGE_EXTRACT_AND_RUN = '1'
                 }
                 & $tool $appDir $Destination | Out-Host

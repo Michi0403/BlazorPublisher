@@ -131,26 +131,35 @@ Write-Host "Refreshing reviewed PublisherStudio frontend SHA-256 inventory befor
 & (Join-Path $root 'build/Assert-EditorComponentParameterContracts.ps1')
 function Clear-RepositoryReleaseBuildState {
     param([switch]$BestEffort)
-    $directories = @(
-        Get-ChildItem (Join-Path $root "src") -Directory -Recurse -Force -ErrorAction SilentlyContinue |
-            Where-Object {
-                $_.Name -in @("bin", "obj") -and $_.FullName -notmatch '[/\\]node_modules[/\\]'
-            } |
-            Sort-Object FullName -Descending
-    )
-    foreach ($directory in $directories) {
-        if (-not (Test-Path -LiteralPath $directory.FullName)) { continue }
-        if ($BestEffort) { Remove-Item -LiteralPath $directory.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-        else { Remove-Item -LiteralPath $directory.FullName -Recurse -Force -ErrorAction Stop }
+    # Scoped CSS and static assets in obj/Debug can still belong to a live developer session.
+    $source = Get-Item -LiteralPath (Join-Path $root 'src') -Force
+    if ($source.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Refusing to clean a linked source root.' }
+    $removed = 0
+    foreach ($project in (Get-ChildItem -LiteralPath $source.FullName -Directory -Force)) {
+        if ($project.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        if (-not (Get-ChildItem -LiteralPath $project.FullName -File -Filter '*.csproj' | Select-Object -First 1)) { continue }
+        foreach ($name in 'bin', 'obj') {
+            $output = Get-Item -LiteralPath (Join-Path $project.FullName $name) -Force -ErrorAction SilentlyContinue
+            if (-not $output -or -not $output.PSIsContainer -or ($output.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+            $target = Get-Item -LiteralPath (Join-Path $output.FullName $Configuration) -Force -ErrorAction SilentlyContinue
+            if (-not $target -or -not $target.PSIsContainer -or ($target.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+            try {
+                Remove-Item -LiteralPath $target.FullName -Recurse -Force -ErrorAction Stop
+                $removed++
+            } catch {
+                if (-not $BestEffort) { throw }
+                Write-Warning "Could not clear $($target.FullName): $_"
+            }
+        }
     }
-    return $directories.Count
+    return $removed
 }
 
 Write-Host "[Build stage: preflight] PublisherStudio: release-entrypoint checks complete; MSBuild architecture gates still run during compilation." -ForegroundColor Green
 Write-Host "[Build stage: compile] PublisherStudio: preparing authoritative build inputs." -ForegroundColor Cyan
-Write-Host "Clearing repository-local bin/obj build state for the authoritative release build..." -ForegroundColor Cyan
+Write-Host "Clearing repository-local $Configuration bin/obj build state for the authoritative release build..." -ForegroundColor Cyan
 $clearedBuildStateCount = Clear-RepositoryReleaseBuildState
-Write-Host "Cleared $clearedBuildStateCount repository-local bin/obj director$(if ($clearedBuildStateCount -eq 1) { 'y' } else { 'ies' }). Durable documentation caches outside bin/obj were preserved." -ForegroundColor DarkCyan
+Write-Host "Cleared $clearedBuildStateCount repository-local $Configuration bin/obj director$(if ($clearedBuildStateCount -eq 1) { 'y' } else { 'ies' }). Durable documentation caches outside bin/obj were preserved." -ForegroundColor DarkCyan
 $configuredReleaseOutputRoot = if (-not [string]::IsNullOrWhiteSpace($ReleaseOutputRoot)) { $ReleaseOutputRoot } else { [string]$env:FUTURE2_RELEASE_OUTPUT_ROOT }
 $artifacts = if (-not [string]::IsNullOrWhiteSpace($configuredReleaseOutputRoot)) { [IO.Path]::GetFullPath($configuredReleaseOutputRoot) } else {
     $defaultReleaseDirectory = if ($AllowUnsignedMacPackages -and [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::OSX)) {
@@ -1317,7 +1326,7 @@ finally {
     Remove-Item -LiteralPath (Join-Path $artifacts 'PublisherStudio.app') -Recurse -Force -ErrorAction SilentlyContinue
     $postReleaseBuildStateCount = Clear-RepositoryReleaseBuildState -BestEffort
     if ($postReleaseBuildStateCount -gt 0) {
-        Write-Host "Released $postReleaseBuildStateCount repository-local bin/obj build-state director$(if ($postReleaseBuildStateCount -eq 1) { 'y' } else { 'ies' }) after the release attempt." -ForegroundColor DarkCyan
+        Write-Host "Released $postReleaseBuildStateCount repository-local $Configuration bin/obj build-state director$(if ($postReleaseBuildStateCount -eq 1) { 'y' } else { 'ies' }) after the release attempt." -ForegroundColor DarkCyan
     }
 }
 

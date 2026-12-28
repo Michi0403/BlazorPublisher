@@ -14,3 +14,5 @@ No new canvas objects, layer commands or render and export behavior are planned.
 
 - Shared the Linux user folder resolver between setup and the application. New profile directories are private.
 - Added a Menu wheel for focus, mode changes and per-controller button swaps. Run `node tests/controller-wheel.cjs` for the event checks. Physical input tests remain open.
+
+- Reuse the ordered DocFX page list between print batches and check repeated Linux link targets once per validation pass.

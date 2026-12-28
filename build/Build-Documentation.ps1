@@ -1680,13 +1680,15 @@ function New-PublisherStudioHtmlPrintBook {
         [Parameter(Mandatory)][string]$DestinationPath,
         [ValidateRange(0, 1000000)][int]$StartIndex = 0,
         [ValidateRange(0, 1000000)][int]$MaximumPages = 0,
+        [IO.FileInfo[]]$OrderedPages,
         [switch]$SuppressFrontMatter,
         [switch]$FrontMatterOnly,
         [switch]$SuppressPrintCover
     )
 
 
-    $allPages = @(Get-PublisherStudioPrintPageFiles -SiteRoot $SiteRoot)
+    $allPages = $OrderedPages
+    if ($null -eq $allPages) { $allPages = @(Get-PublisherStudioPrintPageFiles -SiteRoot $SiteRoot) }
     if ($allPages.Count -eq 0) { throw "The DocFX site did not contain printable HTML pages." }
     # Front matter uses the same deterministic source-page ordering and bounded slices as the
     # document body. Rendering an index for every API page in one Chromium print operation
@@ -2454,7 +2456,10 @@ function Invoke-PublisherStudioChunkedBrowserPdf {
         # printing can therefore resume at the first missing chunk instead of re-rendering page 1.
         $frontMatterHtml = Join-Path $chunkRoot 'front-matter.html'
         $frontMatterPdf = Join-Path $durableChunkRoot 'front-matter.pdf'
-        $indexedPages = New-PublisherStudioHtmlPrintBook -SiteRoot $SiteRoot -DestinationPath $frontMatterHtml -FrontMatterOnly
+        # Reuse the same ordered DocFX inventory for the cover and every batch.
+        $orderedPages = @(Get-PublisherStudioPrintPageFiles -SiteRoot $SiteRoot)
+        if ($orderedPages.Count -ne $TotalPageCount) { throw "The generated page count changed before printing." }
+        $indexedPages = New-PublisherStudioHtmlPrintBook -OrderedPages $orderedPages -SiteRoot $SiteRoot -DestinationPath $frontMatterHtml -FrontMatterOnly
         $cachedCoverPresent = Test-Path -LiteralPath $frontMatterPdf -PathType Leaf
         if (-not $ForceRebuild -and (Test-PublisherStudioCompletePdf -Path $frontMatterPdf -MinimumBytes 65536)) {
             $reusedChunks++
@@ -2489,7 +2494,7 @@ function Invoke-PublisherStudioChunkedBrowserPdf {
             $chunkNumber++
             $htmlPath = Join-Path $chunkRoot ("chunk-{0:D3}.html" -f $chunkNumber)
             $chunkPdf = Join-Path $durableChunkRoot ("chunk-{0:D3}.pdf" -f $chunkNumber)
-            $writtenPages = New-PublisherStudioHtmlPrintBook -SiteRoot $SiteRoot -DestinationPath $htmlPath -StartIndex $start -MaximumPages $ChunkPages -SuppressFrontMatter
+            $writtenPages = New-PublisherStudioHtmlPrintBook -OrderedPages $orderedPages -SiteRoot $SiteRoot -DestinationPath $htmlPath -StartIndex $start -MaximumPages $ChunkPages -SuppressFrontMatter
             $cachedChunkPresent = Test-Path -LiteralPath $chunkPdf -PathType Leaf
             if (-not $ForceRebuild -and (Test-PublisherStudioCompletePdf -Path $chunkPdf -MinimumBytes 65536)) {
                 $reusedChunks++

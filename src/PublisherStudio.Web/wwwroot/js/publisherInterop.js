@@ -1923,7 +1923,7 @@ function pollPublisherControllerInput(time) { try {
 
 // Only show input type and controller indices. Never record typed keys or editor content.
 function updatePublisherInputCheck(pad, input) { try {
-    const panel = document.querySelector('.publisher-pad-check[open]');
+    const panel = document.querySelector('.publisher-pad-readout')?.closest('.publisher-pad-check');
     if (!panel) return;
     const label = panel.querySelector('[data-pad-state]');
     const state = (pad ? 'Gamepad ' + (pad.index + 1) + ' · ' + (pad.mapping || 'raw') : panel.dataset.none)
@@ -1955,9 +1955,6 @@ function ensurePublisherControllerInput() { try {
         setPublisherControllerMode(publisherControllerState.mode === 'cursor' ? 'control' : 'cursor');
         check();
     } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padToggle', error); }};
-    document.addEventListener('toggle', event => { try {
-        if (event.target.matches?.('.publisher-pad-check[open]')) check();
-    } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padOpen', error); }}, { signal, capture: true });
     document.addEventListener('click', event => { try {
         if (event.target.closest?.('[data-pad-switch]')) toggleMode();
     } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padSwitch', error); }}, { signal, capture: true });
@@ -1965,7 +1962,7 @@ function ensurePublisherControllerInput() { try {
         if (event.isComposing || event.repeat || publisherNativeInputOwnsInteraction()) return;
         check('keys');
         if (event.key === 'F8' && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey
-            && document.querySelector('.publisher-pad-check[open]')) {
+            && document.querySelector('.publisher-pad-readout')) {
             event.preventDefault();
             toggleMode();
         }

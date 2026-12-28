@@ -2,9 +2,13 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(require('node:path').join(__dirname, '../src/PublisherStudio.Web/wwwroot/js/publisherInterop.js'), 'utf8');
+const path = require('node:path');
+const local = process.argv[2] === '--localgpt';
+const source = fs.readFileSync(local
+    ? path.join(process.argv[3], 'src/LocalGPT/wwwroot/js/localgpt-context-menu.js')
+    : path.join(__dirname, '../src/PublisherStudio.Web/wwwroot/js/publisherInterop.js'), 'utf8');
 const start = source.indexOf('function createPadActions(');
-const end = source.indexOf('const publisherControllerStorageKey =', start);
+const end = source.indexOf(local ? 'const controllerStorageKey =' : 'const publisherControllerStorageKey =', start);
 assert.ok(start > 0 && end > start);
 
 const events = {};

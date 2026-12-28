@@ -11,15 +11,49 @@
 @inject PublisherAiDocumentInsertionService DocumentInsertion
 @inject ILogger<OrganicDocumentCreationBridge> Logger
 
-@* razor-structural-renderer | reason: The off-screen RichEdit needs a sized host for document export without affecting the publication layout. *@
-<div aria-hidden="true" style="position:fixed;left:-10000px;top:0;width:800px;height:400px" inert>
-    <DxRichEdit @ref="_exportEditor" />
-</div>
+@if (_pendingStory is { } story)
+{
+    @* razor-structural-renderer | reason: A sized, inert RichEdit is needed only during an approved Story conversion. *@
+    <div aria-hidden="true" style="position:fixed;left:-10000px;top:0;width:800px;height:400px" inert>
+        <DxRichEdit @key="story" @ref="_exportEditor"
+                    DocumentFormat="DocumentFormat.OpenXml" DocumentContent="@story.Content"
+                    DocumentLoaded="@((Document _) => StoryLoaded(story))"
+                    ReadOnly="true" BarMode="BarMode.None" CheckSpelling="false" />
+    </div>
+}
 
 @code {
     private DxRichEdit? _exportEditor;
     private readonly SemaphoreSlim _exportGate = new(1);
 
+    /// <summary>One approved conversion. A late load cannot complete a different conversion.</summary>
+    /// <param name="Content">Open XML supplied by the editor's approved document producer.</param>
+    /// <param name="Ready">Completes once RichEdit has loaded this document in the browser.</param>
+    private sealed record PendingStory(byte[] Content, TaskCompletionSource<DxRichEdit> Ready);
+    private PendingStory? _pendingStory;
+    private CancellationTokenSource? _activeExport;
+
+    /// <summary>Releases only the request that owns this editor instance.</summary>
+    /// <param name="story">The request captured by the rendered RichEdit.</param>
+    private void StoryLoaded(PendingStory story)
+    {
+        try
+        {
+            if (!_disposed && ReferenceEquals(story, _pendingStory) && _exportEditor is { } editor)
+                story.Ready.TrySetResult(editor);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError("Story load notification failed ({Type}).", exception.GetType().Name);
+            story.Ready.TrySetException(exception);
+            throw;
+        }
+    }
+
+    /// <summary>Mounts a temporary, read-only RichEdit only for an approved conversion. Normal editing keeps control of input.</summary>
+    /// <param name="content">Native Story bytes prepared for this request.</param>
+    /// <param name="kind">Requested output format.</param>
+    /// <returns>Exported document bytes subject to the existing timeout and size limits.</returns>
     private async Task<byte[]> ExportStoryAsync(byte[] content, string kind)
     {
         try
@@ -27,10 +61,14 @@
             await _exportGate.WaitAsync().ConfigureAwait(true);
             try
             {
-                var editor = _exportEditor ?? throw new InvalidOperationException("The story export editor is unavailable.");
+                ObjectDisposedException.ThrowIf(_disposed, this);
                 var format = kind == "rtf" ? DocumentFormat.Rtf : DocumentFormat.Html;
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(1, OrganicOptions.Value.DocumentCreation.EditorCreationTimeoutSeconds)));
-                await editor.LoadDocumentAsync(content, DocumentFormat.OpenXml, timeout.Token).ConfigureAwait(true);
+                _activeExport = timeout;
+                var story = new PendingStory(content, new(TaskCreationOptions.RunContinuationsAsynchronously));
+                _pendingStory = story;
+                StateHasChanged();
+                var editor = await story.Ready.Task.WaitAsync(timeout.Token).ConfigureAwait(true);
                 var exported = await editor.ExportDocumentAsync(format, timeout.Token).ConfigureAwait(true);
                 if (kind != "pdf") return exported;
 
@@ -52,8 +90,17 @@
             }
             finally
             {
-                _exportGate.Release();
+                _pendingStory = null;
+                _exportEditor = null;
+                _activeExport = null;
+                try { if (!_disposed) StateHasChanged(); }
+                finally { _exportGate.Release(); }
             }
+        }
+        catch (OperationCanceledException)
+        {
+            Logger.LogDebug("Story export stopped before completion.");
+            throw;
         }
         catch (Exception operationFailure) when (operationFailure is not OperationCanceledException)
         {
@@ -217,7 +264,8 @@
         {
             if (_disposed) return;
             _disposed = true;
-            if (_sessionId != Guid.Empty) SessionRegistry.Unregister(_sessionId);
+            try { _activeExport?.Cancel(); }
+            finally { if (_sessionId != Guid.Empty) SessionRegistry.Unregister(_sessionId); }
         }
         catch (Exception __componentMethodException)
         {

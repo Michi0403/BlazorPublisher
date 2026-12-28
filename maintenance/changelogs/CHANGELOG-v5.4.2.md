@@ -2,6 +2,7 @@
 
 **In development.**
 
+- Load the offscreen RichEdit only while an approved 1-Wire Story conversion needs it. The main editor keeps its own focus and shortcuts during normal use.
 - Added Y mode switching, Menu context actions, Linux D-pad axes, keyboard navigation and configurable stick shortcuts. The right stick shortcut opens the ribbon by default.
 - Updated stick labels immediately after changes and synchronized the open wheel or actions with DevExtreme dismissal. Linux builds detect a newer default DevExpress license file.
 

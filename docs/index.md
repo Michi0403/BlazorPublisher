@@ -80,6 +80,8 @@ The video overlay shows source time. **Playhead** under the sequence follows the
 
 ### Controller shortcuts
 
+The editor opens its separate, read-only Story converter only when an approved 1-Wire export needs it. Closing the editor cancels a conversion in progress.
+
 Press and release a gamepad button. The first press connects the device. Wait for the controls to return to neutral. The strip shows the active commands and reflects button swaps. With a standard Xbox layout, A chooses, B backs out of the action menu, Y or View switches between direct and cursor control, and Menu opens the target’s context menu when available. For other layouts follow the badges. Raw controllers show browser button indices.
 
 - Use the D-pad to move the highlight between controls. In direct mode the left stick also navigates when the editor or game does not need it. Hold a direction to repeat. A selection fires once per press. Typing, pointer input and touch take priority. Use **Steam + X** for the on-screen keyboard.

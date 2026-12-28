@@ -1878,13 +1878,6 @@ function pollPublisherControllerInput(time) { try {
         updatePublisherControllerCursor();
         return;
     }
-    if (actionWheel.tick(gamepad, time,
-        () => setPublisherControllerMode(publisherControllerState.mode === 'cursor' ? 'control' : 'cursor'),
-        () => publisherControllerState.mode === 'cursor' ? publisherControllerContextAction() : publisherControllerContextForControlMode())) {
-        publisherControllerState.buttons = gamepad.buttons.map(button => Boolean(button?.pressed || button?.value > .55));
-        schedulePublisherControllerInput();
-        return;
-    }
     const elapsedSeconds = publisherControllerState.lastFrameTime
         ? Math.min(.05, Math.max(.001, (time - publisherControllerState.lastFrameTime) / 1000))
         : 1 / 60;
@@ -1897,6 +1890,13 @@ function pollPublisherControllerInput(time) { try {
         return;
     }
 
+    if (actionWheel.tick(gamepad, time,
+        () => setPublisherControllerMode(publisherControllerState.mode === 'cursor' ? 'control' : 'cursor'),
+        () => publisherControllerState.mode === 'cursor' ? publisherControllerContextAction() : publisherControllerContextForControlMode())) {
+        publisherControllerState.buttons = gamepad.buttons.map(button => Boolean(button?.pressed || button?.value > .55));
+        schedulePublisherControllerInput();
+        return;
+    }
     if (publisherControllerButtonEdge(gamepad, 8)) setPublisherControllerMode(publisherControllerState.mode === 'cursor' ? 'control' : 'cursor');
 
     if (publisherControllerState.mode === 'cursor') {
@@ -1983,7 +1983,8 @@ function ensurePublisherControllerInput() { try {
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:ensurePublisherControllerInput', __javascriptError); throw __javascriptError; }}
 
 function publisherControllerConsumesDirectActions() { try {
-    return !actionWheel.busy() && publisherControllerState.mode === 'control' && !publisherNativeInputOwnsInteraction();
+    if (actionWheel.busy()) return false;
+    return publisherControllerState.mode === 'control' && !publisherNativeInputOwnsInteraction();
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:publisherControllerConsumesDirectActions', __javascriptError); return true; }}
 
 globalThis.publisherStudioControllerInput = publisherStudioDiagnostics.guardObject('publisherStudioControllerInput', {

@@ -6,6 +6,8 @@
 
 - **Partial** — Verify user folders from setup through first launch and File → Storage on SteamOS. Desktop, Gaming Mode and paired workbook acceptance remain open.
 
+- **Partial** — [Steam Deck validation](../../maintenance/validation/VALIDATION-20261228-STEAMOS.md) covers the quarterly chart, spreadsheet formula and HTML output, FFmpeg conversion and the live video playhead. The web and Setup assemblies both reported 5.4.2.0. Test opening the saved publication and running the downloaded site in Edge, preserving heading semantics through RichEdit and operating the editor with actual gamepads and touch.
+
 ## 5.4.1 · Shy Shrew
 
 - **Partial** for File → Storage. The local service checks user roots, skips links and separates metadata from text previews. Run `build/Test-StorageFolders.ps1` after the development build. Interactive editor checks and native Windows and Linux runs remain open.

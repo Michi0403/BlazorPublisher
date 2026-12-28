@@ -6,6 +6,10 @@
 
 ## Interaction checklist
 
+- [x] [Steam Deck browser checks](../validation/VALIDATION-20261228-STEAMOS.md) for a new Quarterly Sales chart, an ASP.NET Core worksheet with a formula totaling eight, and the exported presentation's embedded chart and table.
+- [x] Check converted MP4 playback and verify that the video playhead label and marker agree during playback and pause.
+- [ ] Reopen the editable file in Edge, run the downloaded HTML and verify the original heading element survives a DOCX round trip.
+
 - [ ] Verify quarterly labels stay text and Revenue is the first numeric measure in the editor and exported website. Check locales, explicit mappings and existing files.
 - [ ] Check selection, move, resize, rotation, duplicate, delete, four layer orders and story undo/redo through the shared canvas and Studio.
 - [ ] Verify keyboard, pen, touch and gamepad routing, menu and overlay stacking, focus return and cancellation cleanup.
@@ -15,7 +19,7 @@
 - [ ] Open File → Storage by keyboard, touch and pointer. Check focus return, overlay containment and preservation of the active publication.
 - [ ] Verify diagnostic feedback on inaccessible folders and recovery after restart.
 
-No new canvas objects, layer commands or render and export behavior are planned.
+The fixes affect automatic chart field selection and video preview time. Existing publication field selections require separate review.
 
 - Shared the Linux user folder resolver between setup and the application. New profile directories are private.
 - Added a Menu wheel for focus, mode changes and per-controller button swaps. Run `node tests/controller-wheel.cjs` for the event checks. Physical input tests remain open.

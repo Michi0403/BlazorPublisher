@@ -35,6 +35,15 @@
     <div class="pointer-state-indicator" @onclick:stopPropagation="true" title="Current mouse mode">
         <strong>Mouse</strong>
         <span>@PointerStateText</span>
+        <details class="publisher-pad-check" data-none="@Localization.Get("Pad.None")" data-keys="@Localization.Get("Pad.Keys")" data-pointer="@Localization.Get("Pad.Pointer")">
+            <summary>@Localization.Get("Pad.Title")</summary>
+            <div>
+                <strong data-pad-state>@Localization.Get("Pad.None")</strong>
+                <small data-pad-input></small>
+                <p>@Localization.Get("Pad.Help")</p>
+                <button type="button" data-pad-switch>@Localization.Get("Pad.Switch") · F8</button>
+            </div>
+        </details>
         @if (IsMapComponentSelected && !State.HasMultipleSelection && State.ConnectorTool == ConnectorToolKind.None && !State.CropMode)
         {
             <button type="button" @onclick="ToggleMapMouseMode">@(State.ContentPanMode ? "Move object" : "Pan map")</button>

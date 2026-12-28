@@ -224,7 +224,7 @@ internal static class Program
                 try
                 {
                     if (options.CheckFfmpeg && !options.InstallFfmpeg)
-                        FfmpegProvisioner.ReportStatus(logger);
+                        await FfmpegProvisioner.ReportStatusAsync(logger, SetupOperatorConsole.CancellationToken).ConfigureAwait(false);
                     else if (!options.SkipFfmpeg && (options.InstallFfmpeg || options.InstallPublisherStudio || options.UpdatePublisherStudio))
                         await FfmpegProvisioner.EnsureInstalledAsync(logger, SetupOperatorConsole.CancellationToken).ConfigureAwait(false);
                 }

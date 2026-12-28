@@ -30,7 +30,7 @@ public sealed class FfmpegSetupService(
     {
         PublisherHostPlatformKind.Windows => "winget install --id Gyan.FFmpeg --exact --source winget",
         PublisherHostPlatformKind.MacOS => "brew install ffmpeg",
-        PublisherHostPlatformKind.Linux => "sudo apt install ffmpeg",
+        PublisherHostPlatformKind.Linux => "command -v ffmpeg",
         _ => string.Empty
     };
 

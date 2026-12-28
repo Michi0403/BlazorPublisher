@@ -27,6 +27,8 @@ internal static class FfmpegProvisioner
     /// <returns>The string produced by the operation.</returns>
     public static string? FindExecutable()
     {
+        if (OperatingSystem.IsLinux() && File.Exists(PublisherStudioUserFolders.LinuxFfmpegPath))
+            return PublisherStudioUserFolders.LinuxFfmpegPath;
         var executable = OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg";
         foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
                      .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -136,6 +138,12 @@ internal static class FfmpegProvisioner
             return true;
         }
 
+        if (PublisherStudioUserFolders.KeepSystemReadOnly())
+        {
+            logger.LogWarning("No runnable FFmpeg found. Keep the system read-only. Place a verified executable at {ToolPath} and run --check-ffmpeg.", PublisherStudioUserFolders.LinuxFfmpegPath);
+            return false;
+        }
+
         logger.LogWarning("FFmpeg was not found. PublisherStudio will try the available package managers.");
         logger.LogInformation("FFmpeg provisioning is optional. A failed or timed-out download will not invalidate the PublisherStudio installation.");
 
@@ -203,12 +211,13 @@ ProvisioningFinished:
     /// </summary>
     /// <param name="logger">Logger used to record diagnostics produced while the operation runs.</param>
     /// <returns>A value indicating whether the requested condition or operation succeeded.</returns>
-    public static bool ReportStatus(ILogger logger)
+    /// <param name="cancellationToken">Stops the executable version probe.</param>
+    public static async Task<bool> ReportStatusAsync(ILogger logger, CancellationToken cancellationToken)
     {
         var executable = FindExecutable();
-        if (executable is null)
+        if (executable is null || !await IsRunnableAsync(executable, cancellationToken).ConfigureAwait(false))
         {
-            logger.LogWarning("FFmpeg is not available in the application folder, known package-manager locations, or PATH.");
+            logger.LogWarning("No runnable FFmpeg found in the application folder, user tools, system locations, or PATH.");
             return false;
         }
         logger.LogInformation("FFmpeg is available at '{Path}'.", executable);
@@ -304,8 +313,19 @@ ProvisioningFinished:
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
-            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
-            return process.ExitCode == 0;
+            try
+            {
+                var version = process.StandardOutput.ReadLineAsync(timeout.Token);
+                var errors = process.StandardError.BaseStream.CopyToAsync(Stream.Null, timeout.Token);
+                var firstLine = await version.ConfigureAwait(false);
+                var output = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, timeout.Token);
+                await Task.WhenAll(output, errors, process.WaitForExitAsync(timeout.Token)).ConfigureAwait(false);
+                return process.ExitCode == 0 && firstLine?.StartsWith("ffmpeg version ", StringComparison.OrdinalIgnoreCase) == true;
+            }
+            finally
+            {
+                if (!process.HasExited) process.Kill(entireProcessTree: true);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

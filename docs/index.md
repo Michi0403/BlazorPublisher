@@ -84,3 +84,9 @@ controller takes over when the previous one is idle. Release the controls after 
 - Tap Menu (Start) for the context menu. Hold Menu and point up to switch modes, left or right to move focus, or down to swap two buttons. Release Menu while pointing. Center the stick to cancel before release.
 - To swap, let go and press the first and second buttons separately. Menu cancels. To restore defaults, choose Swap, press View, release it, then press Menu. Menu and the system button stay reserved. Mappings stay in this browser for this controller model and site.
 - Touch and mouse keep working. Use **Steam + X** for text if the keyboard stays closed. Pointer input or Escape dismisses the wheel.
+
+### Input and media on SteamOS
+
+Open **Controls** next to the canvas Mouse indicator. Press and release a gamepad button and check the reported input. Use **Switch mode** or F8 while this panel is open. If only pointer or keyboard events arrive, use a Steam Input gamepad layout or assign Tab, Shift+Tab, Enter and Escape. An editor keeps its keyboard focus.
+
+Keep SteamOS read-only. Check **File → Storage** for the data root. A verified executable placed at `Tools/ffmpeg` there can be detected without changing PATH. Explicit media configuration and bundled paths take precedence. Check **Media Converter Studio** for the actual version and encoders.

@@ -573,7 +573,10 @@ public sealed class UnixPublisherPlatformRuntimeService(
                 locations.Add(Path.Combine(home, ".nix-profile", "bin", "ffmpeg"));
             }
             if (isLinux)
+            {
+                locations.Insert(0, PublisherStudioUserFolders.LinuxFfmpegPath);
                 locations.Add("/home/linuxbrew/.linuxbrew/bin/ffmpeg");
+            }
 
             var distinct = locations
                 .Where(path => !string.IsNullOrWhiteSpace(path))

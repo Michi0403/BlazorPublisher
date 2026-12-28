@@ -1611,7 +1611,7 @@ function createControllerWheel(storageKey, diagnostics) {
                         && saved[9] === 9 && (saved.length <= 16 || saved[16] === 16)) map = saved;
                 } catch (error) { diagnostics.report('controller.readBindings', error); }
             }
-            return { buttons: map.map(index => pad.buttons[index]), axes: pad.axes, raw: pad.buttons };
+            return { buttons: map.map(index => pad.buttons[index]), axes: pad.axes, raw: pad.buttons, mapping: pad.mapping, index: pad.index };
         } catch (error) {
             dismiss();
             diagnostics.report('controller.read', error);
@@ -1872,6 +1872,7 @@ function pollPublisherControllerInput(time) { try {
     publisherControllerState.frame = 0;
     if (document.hidden) return;
     const gamepad = publisherConnectedGamepad();
+    updatePublisherInputCheck(gamepad);
     if (!gamepad) {
         publisherControllerState.buttons = [];
         publisherControllerState.lastFrameTime = 0;
@@ -1920,6 +1921,24 @@ function pollPublisherControllerInput(time) { try {
     schedulePublisherControllerInput();
  } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:pollPublisherControllerInput', __javascriptError); publisherControllerState.frame = 0; schedulePublisherControllerInput(); }}
 
+// Only show input type and controller indices. Never record typed keys or editor content.
+function updatePublisherInputCheck(pad, input) { try {
+    const panel = document.querySelector('.publisher-pad-check[open]');
+    if (!panel) return;
+    const label = panel.querySelector('[data-pad-state]');
+    const state = (pad ? 'Gamepad ' + (pad.index + 1) + ' · ' + (pad.mapping || 'raw') : panel.dataset.none)
+        + ' · ' + publisherControllerState.mode;
+    if (label.textContent !== state) label.textContent = state;
+    const last = panel.querySelector('[data-pad-input]');
+    if (input) last.textContent = panel.dataset[input];
+    if (pad) {
+        const button = pad.raw.findIndex(b => b.pressed || b.value > .55);
+        const axis = pad.axes.findIndex(a => Math.abs(a) > .35);
+        const value = button >= 0 ? 'Gamepad · B' + button : axis >= 0 ? 'Gamepad · Axis ' + axis : '';
+        if (value && last.textContent !== value) last.textContent = value;
+    }
+ } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:updatePublisherInputCheck', error); }}
+
 function ensurePublisherControllerInput() { try {
     if (publisherControllerState.initialized) {
         schedulePublisherControllerInput();
@@ -1928,6 +1947,30 @@ function ensurePublisherControllerInput() { try {
     publisherControllerState.initialized = true;
     publisherControllerState.controller = new AbortController();
     const signal = publisherControllerState.controller.signal;
+    const check = input => { try {
+        updatePublisherInputCheck(publisherConnectedGamepad(), input);
+        schedulePublisherControllerInput();
+    } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padCheck', error); }};
+    const toggleMode = () => { try {
+        setPublisherControllerMode(publisherControllerState.mode === 'cursor' ? 'control' : 'cursor');
+        check();
+    } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padToggle', error); }};
+    document.addEventListener('toggle', event => { try {
+        if (event.target.matches?.('.publisher-pad-check[open]')) check();
+    } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padOpen', error); }}, { signal, capture: true });
+    document.addEventListener('click', event => { try {
+        if (event.target.closest?.('[data-pad-switch]')) toggleMode();
+    } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padSwitch', error); }}, { signal, capture: true });
+    document.addEventListener('keydown', event => { try {
+        if (event.isComposing || event.repeat || publisherNativeInputOwnsInteraction()) return;
+        check('keys');
+        if (event.key === 'F8' && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey
+            && document.querySelector('.publisher-pad-check[open]')) {
+            event.preventDefault();
+            toggleMode();
+        }
+    } catch (error) { publisherStudioDiagnostics.report('js/publisherInterop.js:padKey', error); }}, { signal, capture: true });
+    window.addEventListener('focus', schedulePublisherControllerInput, { signal });
     document.addEventListener('pointermove', event => { try {
         if (publisherControllerState.mode !== 'cursor' || event.pointerType === 'touch') return;
         publisherControllerState.x = clamp(number(event.clientX, publisherControllerState.x), 8, globalThis.innerWidth - 8);
@@ -1935,6 +1978,7 @@ function ensurePublisherControllerInput() { try {
         updatePublisherControllerCursor();
     } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:publisherControllerPointerSync', __javascriptError); throw __javascriptError; }}, { signal, passive: true });
     document.addEventListener('pointerdown', event => { try {
+        check('pointer');
         if (!(publisherInputOwnerElement(event.target) instanceof Element)) return;
         publisherNativeInputOwnership.pointerIds.add(event.pointerId);
         publisherSyncControllerButtons(publisherConnectedGamepad());
@@ -1970,6 +2014,7 @@ function ensurePublisherControllerInput() { try {
     window.addEventListener('gamepadconnected', schedulePublisherControllerInput, { signal });
     window.addEventListener('gamepaddisconnected', () => { try {
         if (!publisherConnectedGamepad()) publisherControllerState.buttons = [];
+        check();
         updatePublisherControllerCursor();
     } catch (__javascriptError) { publisherStudioDiagnostics.report('js/publisherInterop.js:publisherControllerDisconnected', __javascriptError); throw __javascriptError; }}, { signal });
     document.addEventListener('visibilitychange', () => { try {

@@ -35,6 +35,33 @@ internal static class PublisherStudioUserFolders
         }
     }
 
+    /// <summary>Gets the opt-in Linux FFmpeg location shared by setup and Media Converter.</summary>
+    internal static string LinuxFfmpegPath => Path.Combine(ResolveLocalApplicationData(), "PublisherStudio", "Tools", "ffmpeg");
+
+    /// <summary>Identifies a SteamOS installation, including a desktop launcher inside a Flatpak runtime.</summary>
+    /// <returns>True when the host identifies itself as SteamOS or cannot be inspected safely.</returns>
+    internal static bool KeepSystemReadOnly()
+    {
+        try
+        {
+            if (!OperatingSystem.IsLinux()) return false;
+            foreach (var file in new[] { "/run/host/etc/os-release", "/etc/os-release" })
+            {
+                if (!File.Exists(file)) continue;
+                foreach (var line in File.ReadLines(file))
+                    if (line.StartsWith("ID=", StringComparison.Ordinal) &&
+                        line[3..].Trim().Trim('"', (char)39).Equals("steamos", StringComparison.OrdinalIgnoreCase))
+                        return true;
+            }
+            return File.Exists("/.flatpak-info");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"PublisherStudio could not identify the Linux host ({error.GetType().Name}).");
+            return true;
+        }
+    }
+
     /// <summary>Prepares private Linux folders on first launch or setup. Existing permissions and contents are preserved.</summary>
     internal static void PrepareLinuxProfile()
     {
@@ -48,6 +75,7 @@ internal static class PublisherStudioUserFolders
             Directory.CreateDirectory(root, owner);
             Directory.CreateDirectory(Path.Combine(root, "Configuration"), owner);
             Directory.CreateDirectory(Path.Combine(root, "runtime"), owner);
+            Directory.CreateDirectory(Path.Combine(root, "Tools"), owner);
         }
         catch (Exception error)
         {

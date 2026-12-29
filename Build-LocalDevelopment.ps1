@@ -7,7 +7,9 @@ param(
     [switch]$RefreshWireProtocolPackage,
     [switch]$UseWireProtocolPackage,
     [switch]$Clean,
-    [ValidateSet('None', 'Update', 'UpdateWithSudo')][string]$DotNetWorkloads = 'None'
+    [ValidateSet('None', 'Update', 'UpdateWithSudo')][string]$DotNetWorkloads = 'None',
+    [string]$WireProtocolPackagePath = "",
+    [string]$WireProtocolPackageSha256 = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,6 +28,9 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $root 'build/RepositoryBuildLock.Common.ps1')
 $repositoryBuildLock = Enter-PublisherStudioRepositoryBuildLock -RepositoryRoot $root -Operation 'the development build'
 try {
+. (Join-Path $root 'build/WireProtocolPackage.Common.ps1')
+. (Join-Path $root 'build/RepositoryBuildStorage.Common.ps1')
+$buildStorage = Initialize-Future2RepositoryBuildStorage -RepositoryRoot $root
 # Use the same parser and repository-cache contract as Build-Release.ps1 before restore.
 & (Join-Path $root 'build/Assert-PowerShellCompatibility.ps1')
 & (Join-Path $root ([IO.Path]::Combine('build', 'Assert-SourcePackagePrerequisites.ps1'))) -RepositoryRoot $root
@@ -69,9 +74,13 @@ $ensureArguments = @{
     PackageDirectory = $packageDirectory
     PackageUrl = $WireProtocolPackageUrl
     LocalGptRepository = $LocalGptRepository
+    PackagePathOverride = $WireProtocolPackagePath
+    ExpectedSha256 = $WireProtocolPackageSha256
 }
 if ($RefreshWireProtocolPackage) { $ensureArguments.ForceDownload = $true }
-& (Join-Path $root "build/Ensure-WireProtocolPackage.ps1") @ensureArguments | Out-Null
+$wirePath = & (Join-Path $root "build/Ensure-WireProtocolPackage.ps1") @ensureArguments
+$wireIdentity = Get-WirePackageIdentity $wirePath $WireProtocolVersion $WireProtocolPackageSha256
+Sync-WireRestoreCache $wireIdentity $buildStorage.NuGetPackages
 
 $wireProperties = @(
     "-p:LocalGptWireProtocolVersion=$WireProtocolVersion",
@@ -88,8 +97,7 @@ if ($Clean) {
     Invoke-DotNet -Arguments @("clean", $setupProject, "-c", $Configuration, "-m:1") -FailureMessage "PublisherStudio installer clean failed."
 }
 
-$restoreOptions = @("--disable-parallel")
-if ($Clean -or $RefreshWireProtocolPackage) { $restoreOptions += "--force-evaluate" }
+$restoreOptions = @("--disable-parallel","--force-evaluate")
 Write-Host "Restoring PublisherStudio.Web after the protocol package is available..." -ForegroundColor Cyan
 Invoke-DotNet -Arguments (@("restore", $webProject) + $restoreOptions + $wireProperties) -FailureMessage "PublisherStudio.Web restore failed."
 Write-Host "Restoring PublisherStudio installer..." -ForegroundColor Cyan
@@ -97,6 +105,7 @@ Invoke-DotNet -Arguments (@("restore", $setupProject) + $restoreOptions) -Failur
 
 Write-Host "Building PublisherStudio.Web as a single ordered project..." -ForegroundColor Cyan
 Invoke-DotNet -Arguments (@("build", $webProject, "-c", $Configuration, "--no-restore", "-maxcpucount:1") + $wireProperties) -FailureMessage "PublisherStudio.Web build failed."
+Assert-WirePayload $wireIdentity (Join-Path (Split-Path -Parent $webProject) "bin/$Configuration/net10.0")
 Write-Host "Building PublisherStudio installer after the web project..." -ForegroundColor Cyan
 Invoke-DotNet -Arguments @("build", $setupProject, "-c", $Configuration, "--no-restore", "-maxcpucount:1") -FailureMessage "PublisherStudio installer build failed."
 

@@ -91,6 +91,8 @@ Assert-Equal $true ($summary.Contains('Simulated Windows packaging failure') -an
 $appVersion = '5.0.6'
 $Configuration = 'Release'
 $WireProtocolVersion = '2.1.1'
+$wireIdentity = @{ Sha256 = 'a' * 64 }
+$IncludeArchPackage = $IncludeFlatpak = $false
 $ReleasePackagingVersion = '1.1.2'
 $ForceRebuildArtifacts = $RefreshWireProtocolPackage = $RefreshReleasePackagingPackage = $false
 $UseBundledWireProtocolPackage = $UseContainerPackaging = $ProvisionNativePackagingTools = $RequireOptionalNativePackages = $false
@@ -108,6 +110,11 @@ try {
     })
     Save-ResumableRuntimeFiles -Rid 'win-x64' -Paths $paths
     Remove-Item -LiteralPath (Join-Path $artifacts 'staging') -Recurse -Force
+    Assert-Equal ($paths -join '|') (@(Get-ResumableRuntimeFiles 'win-x64') -join '|')
+
+    $wireIdentity.Sha256 = 'b' * 64
+    Assert-Equal 0 @(Get-ResumableRuntimeFiles 'win-x64').Count
+    $wireIdentity.Sha256 = 'a' * 64
     Assert-Equal ($paths -join '|') (@(Get-ResumableRuntimeFiles 'win-x64') -join '|')
 
     $cachedInstaller = Join-Path $script:runtimeResumeDirectory 'PublisherStudio.Setup.exe'

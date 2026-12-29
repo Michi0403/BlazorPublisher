@@ -8,6 +8,8 @@ docs_root=''
 version=''
 configuration='Release'
 runtime='all'
+wire_version=''
+wire_sha256=''
 release_packaging_package=''
 use_container_packaging=0
 require_optional_native_packages=0
@@ -22,6 +24,8 @@ while (($#)); do
     --version) version="$2"; shift 2 ;;
     --configuration) configuration="$2"; shift 2 ;;
     --runtime) runtime="$2"; shift 2 ;;
+    --wire-version) wire_version="$2"; shift 2 ;;
+    --wire-sha256) wire_sha256="$2"; shift 2 ;;
     --release-packaging-package) release_packaging_package="$2"; shift 2 ;;
     --use-container-packaging) use_container_packaging=1; shift ;;
     --require-optional-native-packages) require_optional_native_packages=1; shift ;;
@@ -30,7 +34,7 @@ while (($#)); do
   esac
 done
 
-for value_name in product source_root output_root docs_root version; do
+for value_name in product source_root output_root docs_root version wire_version wire_sha256; do
   if [[ -z "${!value_name}" ]]; then
     printf 'Missing required WSL release helper value: %s\n' "$value_name" >&2
     exit 2
@@ -103,6 +107,9 @@ build_args=(
   -Runtime "$runtime"
   -Configuration "$configuration"
   -WslChildBuild
+  -UseBundledWireProtocolPackage
+  -WireProtocolVersion "$wire_version"
+  -WireProtocolPackageSha256 "$wire_sha256"
   -SkipReleaseBundle
   -PreparedDocumentationRoot "$docs"
 )
@@ -132,6 +139,15 @@ while IFS= read -r -d '' artifact; do
   copied=$((copied + 1))
 done < <(find "$artifact_root" -maxdepth 1 -type f -name "$product-$version-linux-*" -print0 | sort -z)
 
+# Return the exact ZIPs checked by the child so the coordinator can verify 1-Wire.
+for arch in x64 arm64; do
+  if [[ "$runtime" != 'all' && "$runtime" != "linux-$arch" ]]; then continue; fi
+  for asset in "lin${arch}.zip" "setuplin${arch}.zip"; do
+    [[ -s "$artifact_root/$asset" ]] || { printf 'Missing WSL archive %s\n' "$asset" >&2; exit 9; }
+    cp -f "$artifact_root/$asset" "$output_root/"
+    copied=$((copied + 1))
+  done
+done
 if [[ "$copied" -eq 0 ]]; then
   printf 'WSL child build returned no Linux artifacts for %s %s.\n' "$product" "$version" >&2
   exit 8

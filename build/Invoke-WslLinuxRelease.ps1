@@ -12,7 +12,9 @@ param(
     [switch]$UseContainerPackaging,
     [switch]$RequireOptionalNativePackages,
     [switch]$KeepBuildTree,
-    [ValidateSet('IfStarted','Always','Never')][string]$Shutdown = 'IfStarted'
+    [ValidateSet('IfStarted','Always','Never')][string]$Shutdown = 'IfStarted',
+    [Parameter(Mandatory)][ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$WireProtocolVersion,
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string]$WireProtocolPackageSha256
 )
 
 $ErrorActionPreference = 'Stop'
@@ -55,6 +57,8 @@ try {
     $runtimeArgument = if ($Runtimes.Count -gt 1) { 'all' } else { [string]$Runtimes[0] }
     $arguments = [System.Collections.Generic.List[string]]::new()
     foreach ($value in @('-d',$distro,'--','bash',$shellScriptPath,'--product',$ProductName,'--source',$repositoryPath,'--output',$outputPath,'--docs',$documentationPath,'--version',$Version,'--configuration',$Configuration,'--runtime',$runtimeArgument)) { $arguments.Add([string]$value) }
+    $arguments.Add('--wire-version'); $arguments.Add($WireProtocolVersion)
+    $arguments.Add('--wire-sha256'); $arguments.Add($WireProtocolPackageSha256)
     if (-not [string]::IsNullOrWhiteSpace($ReleasePackagingPackagePath)) {
         if (-not (Test-Path -LiteralPath $ReleasePackagingPackagePath -PathType Leaf)) { throw "Release-packaging package for WSL is missing: $ReleasePackagingPackagePath" }
         $packagePath = ConvertTo-WslReleasePath -WslExecutable $wsl -Distribution $distro -WindowsPath ([IO.Path]::GetFullPath($ReleasePackagingPackagePath))
@@ -72,12 +76,15 @@ try {
 
     $files = @(Get-ChildItem -LiteralPath $importDirectory -File -ErrorAction SilentlyContinue | Sort-Object Name)
     foreach ($rid in $Runtimes) {
-        foreach ($mode in @('full','light')) {
-            foreach ($extension in @('.tar.gz','.deb')) {
-                $expected = "$ProductName-$Version-$rid-$mode$extension"
-                if (-not @($files | Where-Object { [string]::Equals($_.Name, $expected, [StringComparison]::Ordinal) })) {
-                    throw "WSL completed without mandatory Linux artifact '$expected'."
-                }
+        # Full is the only supported mode. Verify the archive pair used for the protocol check.
+        $zip = if ($ProductName -eq 'LocalGPT') { "linux$($rid.Substring(6)).zip" } else { "lin$($rid.Substring(6)).zip" }
+        foreach ($asset in $zip,"setup$zip") {
+            if (@($files | Where-Object { $_.Name -ceq $asset }).Count -ne 1) { throw "Missing or ambiguous WSL archive: $asset" }
+        }
+        foreach ($extension in @('.tar.gz','.deb')) {
+            $expected = "$ProductName-$Version-$rid-full$extension"
+            if (-not @($files | Where-Object { [string]::Equals($_.Name, $expected, [StringComparison]::Ordinal) })) {
+                throw "WSL completed without mandatory Linux artifact '$expected'."
             }
         }
     }

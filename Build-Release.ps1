@@ -4,7 +4,7 @@ param(
     [string]$Runtime = "all",
     [ValidateSet("Release", "Debug")]
     [string]$Configuration = "Release",
-    [string]$WireProtocolVersion = "2.1.1",
+    [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$WireProtocolVersion = "2.1.1",
     [string]$WireProtocolPackageUrl = "",
     [string]$LocalGptRepository = "",
     [string]$ReleasePackagingVersion = "1.1.3",
@@ -34,7 +34,9 @@ param(
     [ValidateSet('None', 'Update', 'UpdateWithSudo')][string]$DotNetWorkloads = 'None',
     [ValidateSet('Auto','Require','Off')][string]$LinuxPackageTests = 'Auto',
     [ValidateSet('Auto','Require','Off')][string]$ArchPackage = 'Auto',
-    [switch]$IncludeFlatpak
+    [switch]$IncludeFlatpak,
+    [string]$WireProtocolPackagePath = "",
+    [string]$WireProtocolPackageSha256 = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -591,7 +593,6 @@ function Initialize-ReleaseArtifactSourceIdentity {
 
 $script:runtimeResumeDirectory = Join-Path $artifacts ".runtime-resume-$appVersion"
 $script:releaseSourceFingerprint = Get-ReleaseSourceFingerprint -RepositoryRoot $root
-Initialize-ReleaseArtifactSourceIdentity -Version $appVersion
 
 
 function Test-VersionDirectoryName {
@@ -729,26 +730,18 @@ function Complete-ReleaseBundle {
 }
 
 function Ensure-WireProtocolPackage {
-    New-Item -ItemType Directory -Path $packageDirectory -Force | Out-Null
-
-    if ($UseBundledWireProtocolPackage) {
-        if (-not (Test-Path -LiteralPath $wireProtocolPackage -PathType Leaf)) {
-            throw "The cached official LocalGPT protocol package is unavailable: $wireProtocolPackage"
-        }
-        return
-    }
-
     $ensureArguments = @{
         Version = $WireProtocolVersion
         PackageDirectory = $packageDirectory
         PackageUrl = $WireProtocolPackageUrl
         LocalGptRepository = $LocalGptRepository
+        PackagePathOverride = $WireProtocolPackagePath
+        ExpectedSha256 = $WireProtocolPackageSha256
+        ForceDownload = $RefreshWireProtocolPackage
+        Bundled = $UseBundledWireProtocolPackage
+        Release = $true
     }
-    if ($RefreshWireProtocolPackage) { $ensureArguments.ForceDownload = $true }
-    & (Join-Path $root "build/Ensure-WireProtocolPackage.ps1") @ensureArguments | Out-Null
-    if (-not (Test-Path -LiteralPath $wireProtocolPackage -PathType Leaf)) {
-        throw "LocalGPT protocol package preparation did not produce $wireProtocolPackage"
-    }
+    & (Join-Path $root 'build/Ensure-WireProtocolPackage.ps1') @ensureArguments | Out-Null
 }
 
 function Prepare-PublisherStudioClientAssets {
@@ -902,7 +895,7 @@ function Publish-LinuxPortableArchives {
         }
         $protocol = Join-Path $setupDirectory 'protocol'
         New-Item -ItemType Directory -Path $protocol -Force | Out-Null
-        Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocol $wireProtocolPackageName) -Force
+        Copy-WirePackage $wireIdentity (Join-Path $protocol $wireProtocolPackageName)
         New-PublisherStudioReleaseArchive -SourceDirectory $ApplicationDirectory -DestinationPath $appZip -RootFolderName $profile.AppFolder -WriteUnixPermissions -UnixExecutableRelativePaths @('PublisherStudio.Web')
         New-PublisherStudioReleaseArchive -SourceDirectory $setupDirectory -DestinationPath $setupZip -RootFolderName $profile.SetupFolder -WriteUnixPermissions -UnixExecutableRelativePaths @('PublisherStudio.Setup')
         Assert-ReleaseArchiveLayout -ArchivePath $appZip -RootFolderName $profile.AppFolder -Executable 'PublisherStudio.Web' -Version $appVersion -RequireDocumentation
@@ -945,6 +938,7 @@ function Publish-UnixRuntime {
         ) + $wireProperties) -FailureMessage "PublisherStudio application publish failed for $Rid $mode."
         $appExecutable = 'PublisherStudio.Web'
         if (-not (Test-Path -LiteralPath (Join-Path $publishFolder $appExecutable) -PathType Leaf)) { throw "Published PublisherStudio apphost is missing for $Rid $mode." }
+        Assert-WirePayload $wireIdentity $publishFolder
         $publishedAssemblyPath = Join-Path $publishFolder 'PublisherStudio.Web.dll'
         if (-not (Test-Path -LiteralPath $publishedAssemblyPath -PathType Leaf)) { throw "Published PublisherStudio managed assembly is missing for $Rid $mode." }
         $publishedAssemblyVersion = [Reflection.AssemblyName]::GetAssemblyName($publishedAssemblyPath).Version
@@ -959,7 +953,7 @@ function Publish-UnixRuntime {
         Assert-PublishedConfigurationFiles -SourceRoot $webDirectory -PublishRoot $publishFolder
         Assert-PublisherStudioDocumentationPayload -DocumentationRoot $publishedDocumentationRoot -Version $appVersion
         $protocolDirectory = Join-Path $publishFolder 'protocol'; New-Item -ItemType Directory -Path $protocolDirectory -Force | Out-Null
-        Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocolDirectory $wireProtocolPackageName) -Force
+        Copy-WirePackage $wireIdentity (Join-Path $protocolDirectory $wireProtocolPackageName)
         $publisherIcon = Join-Path $root 'assets/PublisherStudio.ico'; if (Test-Path -LiteralPath $publisherIcon -PathType Leaf) { Copy-Item -LiteralPath $publisherIcon -Destination (Join-Path $publishFolder 'PublisherStudio.ico') -Force }
         if ($Rid.StartsWith('linux-')) { Publish-LinuxPortableArchives -Rid $Rid -ApplicationDirectory $publishFolder }
         $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -IncludeFlatpak:$IncludeFlatpak -IncludeArchPackage:$IncludeArchPackage -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -DeferMacNotarization:$script:deferMacNotarization -SkipMacNotarization:$AllowUnsignedMacPackages
@@ -988,7 +982,7 @@ function Publish-Runtime {
     $wireProperties = Get-WireProperties
 
     Write-Host "Restoring PublisherStudio application for $Rid after protocol preparation..." -ForegroundColor Cyan
-    Invoke-DotNet -Arguments (@("restore", $webProject, "-r", $Rid, "--disable-parallel") + $wireProperties) -FailureMessage "PublisherStudio application restore failed for $Rid."
+    Invoke-DotNet -Arguments (@("restore", $webProject, "-r", $Rid, "--disable-parallel", "--force-evaluate") + $wireProperties) -FailureMessage "PublisherStudio application restore failed for $Rid."
 
     Write-Host "Publishing PublisherStudio application through profile $($profile.AppProfile)..." -ForegroundColor Cyan
     Invoke-DotNet -Arguments (@(
@@ -1035,14 +1029,15 @@ function Publish-Runtime {
     Copy-PublisherStudioRuntimeDocumentation -SourceRoot $script:documentationCacheRoot -DestinationRoot $publishedDocumentationRoot -Version $appVersion
     Write-Host "Reused the verified HTML documentation and compressed embedded PDF payload for $Rid." -ForegroundColor Cyan
 
+    Assert-WirePayload $wireIdentity $appFolder
     Assert-PublishedConfigurationFiles -SourceRoot $webDirectory -PublishRoot $appFolder
     Assert-PublisherStudioDocumentationPayload -DocumentationRoot $publishedDocumentationRoot -Version $appVersion
 
     $protocolAppDirectory = Join-Path $appFolder "protocol"
     $protocolSetupDirectory = Join-Path $setupFolder "protocol"
     New-Item -ItemType Directory -Path $protocolAppDirectory, $protocolSetupDirectory -Force | Out-Null
-    Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocolAppDirectory $wireProtocolPackageName) -Force
-    Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocolSetupDirectory $wireProtocolPackageName) -Force
+    Copy-WirePackage $wireIdentity (Join-Path $protocolAppDirectory $wireProtocolPackageName)
+    Copy-WirePackage $wireIdentity (Join-Path $protocolSetupDirectory $wireProtocolPackageName)
 
     $publisherIcon = Join-Path $root "assets/PublisherStudio.ico"
     if (-not (Test-Path -LiteralPath $publisherIcon -PathType Leaf)) { throw "PublisherStudio release icon is unavailable: $publisherIcon" }
@@ -1073,7 +1068,7 @@ function Publish-Runtime {
 }
 
 function Get-RuntimeResumeKey {
-    return "$script:releaseSourceFingerprint|$Configuration|$WireProtocolVersion|$ReleasePackagingVersion|$UseBundledWireProtocolPackage|$UseContainerPackaging|$ProvisionNativePackagingTools|$RequireOptionalNativePackages|$IncludeFlatpak|$IncludeArchPackage"
+    return "$script:releaseSourceFingerprint|$Configuration|$WireProtocolVersion|$ReleasePackagingVersion|$UseBundledWireProtocolPackage|$UseContainerPackaging|$ProvisionNativePackagingTools|$RequireOptionalNativePackages|$IncludeFlatpak|$IncludeArchPackage|$($wireIdentity.Sha256)"
 }
 
 function Get-ResumableRuntimeFiles([string]$Rid) {
@@ -1242,7 +1237,30 @@ Write-Host "Release host $releaseHost selected runtime(s): $($displayRuntimes -j
 $requiredReleaseArtifacts = @(foreach ($rid in @($runtimes) + @($wslLinuxRuntimes)) {
     Get-RequiredRuntimeArtifactNames -Rid $rid -Version $appVersion
 })
+# Resolve 1-Wire before consulting completed bundles, notarization or runtime resume state.
+. (Join-Path $root 'build/WireProtocolPackage.Common.ps1')
+$previousBundle = Join-Path $artifacts $appVersion
+$wireResumePackage = Join-Path $script:runtimeResumeDirectory $wireProtocolPackageName
+Ensure-WireProtocolPackage
+$wireIdentity = Get-WirePackageIdentity $wireProtocolPackage $WireProtocolVersion $WireProtocolPackageSha256
+Write-Host "1-Wire $WireProtocolVersion package SHA-256 $($wireIdentity.Sha256)"
+$wireArchives = @(foreach ($target in @($runtimes) + @($wslLinuxRuntimes)) {
+    if ($target.StartsWith('osx-')) { continue }
+    (Resolve-ReleaseProfile $target).AppAsset
+})
+# The loose output folder is shared by multiple app versions. Only the matching version owns this pin.
+foreach ($priorWire in $wireResumePackage,(Join-Path $previousBundle $wireIdentity.Name)) {
+    if ((Test-Path -LiteralPath $priorWire -PathType Leaf) -and
+        (Get-FileHash -LiteralPath $priorWire -Algorithm SHA256).Hash -ne $wireIdentity.Sha256) {
+        throw "1-Wire package changed for $appVersion. Choose a fresh -ReleaseOutputRoot to preserve existing artifacts."
+    }
+}
+Initialize-ReleaseArtifactSourceIdentity -Version $appVersion
+New-Item -ItemType Directory -Path $script:runtimeResumeDirectory -Force | Out-Null
+Copy-WirePackage $wireIdentity $wireResumePackage
+Sync-WireRestoreCache $wireIdentity $buildStorage.NuGetPackages
 if (-not $ForceRebuildArtifacts -and -not $SkipReleaseBundle -and (Test-ExistingReleaseBundleComplete -Version $appVersion -RequiredArtifacts $requiredReleaseArtifacts)) {
+    Assert-WireBundle $wireIdentity $previousBundle $wireArchives
     Test-LinuxReleasePackages
     Write-Host "Release $appVersion already contains all requested packages, and its SHA-256 checksums match: $(Join-Path $artifacts $appVersion)" -ForegroundColor Green
     return
@@ -1264,7 +1282,6 @@ $requiresReleasePackaging = @($runtimes | Where-Object { -not $_.StartsWith('win
 
 New-Item -ItemType Directory -Path $packageDirectory, $artifacts -Force | Out-Null
 Remove-Item -LiteralPath $documentationCacheRoot -Recurse -Force -ErrorAction SilentlyContinue
-Ensure-WireProtocolPackage
 
 if ($wslLinuxRuntimes.Count -gt 0) {
     try {
@@ -1310,7 +1327,7 @@ if (-not (Test-Path -LiteralPath $releasePackagingTool -PathType Leaf)) { throw 
 if (-not (Test-Path -LiteralPath $releasePackagingPackage -PathType Leaf)) { throw "LocalGPT release-packaging package preparation did not produce $releasePackagingPackage" }
 Copy-Item -LiteralPath $releasePackagingPackage -Destination (Join-Path $artifacts $releasePackagingPackageName) -Force
 
-Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $artifacts $wireProtocolPackageName) -Force
+Copy-WirePackage $wireIdentity (Join-Path $artifacts $wireProtocolPackageName)
 
 # Compile the dependency-light setup before entering the multi-hour documentation/notarization lane.
 # Setup-only compiler regressions must fail while the release is still cheap to restart.
@@ -1354,6 +1371,7 @@ try {
             -OutputDirectory $artifacts `
             -PreparedDocumentationRoot $documentationCacheRoot `
             -Version $appVersion `
+            -WireProtocolVersion $WireProtocolVersion -WireProtocolPackageSha256 $wireIdentity.Sha256 `
             -Runtimes $wslLinuxRuntimes `
             -Configuration $Configuration `
             -Distribution $wslResolvedDistribution `
@@ -1404,6 +1422,7 @@ finally {
 }
 
 $releaseBundle = if ($SkipReleaseBundle) { $artifacts } else { Join-Path $artifacts $appVersion }
+Assert-WireBundle $wireIdentity $releaseBundle $wireArchives
 Test-LinuxReleasePackages
 Write-Host "Release output: $releaseBundle" -ForegroundColor Green
 Write-Host "Protocol package cache: $(Join-Path $artifacts $wireProtocolPackageName)" -ForegroundColor Green

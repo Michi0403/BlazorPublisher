@@ -4,6 +4,22 @@
 
 Prepare per-user installation on SteamOS and verify shared folder locations. See the [native Linux Flatpak recipe](build/flatpak/README.md) for the opt-in packaging checks.
 
+### Shared 1-Wire release package
+
+Build LocalGPT first. A successful release writes the checked `LocalGPT.WireProtocolVersion.2.1.1.nupkg` to the version folder and to `packages/release` in the LocalGPT checkout. This handoff survives development builds. PublisherStudio finds it through `-LocalGptRepository`, `LOCALGPT_REPOSITORY` or the sibling LocalGPT checkout.
+
+For coordinated Windows, macOS and Linux builds, transfer that file once and read its SHA-256 from the trusted LocalGPT `SHA256SUMS.txt`. Add both arguments to each host's release command. PowerShell example for a fresh output root on a receiving host
+
+```powershell
+$wire = Read-Host 'Path to the LocalGPT 1-Wire NuGet package'
+$pin = Read-Host 'SHA-256 from the LocalGPT release manifest'
+./Build-Release.ps1 -Runtime all -ReleaseOutputRoot ./artifacts/release/coordinated -WireProtocolPackagePath $wire -WireProtocolPackageSha256 $pin
+```
+
+WSL receives the parent package and digest automatically. Each release verifies NuGet's restored archive and the published DLL, checks the portable app and setup ZIPs where produced, and binds build resumption to those bytes. Choose a new release root for a different package. Run `pwsh -NoProfile -File ./build/Assert-WireProtocolPackage.ps1` for offline regression checks.
+
+For an offline PublisherStudio release, place the transferred file in `packages` and use `-UseBundledWireProtocolPackage -WireProtocolPackageSha256 $pin`. An unrelated cached package with the same version cannot replace the selected input.
+
 ### Linux x64 and ARM64 builds and Mac handoff
 
 Run on the Deck from the same reviewed main commit as the Mac, after the local development build. Keep the existing Mac signing and notarization workflow on macOS. Use an empty release root for a new revision.

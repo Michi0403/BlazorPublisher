@@ -36,7 +36,8 @@ param(
     [ValidateSet('Auto','Require','Off')][string]$ArchPackage = 'Auto',
     [switch]$IncludeFlatpak,
     [string]$WireProtocolPackagePath = "",
-    [string]$WireProtocolPackageSha256 = ""
+    [string]$WireProtocolPackageSha256 = "",
+    [switch]$SkipLinux
 )
 
 $ErrorActionPreference = "Stop"
@@ -72,6 +73,11 @@ function Resolve-ProjectVersion {
 }
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+if ($SkipLinux -and ($Runtime -ne 'all' -or $CompileOnly -or $IncludeFlatpak -or $WslChildBuild -or
+    $WslLinux -eq 'Require' -or $ProvisionWslBuildTools -or $LinuxPackageTests -eq 'Require' -or $ArchPackage -eq 'Require' -or
+    [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Linux))) {
+    throw 'Use -SkipLinux only with -Runtime all on macOS or Windows and without required Linux or WSL steps.'
+}
 if ($IncludeFlatpak) {
     if ($CompileOnly -or $Runtime -cnotin @('all','linux-x64','linux-arm64') -or
         ![Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Linux)) {
@@ -210,11 +216,19 @@ function Get-ReleaseHostFamily {
     throw 'Unsupported release host. PublisherStudio release builds support Windows, Linux, and macOS.'
 }
 
-function Get-HostDefaultRuntimes {
-    switch (Get-ReleaseHostFamily) {
+function Get-HostDefaultRuntimes([string]$HostFamily, [switch]$WithoutLinux) {
+    switch ($HostFamily) {
         'Windows' { return @('win-x64', 'win-x86', 'win-arm64') }
-        'Linux'   { return @('linux-x64', 'linux-arm64') }
-        'macOS'   { return @('osx-x64', 'osx-arm64', 'linux-x64', 'linux-arm64', 'win-x64', 'win-x86', 'win-arm64') }
+        'Linux'   {
+            if ($WithoutLinux) { throw 'A Linux host requires Linux release targets.' }
+            return @('linux-x64', 'linux-arm64')
+        }
+        'macOS'   {
+            'osx-x64', 'osx-arm64'
+            if (!$WithoutLinux) { 'linux-x64', 'linux-arm64' }
+            'win-x64', 'win-x86', 'win-arm64'
+        }
+        default { throw "Unknown release host: $HostFamily" }
     }
 }
 
@@ -1153,7 +1167,7 @@ function Invoke-MacCoordinatedReleaseWork([string[]]$Runtimes, [scriptblock]$Pub
 
 $releaseHost = Get-ReleaseHostFamily
 $runtimes = if ($Runtime -eq "all") {
-    @(Get-HostDefaultRuntimes)
+    @(Get-HostDefaultRuntimes -HostFamily $releaseHost -WithoutLinux:$SkipLinux)
 } elseif ($Runtime -eq "all-rids") {
     @("win-x64", "win-x86", "win-arm64", "linux-x64", "linux-arm64", "osx-x64", "osx-arm64")
 } else {
@@ -1186,7 +1200,7 @@ $wslResolvedDistribution = ''
 $wslWasRunningBeforeProbe = $false
 $wslEffectiveShutdown = $WslShutdown
 $wslExecutable = $null
-if ($releaseHost -eq 'Windows' -and -not $WslChildBuild -and $WslLinux -ne 'Off') {
+if ($releaseHost -eq 'Windows' -and -not $SkipLinux -and -not $WslChildBuild -and $WslLinux -ne 'Off') {
     $wslCandidates = @(if ($Runtime -eq 'all') {
         @('linux-x64','linux-arm64')
     } else {
@@ -1240,6 +1254,13 @@ $requiredReleaseArtifacts = @(foreach ($rid in @($runtimes) + @($wslLinuxRuntime
 # Resolve 1-Wire before consulting completed bundles, notarization or runtime resume state.
 . (Join-Path $root 'build/WireProtocolPackage.Common.ps1')
 $previousBundle = Join-Path $artifacts $appVersion
+if ($SkipLinux -and (Test-Path -LiteralPath $previousBundle -PathType Container)) {
+    # Completion hashes every file in this directory, including files left by another builder.
+    $linuxFiles = @(Get-ChildItem -LiteralPath $previousBundle -File -Force | Where-Object {
+        $_.Name -match 'linux|\.(deb|rpm|AppImage|flatpak|pkg\.tar\.zst)$'
+    })
+    if ($linuxFiles.Count) { throw 'The existing bundle contains Linux files. Use a fresh -ReleaseOutputRoot for -SkipLinux.' }
+}
 $wireResumePackage = Join-Path $script:runtimeResumeDirectory $wireProtocolPackageName
 Ensure-WireProtocolPackage
 $wireIdentity = Get-WirePackageIdentity $wireProtocolPackage $WireProtocolVersion $WireProtocolPackageSha256
@@ -1270,7 +1291,10 @@ if ($Runtime -eq 'all') {
     if ($releaseHost -eq 'Windows' -and $wslLinuxRuntimes.Count -gt 0) {
         Write-Host 'Windows is the release coordinator: Windows packages are native; Linux self-contained Full packages are delegated headlessly to WSL and imported into the same release bundle.' -ForegroundColor DarkCyan
     }
-    if ($releaseHost -eq 'macOS') {
+    if ($SkipLinux) {
+        Write-Host 'Linux packages are delegated to a separate builder. Use this same Git revision and the verified 1-Wire package.' -ForegroundColor Cyan
+    }
+    elseif ($releaseHost -eq 'macOS') {
         Write-Host "macOS is the full release coordinator: macOS x64/ARM64, Linux x64/ARM64, and Windows x64/x86/ARM64 application/setup payloads are built in one run." -ForegroundColor DarkCyan
         Write-Host "macOS produces native self-contained Full DMG/PKG/TAR.GZ packages; Linux self-contained Full TAR.GZ/DEB are managed and RPM uses Homebrew rpmbuild when available. AppImage remains a Linux/WSL/container finishing step." -ForegroundColor DarkCyan
     }

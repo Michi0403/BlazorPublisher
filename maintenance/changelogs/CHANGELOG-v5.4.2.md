@@ -2,6 +2,9 @@
 
 **In development.**
 
+- Allow a native Linux builder to handle Linux packages with the opt-in Mac and Windows switch `-SkipLinux`. The default targets remain unchanged.
+- Keep generated help paths relative to the checkout and omit external cache locations from Pages and bundled documentation.
+
 - Verify the LocalGPT 1-Wire NuGet and DLL across all release targets, refresh stale restores, and check the package again on resume.
 - Build Linux x64 and ARM64 packages together on x64, including optional Flatpaks and native Arch pacman packages. Check Debian, Ubuntu, Fedora and Arch installs with rootless Podman on matching hardware.
 - Repack DEBs with native dpkg-deb to avoid unsupported PAX headers while retaining LocalGPT.ReleasePackaging 1.1.3.
@@ -14,7 +17,7 @@
 - Keep other build configurations available during release cleanup and support AppImage builders without a FUSE device. Preserve executable permissions for the Debian dependency check and use RPM v4 for older readers. Document the strict Linux package set and Mac release handoff.
 - Load the offscreen RichEdit only while an approved 1-Wire Story conversion needs it. The main editor keeps its own focus and shortcuts during normal use.
 - Added Y mode switching, Menu context actions, Linux D-pad axes, keyboard navigation and configurable stick shortcuts. The right stick shortcut opens the ribbon by default.
-- Updated stick labels immediately after changes and synchronized the open wheel or actions with DevExtreme dismissal. Linux builds detect a newer default DevExpress license file.
+- Updated stick labels immediately after changes and synchronized the open wheel or actions with DevExtreme dismissal. Linux, macOS and Windows builds detect a newer DevExpress license file. The spreadsheet editor refreshes its runtime, browser license and spreadsheet scripts independently when their contents change.
 
 - **Partial** — Prepare per-user installation on SteamOS and verify shared folder locations. Native acceptance is pending.
 

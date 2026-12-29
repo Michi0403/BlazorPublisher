@@ -34,6 +34,19 @@ foreach ($asset in 'vendor/devextreme-dist/js/dx.all.js','vendor/devextreme-lice
     $previousIndex = $references[0].Index
 }
 
+# MVC serves the spreadsheet in its own document, with a separate script cache.
+$sheetPath = Join-Path (Split-Path -Parent $componentsRoot) 'Views/Spreadsheet/Editor.cshtml'
+$sheet = [IO.File]::ReadAllText($sheetPath)
+$previousIndex = -1
+foreach ($asset in 'devextreme-dist/js/dx.all.js','devextreme-license.js','devexpress-aspnetcore-spreadsheet/dist/dx-aspnetcore-spreadsheet.js') {
+    $references = [regex]::Matches($sheet, '<script\s+src="~/vendor/' + [regex]::Escape($asset) + '[^>]*>')
+    if ($references.Count -ne 1) { throw "Expected one spreadsheet reference for $asset, found $($references.Count)." }
+    if ($references[0].Value -notmatch '\sasp-append-version="true"' -or $references[0].Index -le $previousIndex) {
+        throw "Check content-based script URLs and load order for $asset in the spreadsheet editor."
+    }
+    $previousIndex = $references[0].Index
+}
+
 $baseline = @{}
 foreach ($property in $contract.Files.PSObject.Properties) {
     $baseline[$property.Name] = $property.Value

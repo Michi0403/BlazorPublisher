@@ -73,18 +73,30 @@ function Test-PreparedDevExpressAssetsCurrent {
             }
         }
 
-        # On Linux a user can replace an older key without changing the npm version.
-        # Compare timestamps only. The vendor generator retains ownership of key handling.
-        if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and
-            [string]::IsNullOrWhiteSpace($env:DevExpress_License) -and
-            [string]::IsNullOrWhiteSpace($env:DevExpress_LicensePath)) {
-            $machineKey = '/usr/share/DevExpress/DevExpress_License.txt'
-            $userKey = Join-Path $HOME '.config/DevExpress/DevExpress_License.txt'
-            $keyFile = if (Test-Path -LiteralPath $machineKey -PathType Leaf) { $machineKey } else { $userKey }
-            if ((Test-Path -LiteralPath $keyFile -PathType Leaf) -and
-                [IO.File]::GetLastWriteTimeUtc($keyFile) -gt [IO.File]::GetLastWriteTimeUtc($runtimeLicensePath)) {
-                Write-Host 'The local DevExpress license changed. Refreshing the browser runtime license.'
-                return $false
+        # Replacing a developer key does not change the npm version. Inspect file times
+        # only. The DevExpress generator owns all handling of the key itself.
+        if ([string]::IsNullOrWhiteSpace($env:DevExpress_License)) {
+            $keyName = 'DevExpress_License.txt'
+            $keyFiles = if (-not [string]::IsNullOrWhiteSpace($env:DevExpress_LicensePath)) {
+                if ([IO.Path]::GetFileName($env:DevExpress_LicensePath) -ceq $keyName) { $env:DevExpress_LicensePath }
+                else { Join-Path $env:DevExpress_LicensePath $keyName }
+            } else {
+                $common = [Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)
+                if ($common) { Join-Path $common "DevExpress/$keyName" }
+                if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux) {
+                    Join-Path $HOME ".config/DevExpress/$keyName"
+                } else {
+                    $user = [Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)
+                    if ($user) { Join-Path $user "DevExpress/$keyName" }
+                }
+            }
+            foreach ($keyFile in $keyFiles) {
+                if (-not (Test-Path -LiteralPath $keyFile -PathType Leaf)) { continue }
+                if ([IO.File]::GetLastWriteTimeUtc($keyFile) -gt [IO.File]::GetLastWriteTimeUtc($runtimeLicensePath)) {
+                    Write-Host 'The local DevExpress license changed. Refreshing the browser runtime license.'
+                    return $false
+                }
+                break
             }
         }
 

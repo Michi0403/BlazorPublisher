@@ -22,6 +22,10 @@ For an offline PublisherStudio release, place the transferred file in `packages`
 
 ### Linux x64 and ARM64 builds and Mac handoff
 
+The default Mac build includes macOS, Windows and Linux. Run `./Build-Release.ps1 -Runtime all -SkipLinux` on macOS to delegate Linux to a separate builder. On Windows this also skips WSL. Use separate output roots for different target sets. Explicit runtime selections and required Linux steps conflict with this switch.
+
+Use the same PublisherStudio commit on each builder and pass both 1-Wire package arguments shown above. Keep the two checksum manifests separate until the inventories have been reconciled.
+
 Run on the Deck from the same reviewed main commit as the Mac, after the local development build. Keep the existing Mac signing and notarization workflow on macOS. Use an empty release root for a new revision.
 
 ```powershell

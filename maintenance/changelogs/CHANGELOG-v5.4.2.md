@@ -2,6 +2,9 @@
 
 **In development.**
 
+- Build Linux x64 and ARM64 packages together on x64, including optional Flatpaks and native Arch pacman packages. Check Debian, Ubuntu, Fedora and Arch installs with rootless Podman on matching hardware.
+- Repack DEBs with native dpkg-deb to avoid unsupported PAX headers while retaining LocalGPT.ReleasePackaging 1.1.3.
+- Declare runtime dependencies for clean installs. Preserve .NET binaries during RPM packaging and keep legacy tracing optional.
 - Require the Linux application and console installer ZIPs alongside the native packages, with matching source and version stamps and executable launchers.
 - Check the generated DevExtreme public registration at canvas and popup initialization. Restore it through the vendor configuration API if another integration changes it. Diagnostics omit all key values.
 - Included reviewed OARS 1.1 content attributes in Linux AppStream metadata for Flatpak and AppImage.

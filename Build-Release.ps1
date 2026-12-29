@@ -32,6 +32,8 @@ param(
     [string]$PreparedDocumentationRoot = "",
     [switch]$UsePreparedClientAssets,
     [ValidateSet('None', 'Update', 'UpdateWithSudo')][string]$DotNetWorkloads = 'None',
+    [ValidateSet('Auto','Require','Off')][string]$LinuxPackageTests = 'Auto',
+    [ValidateSet('Auto','Require','Off')][string]$ArchPackage = 'Auto',
     [switch]$IncludeFlatpak
 )
 
@@ -69,10 +71,14 @@ function Resolve-ProjectVersion {
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 if ($IncludeFlatpak) {
-    if ($CompileOnly -or $Runtime -cnotin @('linux-x64','linux-arm64')) {
-        throw 'Use -IncludeFlatpak with one native Linux -Runtime and a full build.'
+    if ($CompileOnly -or $Runtime -cnotin @('all','linux-x64','linux-arm64') -or
+        ![Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Linux)) {
+        throw 'Use -IncludeFlatpak for a full Linux build with all or one Linux -Runtime.'
     }
-    & (Join-Path $root 'build/flatpak/Build-Flatpak.ps1') -Rid $Runtime -CheckHost
+    $flatpakTargets = if ($Runtime -eq 'all') { 'linux-x64','linux-arm64' } else { $Runtime }
+    foreach ($target in $flatpakTargets) {
+        & (Join-Path $root 'build/flatpak/Build-Flatpak.ps1') -Rid $target -CheckHost
+    }
 }
 . (Join-Path $root 'build/RepositoryBuildLock.Common.ps1')
 $repositoryBuildLock = Enter-PublisherStudioRepositoryBuildLock -RepositoryRoot $root -Operation 'the release build'
@@ -245,6 +251,10 @@ function Get-RequiredRuntimeArtifactNames([string]$Rid, [string]$Version) {
         $profile.AppAsset
         $profile.SetupAsset
         "$baseName.deb"
+        if ($IncludeArchPackage) {
+            $archName = if ($Rid -ceq 'linux-x64') { 'x86_64' } else { 'aarch64' }
+            "publisherstudio-$Version-1-$archName.pkg.tar.zst"
+        }
         if ($IncludeFlatpak) { "$baseName.flatpak" }
         if ($RequireOptionalNativePackages) { "$baseName.rpm"; "$baseName.AppImage" }
     }
@@ -952,7 +962,7 @@ function Publish-UnixRuntime {
         Copy-Item -LiteralPath $wireProtocolPackage -Destination (Join-Path $protocolDirectory $wireProtocolPackageName) -Force
         $publisherIcon = Join-Path $root 'assets/PublisherStudio.ico'; if (Test-Path -LiteralPath $publisherIcon -PathType Leaf) { Copy-Item -LiteralPath $publisherIcon -Destination (Join-Path $publishFolder 'PublisherStudio.ico') -Force }
         if ($Rid.StartsWith('linux-')) { Publish-LinuxPortableArchives -Rid $Rid -ApplicationDirectory $publishFolder }
-        $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -IncludeFlatpak:$IncludeFlatpak -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -DeferMacNotarization:$script:deferMacNotarization -SkipMacNotarization:$AllowUnsignedMacPackages
+        $nativeArtifacts = & $script:nativeReleasePackagingScript -ProductName 'PublisherStudio' -ExecutableName $appExecutable -Version $appVersion -Rid $Rid -Mode $mode -PayloadDirectory $publishFolder -OutputDirectory $artifacts -PackagingTool $script:releasePackagingTool -DependencyPolicy PublisherStudio -UseContainerFallback:$UseContainerPackaging -ProvisionHomebrewTools:$ProvisionNativePackagingTools -RequireOptionalPackages:$RequireOptionalNativePackages -IncludeFlatpak:$IncludeFlatpak -IncludeArchPackage:$IncludeArchPackage -ForceRebuildArtifacts:$ForceRebuildArtifacts -MacIconSource (Join-Path $root 'assets/PublisherStudio.png') -DmgBackgroundPath (Join-Path $root 'build/assets/PublisherStudio-dmg-background.png') -DeferMacNotarization:$script:deferMacNotarization -SkipMacNotarization:$AllowUnsignedMacPackages
         foreach ($artifact in @($nativeArtifacts)) { if (-not [string]::IsNullOrWhiteSpace([string]$artifact)) { $script:releaseZipPaths.Add([string]$artifact) } }
         # Native artifacts are now complete; do not keep another multi-gigabyte documentation-bearing RID tree alive.
         Remove-Item -LiteralPath $publishFolder -Recurse -Force -ErrorAction SilentlyContinue
@@ -1063,7 +1073,7 @@ function Publish-Runtime {
 }
 
 function Get-RuntimeResumeKey {
-    return "$script:releaseSourceFingerprint|$Configuration|$WireProtocolVersion|$ReleasePackagingVersion|$UseBundledWireProtocolPackage|$UseContainerPackaging|$ProvisionNativePackagingTools|$RequireOptionalNativePackages|$IncludeFlatpak"
+    return "$script:releaseSourceFingerprint|$Configuration|$WireProtocolVersion|$ReleasePackagingVersion|$UseBundledWireProtocolPackage|$UseContainerPackaging|$ProvisionNativePackagingTools|$RequireOptionalNativePackages|$IncludeFlatpak|$IncludeArchPackage"
 }
 
 function Get-ResumableRuntimeFiles([string]$Rid) {
@@ -1155,6 +1165,27 @@ $runtimes = if ($Runtime -eq "all") {
     @($Runtime)
 }
 
+$linuxTargets = @($runtimes | Where-Object { $_ -in @('linux-x64','linux-arm64') })
+$linuxBuild = $releaseHost -eq 'Linux' -and $linuxTargets.Count -gt 0
+$IncludeArchPackage = $false
+if ($linuxBuild -and $ArchPackage -ne 'Off') {
+    $missing = @('makepkg','fakeroot','bsdtar','zstd','pacman' | Where-Object { !(Get-Command $_ -CommandType Application -ErrorAction SilentlyContinue) })
+    $IncludeArchPackage = !$missing.Count -and (& id -u) -ne '0'
+    if (!$IncludeArchPackage) {
+        $reason = "Arch packaging needs non-root makepkg. Missing commands: $($missing -join ', ')."
+        if ($ArchPackage -eq 'Require') { throw $reason }
+        Write-Host $reason
+    }
+}
+if ($ArchPackage -eq 'Require' -and !$IncludeArchPackage) { throw 'Arch packages require a Linux build host and target.' }
+if ($LinuxPackageTests -eq 'Require' -and (!$linuxBuild -or $SkipReleaseBundle)) { throw 'Package tests require a versioned Linux bundle on Linux.' }
+function Test-LinuxReleasePackages {
+    if (!$linuxBuild -or $SkipReleaseBundle -or $LinuxPackageTests -eq 'Off') { return }
+    foreach ($target in $linuxTargets) {
+        & (Join-Path $root 'build/Test-LinuxPackages.ps1') -VersionDirectory (Join-Path $artifacts $appVersion) -Runtime $target -Mode $LinuxPackageTests
+    }
+}
+
 $wslLinuxRuntimes = @()
 $wslResolvedDistribution = ''
 $wslWasRunningBeforeProbe = $false
@@ -1212,6 +1243,7 @@ $requiredReleaseArtifacts = @(foreach ($rid in @($runtimes) + @($wslLinuxRuntime
     Get-RequiredRuntimeArtifactNames -Rid $rid -Version $appVersion
 })
 if (-not $ForceRebuildArtifacts -and -not $SkipReleaseBundle -and (Test-ExistingReleaseBundleComplete -Version $appVersion -RequiredArtifacts $requiredReleaseArtifacts)) {
+    Test-LinuxReleasePackages
     Write-Host "Release $appVersion already contains all requested packages, and its SHA-256 checksums match: $(Join-Path $artifacts $appVersion)" -ForegroundColor Green
     return
 }
@@ -1372,6 +1404,7 @@ finally {
 }
 
 $releaseBundle = if ($SkipReleaseBundle) { $artifacts } else { Join-Path $artifacts $appVersion }
+Test-LinuxReleasePackages
 Write-Host "Release output: $releaseBundle" -ForegroundColor Green
 Write-Host "Protocol package cache: $(Join-Path $artifacts $wireProtocolPackageName)" -ForegroundColor Green
 }

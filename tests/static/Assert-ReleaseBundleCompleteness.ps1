@@ -26,7 +26,7 @@ $directory = Join-Path $artifacts $version
 $wireProtocolPackageName = 'LocalGPT.WireProtocolVersion.2.1.1.nupkg'
 $releasePackagingPackageName = 'LocalGPT.ReleasePackaging.1.1.3.nupkg'
 $script:releaseSourceFingerprint = '1' * 64
-$IncludeFlatpak = $false
+$IncludeArchPackage = $IncludeFlatpak = $false
 $RequireOptionalNativePackages = $false
 $mac = @(Get-RequiredRuntimeArtifactNames 'osx-arm64' $version)
 $full = $mac + @(Get-RequiredRuntimeArtifactNames 'linux-x64' $version) + @(Get-RequiredRuntimeArtifactNames 'win-x64' $version)

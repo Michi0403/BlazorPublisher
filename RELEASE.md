@@ -1,6 +1,6 @@
 # PublisherStudio 5.4.3 · Sheepish Sandpiper
 
-**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.3.md)
+[Published release](https://github.com/Michi0403/BlazorPublisher/releases/tag/v543) · [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.3.md)
 
 Make FFmpeg installation an explicit choice and include third-party notices in the installers.
 

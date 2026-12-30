@@ -1,5 +1,9 @@
 # PublisherStudio release task ledger
 
+## 5.4.3 · Sheepish Sandpiper
+
+- **Partial** — Verify explicit FFmpeg setup and readable third-party terms in each native installer.
+
 ## 5.4.2 · Modest Marmoset
 
 - **Partial** — Controller wheel and mapping persistence have an event test. Check focus, text, touch, layer controls, and website export on hardware.

@@ -1,6 +1,12 @@
-# PublisherStudio 5.4.2 · Modest Marmoset
+# PublisherStudio 5.4.3 · Sheepish Sandpiper
 
-**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.2.md)
+**In development.** [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.3.md)
+
+Make FFmpeg installation an explicit choice and include third-party notices in the installers.
+
+## PublisherStudio 5.4.2 · Modest Marmoset
+
+[Published release](https://github.com/Michi0403/BlazorPublisher/releases/tag/v542) · [Maintenance changes](maintenance/changelogs/CHANGELOG-v5.4.2.md)
 
 Prepare per-user installation on SteamOS and verify shared folder locations. See the [native Linux Flatpak recipe](build/flatpak/README.md) for the opt-in packaging checks.
 

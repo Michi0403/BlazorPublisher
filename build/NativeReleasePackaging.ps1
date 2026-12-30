@@ -1989,7 +1989,7 @@ function New-Rpm([string]$Source,[string]$Destination,[string]$Architecture) {
 %undefine __brp_strip_static_archive
 %global __requires_exclude_from ^/opt/publisherstudio/libcoreclrtraceptprovider[.]so$
 Suggests: liblttng-ust.so.0()(64bit)
-Requires: glibc, libgcc, libstdc++, ca-certificates, openssl-libs, libicu, tzdata, krb5-libs, fontconfig, /usr/bin/ffmpeg
+Requires: glibc, libgcc, libstdc++, ca-certificates, openssl-libs, libicu, tzdata, krb5-libs, fontconfig
 '@
     $rpmTarget = "$Architecture-unknown-linux"
     try {
@@ -2203,7 +2203,7 @@ elseif ($Rid.StartsWith('linux-')) {
             'libssl3t64 | libssl3','libicu78 | libicu76 | libicu74 | libicu72 | libicu70') {
             $debArgs += @('--dependency',$dep)
         }
-        if ($DependencyPolicy -eq 'PublisherStudio') { $debArgs += @('--dependency','ffmpeg','--dependency','libfontconfig1') }
+        if ($DependencyPolicy -eq 'PublisherStudio') { $debArgs += @('--dependency','libfontconfig1') }
         New-NativeDeb $workingPayload $deb $debArch $debArgs
         Add-Artifact $artifacts $deb
         $rpm = Join-Path $OutputDirectory "$base.rpm"

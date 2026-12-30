@@ -32,11 +32,12 @@ Double-clicking `PublisherStudio.Setup.exe` performs the normal install/update p
 1. download the matching application release;
 2. extract it into `%LOCALAPPDATA%\PublisherStudio`;
 3. download and refresh the matching setup release;
-4. ensure FFmpeg is available;
-5. create the required Desktop and Start Menu shortcuts;
-6. start PublisherStudio on preferred port `58071`, falling back to an OS-assigned loopback port if Windows rejects that port.
+4. create the required Desktop and Start Menu shortcuts;
+5. start PublisherStudio on preferred port `58071`, falling back to an OS-assigned loopback port if Windows rejects that port.
 
-No command-line argument is required.
+No command-line argument is required. Run `PublisherStudio.Setup --licenses` to read third-party notices before installing. The Mac installer displays them on the License screen.
+
+FFmpeg is optional. To check for it without installing anything, use `--check-ffmpeg`. For conversion or streaming, choose **Set up FFmpeg** in PublisherStudio or run `PublisherStudio.Setup --install-ffmpeg` to request installation through a supported package manager. Review the external build's terms. Updates and `--all` leave that decision to you.
 The setup queries the newest published GitHub release and requires exact runtime assets. On Windows x64 those assets are `winx64.zip` and `setupwinx64.zip`; a missing pair is an error rather than permission to install another architecture.
 
 ## Updates

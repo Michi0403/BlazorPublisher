@@ -40,7 +40,7 @@ package() {
     install -Dm644 "$APP_LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.MD"
 }
 '@
-$media = if ($name -eq 'publisherstudio') { " 'ffmpeg' 'fontconfig'" } else { '' }
+$media = if ($name -eq 'publisherstudio') { " 'fontconfig'" } else { '' }
 $recipe = $recipe.Replace('@NAME@',$name).Replace('@VERSION@',$Version).Replace('@ARCH@',$Architecture).Replace('@MEDIA@',$media).Replace('@APP@',$app).Replace('@PRODUCT@',$Product)
 $licensePath = Join-Path (Split-Path -Parent $PSScriptRoot) 'LICENSE.MD'
 $work = Join-Path $OutputDirectory ('makepkg-' + [guid]::NewGuid().ToString('N'))

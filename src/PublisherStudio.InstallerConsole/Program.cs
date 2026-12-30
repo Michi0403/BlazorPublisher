@@ -117,6 +117,24 @@ internal static class Program
     /// <returns>The int produced by the operation.</returns>
     public static async Task<int> Main(string[] args)
     {
+        // The standalone installer can show its notices before setup, elevation or any download.
+        if (args is ["--licenses"])
+        {
+            try
+            {
+                using var notices = typeof(Program).Assembly.GetManifestResourceStream("PublisherStudio.ThirdPartyNotices.txt")
+                    ?? throw new InvalidDataException("Missing embedded notices.");
+                using var reader = new StreamReader(notices);
+                Console.WriteLine(await reader.ReadToEndAsync().ConfigureAwait(false));
+                return 0;
+            }
+            catch (Exception failure)
+            {
+                Console.Error.WriteLine($"Unable to read third-party notices ({failure.GetType().Name}).");
+                return 1;
+            }
+        }
+        Console.WriteLine("Third-party licenses are in THIRD-PARTY-NOTICES.md. Run Setup with --licenses to read them.");
         global::ProjectConsoleIdentity.ConsoleProductIdentity.WriteStartupHeader();
 
         var launchedByDoubleClick = args.Length == 0 && Environment.UserInteractive;
@@ -225,7 +243,7 @@ internal static class Program
                 {
                     if (options.CheckFfmpeg && !options.InstallFfmpeg)
                         await FfmpegProvisioner.ReportStatusAsync(logger, SetupOperatorConsole.CancellationToken).ConfigureAwait(false);
-                    else if (!options.SkipFfmpeg && (options.InstallFfmpeg || options.InstallPublisherStudio || options.UpdatePublisherStudio))
+                    else if (options.InstallFfmpeg && !options.SkipFfmpeg)
                         await FfmpegProvisioner.EnsureInstalledAsync(logger, SetupOperatorConsole.CancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
@@ -2445,7 +2463,6 @@ internal sealed class CliOptions
         {
             argsList.Add("--install-publisherstudio");
             argsList.Add("--update-publisherstudio");
-            argsList.Add("--install-ffmpeg");
             argsList.Add("--start-publisherstudio");
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 argsList.Add("--shortcuts");
@@ -2488,7 +2505,6 @@ internal sealed class CliOptions
                     options.StartPublisherStudio = true;
                     options.DesktopShortcuts = true;
                     options.StartMenuShortcuts = true;
-                    options.InstallFfmpeg = true;
                     break;
                 case "--install-ffmpeg":
                     options.InstallFfmpeg = true;
@@ -2602,7 +2618,7 @@ Usage:
 
 Double-click behavior:
   Installs or updates PublisherStudio in %LOCALAPPDATA%\PublisherStudio,
-  ensures FFmpeg is available, creates Desktop and Start Menu shortcuts,
+  creates Desktop and Start Menu shortcuts,
   and starts PublisherStudio.
 
 Common examples:
@@ -2617,7 +2633,7 @@ Options:
   --start-publisherstudio            Start PublisherStudio.Web from %LOCALAPPDATA%\PublisherStudio.
   --install-ffmpeg                   Check for FFmpeg and install it with an available OS package manager.
   --check-ffmpeg                     Report whether FFmpeg is available without installing it.
-  --skip-ffmpeg                      Skip the automatic FFmpeg check/install during application installation or update.
+  --skip-ffmpeg                      Cancel an earlier --install-ffmpeg option. FFmpeg is optional.
   --release-source <mode>   Windows ZIPs: auto (GitHub then website), github or website.
   --publisherstudio-zip <path>       Override the local PublisherStudio application ZIP download path.
   --publisherstudio-setup-zip <path> Override the local PublisherStudio setup ZIP download path.

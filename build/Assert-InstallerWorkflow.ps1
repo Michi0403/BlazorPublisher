@@ -122,11 +122,19 @@ $defaultBlock = $parseText.Substring($defaultStart, $loopIndex - $defaultStart)
 foreach ($required in @(
     'argsList.Add("--install-publisherstudio")',
     'argsList.Add("--update-publisherstudio")',
-    'argsList.Add("--install-ffmpeg")',
     'argsList.Add("--start-publisherstudio")',
     'argsList.Add("--shortcuts")'
 )) {
     if (-not $defaultBlock.Contains($required)) { Fail "The default workflow is missing $required." }
+}
+$optIn = [regex]::Matches($parseText, 'options\.InstallFfmpeg\s*=\s*true')
+if ($optIn.Count -ne 1 -or $parseText -notmatch 'case "--install-ffmpeg":\s*options\.InstallFfmpeg\s*=\s*true' -or
+    $defaultBlock.Contains('--install-ffmpeg') -or !$program.Contains('if (options.InstallFfmpeg && !options.SkipFfmpeg)')) {
+    Fail 'Program.cs must require an explicit --install-ffmpeg switch, including for --all and default updates.'
+}
+foreach ($scriptName in 'NativeReleasePackaging.ps1','Build-ArchPackage.ps1') {
+    $source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $scriptName))
+    if ($source -match '(?im)^(Requires:|.*--dependency|\$media =).*ffmpeg') { Fail "$scriptName must leave FFmpeg optional." }
 }
 if ($defaultBlock.Contains('ForceDelete') -or $defaultBlock.Contains('--force-delete')) {
     Fail 'The no-command workflow may not delete the PublisherStudio AppData installation.'

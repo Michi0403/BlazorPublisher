@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <InvariantGlobalization>true</InvariantGlobalization>
     <AssemblyName>PublisherStudio.Setup</AssemblyName>
-    <Version>5.4.2</Version>
+    <Version>5.4.3</Version>
     <Product>PublisherStudio Setup</Product>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
@@ -46,4 +46,8 @@
     <Compile Include="..\Shared\ConsoleProductIdentity.cs" Link="ConsoleProductIdentity.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="PublisherStudio.ThirdPartyNotices.txt" />
+  </ItemGroup>
 </Project>
